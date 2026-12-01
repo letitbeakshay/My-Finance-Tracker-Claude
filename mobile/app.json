@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "Faithful Portion",
+    "slug": "faithful-portion",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "faithfulportion",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "site.faithfulportion.app",
+      "icon": "./assets/images/icon.png",
+      "supportsTablet": true,
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "site.faithfulportion.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#165f36",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Faithful Portion",
+      "themeColor": "#f3f6f1",
+      "backgroundColor": "#f3f6f1"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f3f6f1",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 180,
+          "dark": {
+            "image": "./assets/images/splash-icon.png",
+            "backgroundColor": "#0f1410"
+          }
+        }
+      ],
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "description": "A simple way to track what you spend. One intentional entry at a time."
+  }
+}

@@ -15,3 +15,6 @@ export const DEMO_FLAVOUR: string | null = IS_DEMO ? new URLSearchParams(locatio
 export const AUTH_STORAGE: undefined = undefined
 /** Web pages read sign-in links (password reset, email confirmation) from the address bar. */
 export const DETECT_SESSION_IN_URL = true
+
+/** Where the links in emails (confirm email, reset password) bring the person back to: this page. */
+export const appUrl = (): string => `${location.origin}${location.pathname}`

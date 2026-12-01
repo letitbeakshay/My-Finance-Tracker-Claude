@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabaseClient'
-import { DEMO_FLAVOUR, IS_DEMO } from './env'
+import { DEMO_FLAVOUR, IS_DEMO, appUrl } from './env'
 
 /** `?demo` on the dev server skips signing in and shows sample data. */
 export const DEMO = IS_DEMO
@@ -79,8 +79,7 @@ export function passwordProblem(password: string) {
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
-/** Where the links in emails (confirm email, reset password) bring the person back to. */
-export const appUrl = () => `${location.origin}${location.pathname}`
+export { appUrl } from './env'
 
 export async function signUp(input: { email: string; password: string; name?: string }) {
   const { data, error } = await supabase.auth.signUp({
