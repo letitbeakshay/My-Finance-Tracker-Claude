@@ -39,6 +39,21 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       - name: Arrange the site (landing page at /, app at /app/)
         run: node scripts/arrange-site.mjs
+      # The new Expo app (iOS, Android and web from one codebase), published for testing at /preview/.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Build the preview (Expo web) for /preview/
+        working-directory: mobile
+        run: npm ci && npx expo export -p web
+        env:
+          EXPO_BASE_URL: /preview
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Add the preview to the site
+        run: node scripts/add-preview.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
