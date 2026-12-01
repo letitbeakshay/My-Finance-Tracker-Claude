@@ -23,5 +23,6 @@
     "paths": { "@/*": ["./src/*"] },
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "welcome"]
+  "include": ["src", "welcome"],
+  "exclude": ["src/**/*.native.ts", "src/**/*.native.tsx", "src/**/*.web.ts", "src/**/*.web.tsx"]
 }

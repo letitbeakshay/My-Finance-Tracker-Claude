@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabaseClient'
+import { DEMO_FLAVOUR, IS_DEMO } from './env'
 
 /** `?demo` on the dev server skips signing in and shows sample data. */
-export const DEMO = import.meta.env.DEV && new URLSearchParams(location.search).has('demo')
+export const DEMO = IS_DEMO
 
 export interface AuthState {
   /** True until we know whether someone is already signed in. */
@@ -13,7 +14,7 @@ export interface AuthState {
   recovering: boolean
 }
 
-const DEMO_USER = { id: 'demo', email: 'demo@example.com', user_metadata: { name: new URLSearchParams(location.search).get('demo') === 'global' ? 'Grace' : 'Demo' } } as unknown as User
+const DEMO_USER = { id: 'demo', email: 'demo@example.com', user_metadata: { name: DEMO_FLAVOUR === 'global' ? 'Grace' : 'Demo' } } as unknown as User
 
 /** Who is signed in, kept up to date as people sign in, out or come back from a password-reset email. */
 export function useAuth(): AuthState & { clearRecovery: () => void } {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { IS_DEMO } from '../lib/env'
 import { effectiveBudgets } from '../lib/budgets'
 import { appliesInMonth, monthKey } from '../lib/planMonth'
 import type { AppSettings, Budget, BudgetItem, SavingsPlan, Category, Expense, Income, Loan, PaymentAccount, Reflection } from '../types'
@@ -26,7 +27,7 @@ import {
 } from '../db/schema'
 
 /** Dev server only: `?demo` swaps in sample data (see src/dev/demoData.ts). */
-const SHOW_DEMO = import.meta.env.DEV && new URLSearchParams(location.search).has('demo')
+const SHOW_DEMO = IS_DEMO
 
 /**
  * Fetches a table once, then keeps the result live by refetching whenever
