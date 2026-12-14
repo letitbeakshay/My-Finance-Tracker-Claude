@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { X } from 'lucide-react'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 
 interface BottomSheetProps {
@@ -15,7 +16,13 @@ export function BottomSheet({ open, onClose, children, label = 'Details' }: Bott
     <Drawer open={open} onOpenChange={(o) => !o && onClose()} showSwipeHandle>
       <DrawerContent className="max-h-[88dvh] fp-sheet">
         <DrawerTitle className="sr-only">{label}</DrawerTitle>
-        <div className="overflow-y-auto overscroll-contain px-6 pb-8 pt-2">{children}</div>
+        {/* A round close button, for anyone who does not know to drag the sheet down. */}
+        <div className="flex justify-end px-4 -mb-3 relative z-10">
+          <button type="button" onClick={onClose} aria-label="Close" className="fp-chip w-9 h-9 text-white transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-95">
+            <X size={16} strokeWidth={1.8} />
+          </button>
+        </div>
+        <div className="overflow-y-auto overscroll-contain px-6 pb-8 pt-0">{children}</div>
       </DrawerContent>
     </Drawer>
   )

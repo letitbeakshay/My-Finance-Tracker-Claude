@@ -16,7 +16,7 @@ export function CategoryTiles({ tiles, onViewAll, title = 'Categories', limit = 
         <h2 className="text-white text-[18px] font-semibold">{title}</h2>
         {onViewAll && (
           <button type="button" onClick={onViewAll} className="text-tertiary text-[14px] font-medium h-9 px-1">
-            View All
+            View all
           </button>
         )}
       </div>

@@ -322,6 +322,14 @@ export const incomeRepo = {
     return rowToIncome(data)
   },
 
+  /** Changes an income in place (amount, where it came from, account, date, note). */
+  async update(id: string, changes: Pick<Income, 'amount' | 'source' | 'date'> & Partial<Pick<Income, 'accountId' | 'notes'>>) {
+    const row = incomeToRow({ id, ...changes })
+    delete row.id
+    const { error } = await supabase.from('incomes').update(row).eq('id', id)
+    if (error) throw error
+  },
+
   async remove(id: string) {
     const { error } = await supabase.from('incomes').delete().eq('id', id)
     if (error) throw error

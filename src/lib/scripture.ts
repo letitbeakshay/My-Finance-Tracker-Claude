@@ -24,7 +24,7 @@ export const VERSES = {
   },
   ofThine: {
     ref: '1 Chronicles 29:14',
-    text: "For everything comes from You, and we have given You only what comes from Your hand.",
+    text: "For everything comes from You, and from Your own hand we have given to You.",
   },
   firstFruits: {
     ref: 'Proverbs 3:9-10',
@@ -36,7 +36,7 @@ export const VERSES = {
   },
   blessedToGive: {
     ref: 'Acts 20:35',
-    text: "Remember the words of the Lord Jesus Himself: ‘It is more blessed to give than to receive.’",
+    text: "It is more blessed to give than to receive.",
   },
   faithful: {
     ref: '1 Corinthians 4:2',
@@ -44,7 +44,7 @@ export const VERSES = {
   },
   fewThings: {
     ref: 'Matthew 25:21',
-    text: "Well done, good and faithful servant! You have been faithful in a few things; I will put you in charge of many things.",
+    text: "Well done, good and faithful servant! You have been faithful with a few things; I will put you in charge of many things.",
   },
   little: {
     ref: 'Luke 16:10',
@@ -64,7 +64,7 @@ export const VERSES = {
   },
   wiseSaves: {
     ref: 'Proverbs 21:20',
-    text: "Precious treasure and oil are in the dwelling of the wise, but a foolish man consumes them.",
+    text: "Precious treasures and oil are in the dwelling of the wise, but a foolish man consumes them.",
   },
   oweNoOne: {
     ref: 'Romans 13:8',
@@ -72,7 +72,7 @@ export const VERSES = {
   },
   borrower: {
     ref: 'Proverbs 22:7',
-    text: "The rich rule over the poor, and the borrower is servant to the lender.",
+    text: "The rich rule over the poor, and the borrower is slave to the lender.",
   },
   treasure: {
     ref: 'Matthew 6:21',
@@ -80,11 +80,11 @@ export const VERSES = {
   },
   covetousness: {
     ref: 'Luke 12:15',
-    text: "Watch out and guard yourselves against every form of greed, for one’s life does not consist in the abundance of his possessions.",
+    text: "Watch out! Guard yourselves against every form of greed, for one’s life does not consist in the abundance of his possessions.",
   },
   contentment: {
     ref: '1 Timothy 6:6-7',
-    text: "Godliness with contentment is great gain. For we brought nothing into the world, so we cannot carry anything out of it.",
+    text: "Of course, godliness with contentment is great gain. For we brought nothing into the world, so we cannot carry anything out of it.",
   },
   content: {
     ref: 'Hebrews 13:5',

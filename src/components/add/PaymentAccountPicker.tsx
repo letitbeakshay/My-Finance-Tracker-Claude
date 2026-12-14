@@ -26,7 +26,7 @@ export function PaymentAccountPicker({
     [accounts, accountType],
   )
 
-  const addLabel = accountType === 'bank_account' ? 'Add Account' : 'Add Card'
+  const addLabel = accountType === 'bank_account' ? 'Add account' : 'Add card'
   return (
     <>
       {big ? (
@@ -65,7 +65,7 @@ export function PaymentAccountPicker({
         ))}
         <Chip onClick={() => setCreating(true)} className="h-10 px-3.5 text-[14px]">
           <span>＋</span>
-          <span>{accountType === 'bank_account' ? 'Add Account' : 'Add Card'}</span>
+          <span>{accountType === 'bank_account' ? 'Add account' : 'Add card'}</span>
         </Chip>
       </div>
       )}

@@ -12,7 +12,7 @@ export function CategoryBadge({ category, size = 42 }: { category?: Category; si
   const t = useTheme()
   const Icon = resolveIcon(category?.icon, category?.name) as unknown as typeof ArrowDownLeft
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: t.scheme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: t.border }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface }}>
       <Icon size={size * 0.42} color={t.secondary} strokeWidth={1.7} />
     </View>
   )
@@ -29,7 +29,7 @@ export function TransactionRow({ txn, byId, onPress }: { txn: Txn; byId: Map<str
   const title = isIncome ? txn.row.source || 'Income' : category?.name ?? 'Expense'
   const sub = [format(parseISO(txn.row.date), 'd MMM'), txn.row.notes || parent?.name].filter(Boolean).join(' · ')
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}, ${isIncome ? 'received' : 'spent'} ${formatCurrency(txn.row.amount)}, ${sub}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
       {isIncome ? (
         <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accentSoft }}>
           <ArrowDownLeft size={18} color={t.positive} strokeWidth={1.8} />

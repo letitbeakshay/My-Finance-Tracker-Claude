@@ -8,6 +8,7 @@ import { AccountCard } from './AccountCard'
 import { FeedbackCard } from './FeedbackCard'
 import { SharingCard } from './SharingCard'
 import { TourCard } from '../tour/TourCard'
+import { InstallGuide } from '../onboarding/InstallGuide'
 import { Card } from '../ui/card'
 import { SegmentedControl } from '../ui/SegmentedControl'
 import { useTheme, type Theme } from '../../lib/theme'
@@ -72,6 +73,13 @@ export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsSc
       <CategoryManager />
 
       <PaymentAccountManager />
+
+      <div className="mb-8">
+        <h3 className="text-secondary text-[13px] font-medium mb-2.5 px-1">Install the app</h3>
+        <Card>
+          <InstallGuide />
+        </Card>
+      </div>
 
       <div className="mb-8">
         <h3 className="text-secondary text-[13px] font-medium mb-2.5 px-1">Data</h3>

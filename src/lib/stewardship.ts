@@ -3,6 +3,7 @@ import { format, isSameMonth, parseISO } from 'date-fns'
 import type { AppSettings, Expense, Income, Loan, Reflection } from '../types'
 import { formatCurrency } from './currency'
 import { VERSES } from './scripture'
+import { loanStats } from './loanMath'
 
 export interface MonthPlan {
   income: number
@@ -55,11 +56,13 @@ export function monthPlan(
 export function debtSummary(loans: Loan[]) {
   const borrowed = loans.filter((l) => l.kind === 'borrowed')
   const principal = borrowed.reduce((s, l) => s + l.principal, 0)
-  const paid = borrowed.reduce((s, l) => s + l.paid, 0)
+  // Each loan's balance comes from its schedule, the same figure the loan itself shows; closed loans owe nothing.
+  const owed = Math.round(borrowed.reduce((s, l) => s + (l.closed ? 0 : loanStats(l).outstanding), 0))
+  const paid = Math.max(0, principal - owed)
   return {
     principal,
     paid,
-    owed: principal - paid,
+    owed,
     paidPct: principal > 0 ? Math.round((paid / principal) * 100) : 0,
     count: borrowed.filter((l) => !l.closed).length,
   }

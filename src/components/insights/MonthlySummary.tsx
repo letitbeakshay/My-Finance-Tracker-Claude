@@ -16,7 +16,7 @@ export function MonthlySummary({ needsPct, wantsPct, savingsPct, givingPct }: Mo
   ]
   return (
     <Card className="mb-8">
-      <h3 className="text-white text-[17px] font-bold mb-4">Monthly Summary</h3>
+      <h3 className="text-white text-[17px] font-bold mb-4">Monthly summary</h3>
       <div className="flex h-3 rounded-full overflow-hidden mb-4 bg-white/5">
         {items.map((item) => (
           <div

@@ -16,7 +16,7 @@ export function RegretList({ expenses, categoryMap, onSelect }: RegretListProps)
 
   return (
     <div className="mb-8">
-      <h3 className="text-white text-[17px] font-bold mb-1">Things You May Regret</h3>
+      <h3 className="text-white text-[17px] font-bold mb-1">Things you may regret</h3>
       <p className="text-secondary text-[13px] mb-3">Large "want" purchases this month</p>
       <div className="flex flex-col gap-2.5">
         {regrets.map((e) => {

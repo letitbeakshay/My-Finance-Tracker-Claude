@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { BackLink } from '../ui/PageHeader'
 import { Progress } from '@/components/ui/progress'
 import { format, parseISO } from 'date-fns'
 import clsx from 'clsx'
-import { Check, ChevronLeft, FileUp, Loader2 } from 'lucide-react'
+import { Check, FileUp, Loader2 } from 'lucide-react'
 import { Card } from '../ui/card'
 import { Button } from '../ui/button'
 import { AddLoanSheet } from './AddLoanSheet'
@@ -128,9 +129,7 @@ export function LoanDetailPage({ loan, onBack }: { loan: Loan; onBack: () => voi
 
   return (
     <div>
-      <button type="button" onClick={onBack} className="h-11 pl-2 pr-4 -ml-2 mb-3 rounded-xl flex items-center gap-1 text-secondary text-[15px] font-medium">
-        <ChevronLeft size={20} /> Back to loans
-      </button>
+      <BackLink label="Loans" onClick={onBack} />
 
       <div className="grid gap-5 lg:gap-6 xl:grid-cols-[400px_minmax(0,1fr)] items-start">
         {/* Where it stands */}

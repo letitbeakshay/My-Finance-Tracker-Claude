@@ -11,12 +11,12 @@ import {
   learnKey,
   loadImportedRefs,
   loadLearned,
-  readStatementPdf,
   saveImportedRefs,
   saveLearned,
   suggestFor,
   type StatementTxn,
 } from '../../lib/statementImport'
+import { readStatementPdf } from '../../lib/statementPdf'
 import type { ExpenseType } from '../../types'
 
 interface Line {

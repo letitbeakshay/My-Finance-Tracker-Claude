@@ -53,12 +53,12 @@ function ReportCard({ month, plan, expenses, categories, owed, name }: ReportPro
         borderRadius: 28,
         overflow: 'hidden',
         background: '#fff',
-        color: '#1f2a22',
+        color: '#111113',
         fontFamily: 'Instrument Sans, system-ui, sans-serif',
-        border: '1px solid #e3eadf',
+        border: '1px solid #e4e4e8',
       }}
     >
-      <div style={{ padding: '24px 24px 28px', background: 'linear-gradient(160deg, #5f8f5f 0%, #86ac7d 55%, #c9dcc1 100%)', color: '#fff' }}>
+      <div style={{ padding: '24px 24px 28px', background: 'radial-gradient(70% 90% at 100% 0%, rgba(238,164,124,0.35), transparent 60%), radial-gradient(60% 80% at 70% 0%, rgba(160,150,240,0.32), transparent 65%), linear-gradient(160deg, #18181b 0%, #2a2a30 100%)', color: '#fff' }}>
         <div style={{ fontSize: 13, opacity: 0.9, fontWeight: 600 }}>{APP_NAME}{name ? ` · ${name}` : ''}</div>
         <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>{format(month, 'MMMM yyyy')}</div>
         <div style={{ fontSize: 13, opacity: 0.9, marginTop: 18 }}>Kept this month</div>
@@ -66,7 +66,7 @@ function ReportCard({ month, plan, expenses, categories, owed, name }: ReportPro
       </div>
       <div style={{ padding: 24 }}>
         <div style={{ display: 'flex', gap: 12 }}>
-          {stat('Income', formatCurrency(income), '#3f7a4a')}
+          {stat('Income', formatCurrency(income), '#2f8a5b')}
           {stat('Spent', formatCurrency(spent))}
           {stat('Saved', formatCurrency(plan?.saved ?? 0), '#2f7f80')}
           {stat('Given', formatCurrency(plan?.given ?? 0), '#a47b22')}

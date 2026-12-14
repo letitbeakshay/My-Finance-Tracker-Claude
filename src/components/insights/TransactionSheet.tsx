@@ -89,10 +89,10 @@ export function TransactionSheet({ expense, category, account, onClose }: Transa
             )
           }
         />
-        <Row label="Payment Method" value={PAYMENT_METHOD_LABELS[expense.paymentMethod]} />
+        <Row label="Payment method" value={PAYMENT_METHOD_LABELS[expense.paymentMethod]} />
         {account && (
           <Row
-            label={account.type === 'credit_card' ? 'Credit Card' : 'Bank Account'}
+            label={account.type === 'credit_card' ? 'Credit Card' : 'Bank account'}
             value={
               account.last4 ? `${account.label} · •••• ${account.last4}` : account.label
             }

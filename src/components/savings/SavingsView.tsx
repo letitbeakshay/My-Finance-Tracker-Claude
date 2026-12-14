@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
+import { BackLink } from '../ui/PageHeader'
 import { Progress } from '@/components/ui/progress'
 import { format, parseISO } from 'date-fns'
-import { ChevronLeft, ChevronRight, Pencil, Plus } from 'lucide-react'
+import { ChevronRight, Pencil, Plus } from 'lucide-react'
 import { Card } from '../ui/card'
 import { EmojiIcon } from '../ui/EmojiIcon'
 import { Hero, HeroPill } from '../ui/Hero'
@@ -46,9 +47,7 @@ export function SavingsView({ month }: { month: Date }) {
     const { plan, p } = open
     return (
       <div className="max-w-[820px]">
-        <button type="button" onClick={() => setOpenId(null)} className="h-11 pl-2 pr-4 -ml-2 mb-3 rounded-xl flex items-center gap-1 text-secondary text-[15px] font-medium">
-          <ChevronLeft size={20} /> Back to savings
-        </button>
+        <BackLink label="Savings" onClick={() => setOpenId(null)} />
         <Card>
           <p className="text-tertiary text-[12px] font-semibold"><EmojiIcon emoji={kindMeta(plan.kind).icon} size={13} className="inline -mt-0.5" /> {kindMeta(plan.kind).label}</p>
           <div className="flex items-start justify-between gap-3">

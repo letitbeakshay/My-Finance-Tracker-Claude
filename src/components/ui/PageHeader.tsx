@@ -30,3 +30,15 @@ export function HeaderIconButton({ label, onClick, children }: { label: string; 
     </button>
   )
 }
+
+/** A "back to …" link inside a page: a small round chip with the place it goes back to. */
+export function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="group -ml-1 mb-4 inline-flex h-11 items-center gap-2.5 pr-3 text-secondary text-[15px] font-medium">
+      <span className="fp-chip w-9 h-9 text-white transition-transform duration-[var(--duration-quick)] ease-smooth-out group-active:scale-95">
+        <ChevronLeft size={17} strokeWidth={1.8} />
+      </span>
+      {label}
+    </button>
+  )
+}

@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
+import { BackLink } from '../ui/PageHeader'
 import { Progress } from '@/components/ui/progress'
 import { format, parseISO } from 'date-fns'
-import { Check, ChevronLeft, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { Card } from '../ui/card'
 import { CategoryIcon } from '../ui/CategoryIcon'
 import { useAllCategories, useExpenses } from '../../hooks/useLiveData'
@@ -59,13 +60,7 @@ export function BudgetSpendDetail({
 
   return (
     <div>
-      <button
-        type="button"
-        onClick={onBack}
-        className="h-11 pl-2 pr-4 -ml-2 mb-3 rounded-xl flex items-center gap-1 text-secondary text-[15px] font-medium"
-      >
-        <ChevronLeft size={20} /> Back to budgets
-      </button>
+      <BackLink label="Budgets" onClick={onBack} />
 
       <div className="grid gap-5 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_400px] items-start">
       <div className="min-w-0">

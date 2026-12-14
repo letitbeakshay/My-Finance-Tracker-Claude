@@ -14,7 +14,7 @@ export function TopCategories({ breakdown, categoryMap }: TopCategoriesProps) {
 
   return (
     <div className="mb-6">
-      <h3 className="text-white text-[17px] font-bold mb-3">Top Spending Categories</h3>
+      <h3 className="text-white text-[17px] font-bold mb-3">Top spending categories</h3>
       <div className="flex flex-col gap-2.5">
         {top.map((b, i) => {
           const category = categoryMap.get(b.categoryId)

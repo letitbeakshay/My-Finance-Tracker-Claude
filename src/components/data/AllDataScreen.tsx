@@ -194,7 +194,7 @@ export function AllDataScreen({ name, onAddExpense }: { name?: string; onAddExpe
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
         {section === 'overview' && !selectedLoan && (
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-11 h-11 rounded-full fp-gradient text-onfill font-semibold text-[17px] flex items-center justify-center shrink-0 shadow-[0_8px_20px_-10px_rgba(47,91,56,.8)]">
+            <span className="w-11 h-11 rounded-full fp-gradient text-onfill font-semibold text-[17px] flex items-center justify-center shrink-0 shadow-[0_8px_20px_-10px_rgba(20,20,30,.6)]">
               {(name?.trim()[0] ?? 'Y').toUpperCase()}
             </span>
             <div className="min-w-0">

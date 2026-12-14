@@ -10,6 +10,8 @@ import { paymentAccountRepo, settingsRepo } from '../../db/repository'
 import { useSettings } from '../../hooks/useLiveData'
 import { VERSES } from '../../lib/scripture'
 import { APP_NAME } from '../../lib/config'
+import { isStandalone } from '../../lib/install'
+import { InstallGuide } from './InstallGuide'
 import type { PaymentAccountType } from '../../types'
 
 const FIELD = 'w-full h-14 bg-card border border-border rounded-2xl px-4 text-white text-[16px] placeholder:text-tertiary focus:border-accent outline-none'
@@ -108,7 +110,10 @@ export function Onboarding({ name, onDone }: { name?: string; onDone: () => void
     }
   }
 
-  const steps = 4
+  // Already opened from the home screen: no need for the install step.
+  const [offerInstall] = useState(() => !isStandalone())
+  const steps = offerInstall ? 5 : 4
+  const last = steps - 1
 
   return (
     <div className="fixed inset-0 fp-page z-[90] overflow-y-auto">
@@ -237,7 +242,23 @@ export function Onboarding({ name, onDone }: { name?: string; onDone: () => void
                 </>
               )}
 
-              {step === 3 && (
+              {step === 3 && offerInstall && (
+                <>
+                  <h1 className="text-white text-[26px] font-bold leading-tight">Put it on your home screen</h1>
+                  <p className="text-secondary text-[15px] mt-2 leading-relaxed">
+                    Open {APP_NAME} with one tap, full screen, like any other app. It takes three taps and no app store.
+                  </p>
+                  <div className="mt-6">
+                    <InstallGuide onInstalled={() => setStep(last)} />
+                  </div>
+                  <div className="mt-8 flex gap-3">
+                    <Button variant="secondary" className="!w-auto px-6" onClick={() => setStep(2)}>Back</Button>
+                    <Button variant="secondary" onClick={() => setStep(last)}>Maybe later</Button>
+                  </div>
+                </>
+              )}
+
+              {step === last && (
                 <>
                   <div className="w-16 h-16 rounded-full bg-accent-soft border-2 border-accent flex items-center justify-center text-accent-ink mb-5">
                     <Check size={32} strokeWidth={3} />

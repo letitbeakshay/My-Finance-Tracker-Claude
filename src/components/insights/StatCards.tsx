@@ -11,7 +11,7 @@ interface StatCardsProps {
 
 export function StatCards({ total, needs, wants, savings, giving }: StatCardsProps) {
   const items = [
-    { label: 'Total Spent', amount: total, color: 'var(--color-white)' },
+    { label: 'Total spent', amount: total, color: 'var(--color-white)' },
     { label: 'Needs', amount: needs, color: 'var(--color-need)' },
     { label: 'Wants', amount: wants, color: 'var(--color-want)' },
     { label: 'Savings', amount: savings, color: 'var(--color-savings)' },

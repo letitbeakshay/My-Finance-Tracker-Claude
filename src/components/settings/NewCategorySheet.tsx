@@ -47,7 +47,7 @@ export function NewCategorySheet({ open, onClose, onCreated, initial, parents, d
   return (
     <BottomSheet open={open} onClose={onClose}>
       <h2 className="text-white text-[20px] font-bold mb-5">
-        {initial ? 'Edit Category' : 'New Category'}
+        {initial ? 'Edit category' : 'New category'}
       </h2>
 
       <div className="flex items-center gap-3 mb-5">
@@ -106,7 +106,7 @@ export function NewCategorySheet({ open, onClose, onCreated, initial, parents, d
       </div>
 
       <Button onClick={handleSave} disabled={!name.trim()}>
-        {initial ? 'Save Changes' : 'Create Category'}
+        {initial ? 'Save changes' : 'Create category'}
       </Button>
     </BottomSheet>
   )

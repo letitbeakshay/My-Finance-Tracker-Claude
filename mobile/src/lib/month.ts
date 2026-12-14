@@ -38,11 +38,15 @@ export function useMonth(when: Date = new Date()) {
     return {
       loading: !expenses || !incomes || !categories,
       expenses: expenses ?? [],
+      /** Every expense of your own (reimbursable spending left out), all months. */
+      ownExpenses: own,
       categories: cats,
       byId,
       settings,
       monthExpenses,
       monthIncomes: inMonth(incomes ?? []),
+      /** Every income ever recorded (reimbursements included; the shared rules leave them out where needed). */
+      allIncomes: incomes ?? [],
       spent,
       income,
       expenseTrend: monthlyTrend(own, month),

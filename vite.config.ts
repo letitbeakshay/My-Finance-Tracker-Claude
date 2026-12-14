@@ -26,8 +26,8 @@ export default defineConfig({
         name: 'Faithful Portion',
         short_name: 'Faithful Portion',
         description: 'A simple way to track what you spend. One intentional entry at a time.',
-        theme_color: '#f3f6f1',
-        background_color: '#f3f6f1',
+        theme_color: '#f2f2f4',
+        background_color: '#f2f2f4',
         display: 'standalone',
         orientation: 'portrait',
         shortcuts: [

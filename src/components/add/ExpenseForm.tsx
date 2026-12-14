@@ -94,7 +94,7 @@ export function ExpenseForm({ onDone, onCancel, editExpense }: ExpenseFormProps)
             <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
         </button>
-        <h1 className="text-[19px] font-bold">Edit Expense</h1>
+        <h1 className="text-[19px] font-bold">Edit expense</h1>
         <div className="w-10" />
       </div>
 

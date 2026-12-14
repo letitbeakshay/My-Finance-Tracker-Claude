@@ -27,6 +27,8 @@ import type { TrendPoint } from '../../lib/trend'
 import type { TransactionRow } from './TransactionsPanel'
 import type { AccountSummary } from './AccountsPanel'
 import type { Expense, Loan } from '../../types'
+import { EvilBarChart } from '@/components/evilcharts/charts/recharts-bar-chart'
+import type { ChartConfig } from '@/components/evilcharts/ui/recharts-chart'
 
 /* ------------------------------------------------------------------------------------------------
  * The Dashboard overview: a calm, airy layout. One headline number with quick actions, small income
@@ -174,7 +176,7 @@ function BalanceCard({ totalIncome, totalExpenses, onAddExpense, onAddIncome, on
               <span
                 className={clsx(
                   'w-12 h-12 sm:w-[54px] sm:h-[54px] rounded-full flex items-center justify-center transition-transform duration-[var(--duration-quick)] ease-smooth-out group-hover:-translate-y-0.5 group-active:scale-95',
-                  primary ? 'fp-gradient text-onfill shadow-[0_10px_24px_-10px_rgba(47,91,56,.7)]' : 'fp-chip text-white',
+                  primary ? 'fp-gradient text-onfill shadow-[0_10px_24px_-10px_rgba(20,20,30,.6)]' : 'fp-chip text-white',
                 )}
               >
                 <Icon size={20} strokeWidth={1.6} />
@@ -226,10 +228,6 @@ function ActivityCard({ expenses, month, expenseTrend, incomeTrend }: { expenses
     range === 'week' ? week.values : expenseTrend.map((p, k) => ({ label: p.label, full: p.full, value: p.value, income: incomeTrend[k]?.value ?? 0 }))
   const total = range === 'week' ? week.total : expenseTrend.at(-1)?.value ?? 0
   const pct = range === 'week' ? (week.prev > 0 ? ((week.total - week.prev) / week.prev) * 100 : null) : pctChange(expenseTrend)
-  const max = Math.max(1, ...bars.map((b) => b.value))
-  const peak = bars.reduce((iMax, b, i, arr) => (b.value > arr[iMax].value ? i : iMax), 0)
-  const [active, setActive] = useState<number | null>(null)
-  const focus = active ?? (range === 'months' ? bars.length - 1 : peak)
 
   return (
     <Card className="!p-6 gap-5">
@@ -251,7 +249,6 @@ function ActivityCard({ expenses, month, expenseTrend, incomeTrend }: { expenses
               aria-selected={range === r}
               onClick={() => {
                 setRange(r)
-                setActive(null)
               }}
               className={clsx('relative h-8 px-3.5 rounded-full transition-colors duration-[var(--duration-fast)]', range === r ? 'text-on-primary' : 'text-secondary')}
             >
@@ -263,58 +260,35 @@ function ActivityCard({ expenses, month, expenseTrend, incomeTrend }: { expenses
           ))}
         </div>
       </div>
-      <div className="flex items-end gap-2 sm:gap-3 h-[170px] pt-8" onMouseLeave={() => setActive(null)}>
-        {bars.map((b, i) => (
-          <button
-            key={`${range}-${b.label}-${i}`}
-            type="button"
-            className="relative flex-1 h-full flex flex-col items-center justify-end gap-2 group"
-            onMouseEnter={() => setActive(i)}
-            onFocus={() => setActive(i)}
-            onClick={() => setActive(i)}
-            aria-label={`${b.full}: ${formatCurrency(b.value)}`}
-          >
-            <AnimatePresence>
-              {focus === i && b.value > 0 && (
-                <motion.span
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0, transition: { duration: DURATION.quick, ease: EASE_SMOOTH_OUT } }}
-                  exit={{ opacity: 0, transition: { duration: 0.05 } }}
-                  className={clsx(
-                    'absolute -top-1 -translate-y-full whitespace-nowrap tabular-nums z-10 pointer-events-none',
-                    b.income != null
-                      ? 'rounded-2xl bg-card border border-border shadow-[0_10px_30px_-12px_rgba(20,40,25,.35)] px-3 py-2 text-left text-[11.5px] leading-[1.5]'
-                      : 'rounded-full bg-primary text-on-primary text-[11px] font-semibold px-2 py-0.5',
-                    b.income != null && i === 0 && 'left-0',
-                    b.income != null && i === bars.length - 1 && 'right-0',
-                  )}
-                >
-                  {b.income != null ? (
-                    <>
-                      <span className="flex justify-between gap-4 text-secondary">Income <b className="text-positive font-semibold">+{formatCurrencyCompact(b.income)}</b></span>
-                      <span className="flex justify-between gap-4 text-secondary">Spent <b className="text-white font-semibold">−{formatCurrencyCompact(b.value)}</b></span>
-                    </>
-                  ) : (
-                    formatCurrencyCompact(b.value)
-                  )}
-                </motion.span>
-              )}
-            </AnimatePresence>
-            <span className="w-full max-w-[44px] flex-1 flex items-end rounded-full bg-surface overflow-hidden">
-              <motion.span
-                className={clsx('w-full rounded-full', focus === i ? 'fp-gradient fp-stripes' : 'bg-accent/25')}
-                initial={false}
-                animate={{ height: `${Math.max(6, (b.value / max) * 100)}%` }}
-                transition={{ duration: DURATION.slow, ease: EASE_SMOOTH_OUT }}
-              />
-            </span>
-            <span className={clsx('text-[12px] font-medium', focus === i ? 'text-white' : 'text-tertiary')}>{b.label}</span>
-          </button>
-        ))}
+      <div className="h-[190px] flex flex-col -mx-1">
+        {range === 'week' ? (
+          <EvilBarChart key="week" config={WEEK_CONFIG} data={bars} className="!aspect-auto" barRadius={8} animationType="left-to-right">
+            <EvilBarChart.Grid />
+            <EvilBarChart.XAxis dataKey="label" />
+            <EvilBarChart.Tooltip variant="frosted-glass" roundness="lg" />
+            <EvilBarChart.Bar dataKey="value" variant="gradient" />
+          </EvilBarChart>
+        ) : (
+          <EvilBarChart key="months" config={MONTHS_CONFIG} data={bars} className="!aspect-auto" barRadius={6} animationType="left-to-right" barGap={3}>
+            <EvilBarChart.Grid />
+            <EvilBarChart.XAxis dataKey="label" />
+            <EvilBarChart.Tooltip variant="frosted-glass" roundness="lg" />
+            <EvilBarChart.Bar dataKey="income" variant="gradient" />
+            <EvilBarChart.Bar dataKey="value" variant="gradient" />
+          </EvilBarChart>
+        )}
       </div>
     </Card>
   )
 }
+
+const WEEK_CONFIG = {
+  value: { label: 'Spent', colors: { light: ['#b8b0ee', '#7d72cf'], dark: ['#c4bdf6', '#8f85e0'] } },
+} satisfies ChartConfig
+const MONTHS_CONFIG = {
+  income: { label: 'Income', colors: { light: ['#f6d6c2', '#eea47c'], dark: ['#5a4336', '#7a5641'] } },
+  value: { label: 'Spent', colors: { light: ['#4a4a52', '#141416'], dark: ['#ffffff', '#dcdce0'] } },
+} satisfies ChartConfig
 
 /* ---------------- Upcoming payments ---------------- */
 
@@ -432,7 +406,7 @@ function CreditCardVisual({ accountSummaries }: Pick<Props, 'accountSummaries'>)
           initial={{ opacity: 0, x: 12, filter: 'blur(3px)' }}
           animate={{ opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: DURATION.fast, ease: EASE_SMOOTH_OUT } }}
           exit={{ opacity: 0, x: -12, filter: 'blur(3px)', transition: { duration: DURATION.quick, ease: EASE_SMOOTH_OUT } }}
-          className="fp-card relative aspect-[1.6/1] rounded-[22px] p-5 text-onfill overflow-hidden flex flex-col justify-between"
+          className="fp-card relative aspect-[1.6/1] rounded-[22px] p-5 overflow-hidden flex flex-col justify-between"
         >
           <div className="flex items-start justify-between">
             <div>

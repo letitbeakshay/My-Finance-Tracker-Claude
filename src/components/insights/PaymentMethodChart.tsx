@@ -16,7 +16,7 @@ export function PaymentMethodChart({ breakdown }: PaymentMethodChartProps) {
 
   return (
     <Card className="mb-6">
-      <h3 className="text-white text-[17px] font-bold mb-4">Payment Methods</h3>
+      <h3 className="text-white text-[17px] font-bold mb-4">Payment methods</h3>
       <div className="flex flex-col gap-4">
         {breakdown.map((b, i) => (
           <div key={b.method}>

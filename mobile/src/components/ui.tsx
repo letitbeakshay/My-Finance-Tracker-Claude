@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, useId, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   Platform,
@@ -19,7 +19,7 @@ import { BlurView } from 'expo-blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft } from 'lucide-react-native'
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
-import { FONT, GREEN_GRADIENT, HERO_GRADIENT, RADIUS, WIDE, useTheme } from '@/theme'
+import { FONT, HERO_GRADIENT, HERO_GRADIENT_DARK, RADIUS, WIDE, useTheme } from '@/theme'
 
 /* ------------------------------------------------------------------ Text */
 
@@ -49,10 +49,11 @@ export function Screen({ children, scroll = true, bottomSpace = true, maxWidth =
   const t = useTheme()
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
-  const wide = width >= WIDE
+  const column = useContext(ColumnContext)
+  const wide = !column && width >= WIDE
   const pad = width < 380 ? 16 : wide ? 32 : 20
   const inner = (
-    <View style={{ width: '100%', maxWidth, alignSelf: 'center', paddingHorizontal: pad, paddingTop: insets.top + (wide ? 28 : 12), paddingBottom: bottomSpace && !wide ? insets.bottom + 120 : insets.bottom + 32 }}>
+    <View style={{ width: '100%', maxWidth: column ? COLUMN : maxWidth, alignSelf: 'center', paddingHorizontal: pad, paddingTop: insets.top + (wide ? 28 : 12), paddingBottom: bottomSpace && !wide ? insets.bottom + 120 : insets.bottom + 32 }}>
       {children}
     </View>
   )
@@ -64,30 +65,24 @@ export function Screen({ children, scroll = true, bottomSpace = true, maxWidth =
   )
 }
 
-/** The green glow behind every page: two soft round clouds at the top and a fade at the bottom (SVG, so it
- * looks the same on iOS, Android and the web). */
+/** A soft peach-to-lavender dawn at the top of every page (SVG, so it looks the same on iOS, Android and the web). */
 export function Glow() {
   const t = useTheme()
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Svg width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
-          <RadialGradient id="g1" cx="10%" cy="0%" rx="55%" ry="38%" fx="10%" fy="0%">
+          <RadialGradient id="g1" cx="15%" cy="0%" rx="55%" ry="26%" fx="15%" fy="0%">
             <Stop offset="0" stopColor={t.glowA} />
             <Stop offset="1" stopColor={t.glowA} stopOpacity={0} />
           </RadialGradient>
-          <RadialGradient id="g2" cx="92%" cy="0%" rx="50%" ry="34%" fx="92%" fy="0%">
+          <RadialGradient id="g2" cx="85%" cy="0%" rx="60%" ry="28%" fx="85%" fy="0%">
             <Stop offset="0" stopColor={t.glowB} />
             <Stop offset="1" stopColor={t.glowB} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="g3" cx="50%" cy="100%" rx="80%" ry="35%" fx="50%" fy="100%">
-            <Stop offset="0" stopColor={t.glowBottom} />
-            <Stop offset="1" stopColor={t.glowBottom} stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#g1)" />
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#g2)" />
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#g3)" />
       </Svg>
     </View>
   )
@@ -106,13 +101,38 @@ export function Card({ children, style, padded = true }: { children: ReactNode; 
   )
 }
 
-/** The misty green headline card (hero). Its text is white in both themes. */
-export function HeroCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** The backdrop of headline cards: near-black with a faint peach and lavender dawn in the top corner. */
+export function HeroFill({ dark }: { dark?: boolean }) {
+  const t = useTheme()
+  const id = useId().replace(/:/g, '')
+  const isDark = dark ?? t.scheme === 'dark'
   return (
-    <View style={[{ borderRadius: RADIUS.card, overflow: 'hidden', boxShadow: '0px 18px 40px -20px rgba(31,90,50,0.6)' }, style]}>
-      <LinearGradient colors={HERO_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={['rgba(235,248,225,0.45)', 'transparent']} start={{ x: 1, y: 0 }} end={{ x: 0.4, y: 0.6 }} style={StyleSheet.absoluteFill} />
-      <View style={{ position: 'absolute', width: 260, height: 260, right: -90, bottom: -140, borderRadius: 999, borderWidth: 32, borderColor: 'rgba(255,255,255,0.07)' }} />
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <LinearGradient colors={isDark ? HERO_GRADIENT_DARK : HERO_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={StyleSheet.absoluteFill} />
+      <Svg width="100%" height="100%" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <RadialGradient id={`p${id}`} cx="100%" cy="0%" rx="70%" ry="90%" fx="100%" fy="0%">
+            <Stop offset="0" stopColor="#eea47c" stopOpacity={isDark ? 0.2 : 0.28} />
+            <Stop offset="1" stopColor="#eea47c" stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id={`l${id}`} cx="75%" cy="0%" rx="60%" ry="80%" fx="75%" fy="0%">
+            <Stop offset="0" stopColor="#a096f0" stopOpacity={isDark ? 0.2 : 0.26} />
+            <Stop offset="1" stopColor="#a096f0" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#p${id})`} />
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#l${id})`} />
+      </Svg>
+    </View>
+  )
+}
+
+/** The headline card: near-black with a soft peach and lavender sheen. Its text is white in both themes. */
+export function HeroCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme()
+  return (
+    <View style={[{ borderRadius: RADIUS.card, overflow: 'hidden', boxShadow: t.scheme === 'dark' ? 'inset 0px 0px 0px 1px rgba(255,255,255,0.06)' : '0px 12px 30px -18px rgba(20,20,30,0.55)' }, style]}>
+      <HeroFill />
       <View style={{ padding: 22, zIndex: 1 }}>{children}</View>
     </View>
   )
@@ -139,7 +159,7 @@ export function IconChip({ children, onPress, size = 44, label, style }: { child
       accessibilityLabel={label}
       hitSlop={6}
       style={({ pressed }) => [
-        { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: t.scheme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: t.scheme === 'dark' ? 'rgba(255,255,255,0.08)' : t.border },
+        { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface },
         pressed && { transform: [{ scale: 0.95 }] },
         style,
       ]}
@@ -150,10 +170,11 @@ export function IconChip({ children, onPress, size = 44, label, style }: { child
 }
 
 /** A full-width pill button. `variant="gradient"` is the green brand gradient. */
-export function Button({ title, onPress, variant = 'primary', disabled, loading, icon, style }: { title: string; onPress?: () => void; variant?: 'primary' | 'gradient' | 'secondary' | 'danger'; disabled?: boolean; loading?: boolean; icon?: ReactNode; style?: StyleProp<ViewStyle> } & Pick<PressableProps, 'accessibilityHint'>) {
+export function Button({ title, onPress, variant = 'primary', disabled, loading, icon, style, textColor }: { title: string; onPress?: () => void; variant?: 'primary' | 'gradient' | 'secondary' | 'danger'; disabled?: boolean; loading?: boolean; icon?: ReactNode; style?: StyleProp<ViewStyle>; textColor?: string } & Pick<PressableProps, 'accessibilityHint'>) {
   const t = useTheme()
-  const fg = variant === 'secondary' ? t.text : variant === 'danger' ? t.danger : variant === 'gradient' ? '#ffffff' : t.onPrimary
-  const bg = variant === 'secondary' ? t.surface : variant === 'danger' ? 'transparent' : t.primary
+  const fg = textColor ?? (variant === 'secondary' ? t.text : variant === 'danger' ? t.danger : t.onPrimary)
+  // "gradient" is kept as a name for the main green action, but it is one solid green now.
+  const bg = variant === 'secondary' ? t.surface : variant === 'danger' ? 'transparent' : variant === 'gradient' ? t.action : t.primary
   return (
     <Pressable
       onPress={onPress}
@@ -161,12 +182,11 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading,
       accessibilityRole="button"
       accessibilityState={{ disabled: !!(disabled || loading) }}
       style={({ pressed }) => [
-        { height: 54, borderRadius: RADIUS.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, backgroundColor: variant === 'gradient' ? undefined : bg, borderWidth: variant === 'secondary' ? 1 : 0, borderColor: t.border, opacity: disabled ? 0.45 : 1 },
+        { height: 54, borderRadius: RADIUS.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, backgroundColor: bg, borderWidth: variant === 'secondary' ? 1 : 0, borderColor: t.border, opacity: disabled ? 0.45 : 1 },
         pressed && { transform: [{ scale: 0.98 }] },
         style,
       ]}
     >
-      {variant === 'gradient' && <LinearGradient colors={GREEN_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 1 }}>
         {loading ? <ActivityIndicator color={fg} /> : icon}
         {!loading && <Txt weight="semibold" size={16} color={fg}>{title}</Txt>}
@@ -175,12 +195,12 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading,
   )
 }
 
-/** A round gradient circle with an icon, for the main action (Add expense). */
+/** A round solid-green button face with an icon, for the main action (Add expense). */
 export function GradientCircle({ size = 56, children }: { size?: number; children: ReactNode }) {
+  const t = useTheme()
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', boxShadow: '0px 10px 24px -10px rgba(47,91,56,0.7)' }}>
-      <LinearGradient colors={GREEN_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View style={{ zIndex: 1 }}>{children}</View>
+    <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: t.action, boxShadow: '0px 8px 18px -10px rgba(47,91,56,0.6)' }}>
+      {children}
     </View>
   )
 }
@@ -218,5 +238,15 @@ export function Pill({ children, color, bg }: { children: ReactNode; color: stri
 export const NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : undefined
 
 export function useIsWide() {
-  return useWindowDimensions().width >= WIDE
+  const column = useContext(ColumnContext)
+  return useWindowDimensions().width >= WIDE && !column
+}
+
+/** Width of the centred column Expense pages use on wide screens, as on the web app's desktop. */
+export const COLUMN = 560
+const ColumnContext = createContext(false)
+
+/** Lays its pages out as on a phone, in a centred column (the web app shows Expense pages this way on desktop). */
+export function ColumnProvider({ on, children }: { on: boolean; children: ReactNode }) {
+  return <ColumnContext.Provider value={on}>{children}</ColumnContext.Provider>
 }

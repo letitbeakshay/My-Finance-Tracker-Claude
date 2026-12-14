@@ -52,7 +52,7 @@ export function MobileNav({ active, onExpense, onInsights, onAdd, onDashboard, o
     >
       <div
         className="pointer-events-auto flex items-center bg-card/90 backdrop-blur-xl border border-border/70 rounded-full px-2.5 h-[68px]"
-        style={{ boxShadow: '0 14px 34px -10px rgba(25,40,28,0.28)' }}
+        style={{ boxShadow: '0 14px 34px -10px rgba(20,20,30,0.22)' }}
       >
         <Item label="Expense" icon={Receipt} active={active === 'expense'} onClick={onExpense} />
         <Item label="Insights" icon={ChartColumn} active={active === 'insights'} onClick={onInsights} />
@@ -64,7 +64,7 @@ export function MobileNav({ active, onExpense, onInsights, onAdd, onDashboard, o
             onClick={onAdd}
             aria-label="Add expense"
             className="w-14 h-14 rounded-full bg-accent text-onfill flex items-center justify-center -mt-8"
-            style={{ boxShadow: '0 10px 22px -6px rgba(63,110,70,0.55)' }}
+            style={{ boxShadow: '0 10px 22px -6px rgba(20,20,30,0.45)' }}
           >
             <Plus size={28} strokeWidth={2.75} />
           </motion.button>

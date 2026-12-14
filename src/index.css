@@ -9,51 +9,51 @@
   --font-display: "Instrument Sans", -apple-system, system-ui, sans-serif;
 
   /* Sage theme: a calm off-white page, white cards, deep-green hero panels, and near-black for actions. */
-  --color-bg: #f3f6f1;
-  --color-surface: #ecf1e9;
+  --color-bg: #f2f2f4;
+  --color-surface: #ebebee;
   --color-card: #ffffff;
-  --color-border: #e1e8dd;
+  --color-border: #e4e4e8;
 
   /* Primary actions are near-black; green is the accent. */
-  --color-primary: #1d3b26;
-  --color-primary-dim: #142a1b;
+  --color-primary: #141416;
+  --color-primary-dim: #000000;
   --color-on-primary: #ffffff;
-  --color-accent: #5f8f5f;
-  --color-accent-dim: #4d7a50;
-  --color-accent-soft: #e3eddd;
-  --color-accent-ink: #3b6a42;
+  --color-accent: #141416;
+  --color-accent-dim: #2a2a2e;
+  --color-accent-soft: #e8e7f3;
+  --color-accent-ink: #141416;
   /* Good news: income, a positive net, a debt-free balance. */
-  --color-positive: #3b8a4d;
+  --color-positive: #2f8a5b;
 
-  --color-need: #4b6f95;
-  --color-need-soft: rgba(75, 111, 149, 0.13);
-  --color-want: #bf6f3a;
-  --color-want-soft: rgba(191, 111, 58, 0.13);
-  --color-savings: #2e8e89;
-  --color-savings-soft: rgba(46, 142, 137, 0.13);
-  --color-giving: #b58b2a;
-  --color-giving-soft: rgba(181, 139, 42, 0.14);
-  --color-danger: #c04b3b;
-  --color-warning: #b3721a;
-  --color-secondary: #536058;
-  --color-tertiary: #75827a;
+  --color-need: #6d64c4;
+  --color-need-soft: rgba(109, 100, 196, 0.13);
+  --color-want: #d9824f;
+  --color-want-soft: rgba(217, 130, 79, 0.14);
+  --color-savings: #3a8f86;
+  --color-savings-soft: rgba(58, 143, 134, 0.13);
+  --color-giving: #b88a2e;
+  --color-giving-soft: rgba(184, 138, 46, 0.14);
+  --color-danger: #cc4452;
+  --color-warning: #b9741c;
+  --color-secondary: #5c5c66;
+  --color-tertiary: #8b8b94;
 
   /* Main text. Named "white" because the app's text-white class means "main text";
      here that is a deep green-black ink. Use text-onfill on coloured fills. */
-  --color-white: #18201a;
+  --color-white: #111113;
   --color-onfill: #ffffff;
   --color-on-type: #ffffff;
 
   /* Chart colours (green-led, readable on white). */
-  --chart-1: #5f8f5f;
-  --chart-2: #161a16;
-  --chart-3: #8fb685;
-  --chart-4: #4b6f95;
-  --chart-5: #bf6f3a;
-  --chart-6: #c9a13b;
-  --chart-7: #8a7fb0;
-  --chart-8: #2e8e89;
-  --chart-other: #d3dccf;
+  --chart-1: #141416;
+  --chart-2: #8b80d8;
+  --chart-3: #eea47c;
+  --chart-4: #6d9bd1;
+  --chart-5: #e2b45c;
+  --chart-6: #3a8f86;
+  --chart-7: #c48ab8;
+  --chart-8: #9a9aa3;
+  --chart-other: #dedee3;
 
   --radius-card: 28px;
   --radius-chip: 999px;
@@ -77,7 +77,7 @@
   --color-input: var(--color-border);
   --color-ring: var(--color-accent);
 
-  --shadow-card: 0 1px 2px rgba(25, 40, 28, 0.04), 0 12px 28px -16px rgba(25, 40, 28, 0.16);
+  --shadow-card: 0 1px 2px rgba(20, 20, 30, 0.04), 0 12px 28px -16px rgba(20, 20, 30, 0.16);
 
   /* Motion (transitions.dev scale). Easings become Tailwind classes such as ease-smooth-out. */
   --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -109,31 +109,23 @@
   }
 }
 
-/* A deep-green panel for the headline number of a screen. */
+/* A near-black panel for the headline number of a screen, with a faint peach and lavender dawn in the corner. */
 .hero {
   position: relative;
   overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(70% 80% at 88% 8%, rgba(235, 248, 225, 0.5) 0%, transparent 60%),
-    radial-gradient(60% 70% at 8% 100%, rgba(14, 50, 26, 0.45) 0%, transparent 65%),
-    radial-gradient(50% 60% at 45% 40%, rgba(170, 210, 150, 0.3) 0%, transparent 70%),
-    linear-gradient(135deg, #2b6a3e 0%, #4f8a55 50%, #8ab87a 100%);
-  box-shadow: 0 18px 40px -20px rgba(31, 90, 50, 0.6);
-}
-.hero::after {
-  content: '';
-  position: absolute;
-  width: 260px;
-  height: 260px;
-  right: -90px;
-  bottom: -140px;
-  border-radius: 9999px;
-  border: 32px solid rgba(255, 255, 255, 0.07);
-  pointer-events: none;
+    radial-gradient(70% 90% at 100% 0%, rgba(238, 164, 124, 0.28), transparent 60%),
+    radial-gradient(60% 80% at 75% 0%, rgba(160, 150, 240, 0.26), transparent 65%),
+    linear-gradient(160deg, #18181b 0%, #202024 60%, #2a2a30 100%);
+  box-shadow: 0 12px 30px -18px rgba(20, 20, 30, 0.55);
 }
 :root[data-theme='dark'] .hero {
-  background: linear-gradient(175deg, #2f5a37 0%, #3f6e47 52%, #6f9a6c 100%);
+  background:
+    radial-gradient(70% 90% at 100% 0%, rgba(238, 164, 124, 0.2), transparent 60%),
+    radial-gradient(60% 80% at 75% 0%, rgba(160, 150, 240, 0.2), transparent 65%),
+    linear-gradient(160deg, #1f1f23 0%, #26262b 60%, #2e2e34 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 .hero,
 .hero p,
@@ -184,12 +176,11 @@ body,
   overflow-x: clip;
   background: var(--color-bg);
 }
-/* Every page sits on a soft green glow at the top and fades into green at the bottom (the Payno feel). */
+/* Every page sits on a soft peach-to-lavender dawn at the top; nothing else. */
 body {
   background:
-    radial-gradient(40% 32% at 8% 0%, rgba(140, 200, 120, 0.3), transparent 70%),
-    radial-gradient(38% 30% at 92% 0%, rgba(190, 225, 150, 0.32), transparent 70%),
-    radial-gradient(60% 30% at 50% 100%, rgba(95, 143, 95, 0.2), transparent 75%),
+    radial-gradient(55% 26% at 15% 0%, rgba(246, 196, 160, 0.45), transparent 70%),
+    radial-gradient(60% 28% at 85% 0%, rgba(200, 190, 245, 0.5), transparent 70%),
     var(--color-bg) !important;
   background-attachment: fixed !important;
 }
@@ -198,9 +189,8 @@ body {
 }
 :root[data-theme='dark'] body {
   background:
-    radial-gradient(40% 32% at 8% 0%, rgba(110, 170, 100, 0.13), transparent 70%),
-    radial-gradient(38% 30% at 92% 0%, rgba(150, 200, 120, 0.1), transparent 70%),
-    radial-gradient(60% 30% at 50% 100%, rgba(110, 170, 100, 0.1), transparent 75%),
+    radial-gradient(55% 26% at 15% 0%, rgba(238, 164, 124, 0.1), transparent 70%),
+    radial-gradient(60% 28% at 85% 0%, rgba(160, 150, 240, 0.12), transparent 70%),
     var(--color-bg) !important;
   background-attachment: fixed !important;
 }
@@ -303,52 +293,52 @@ body {
   }
 }
 
-/* Dark theme: the same warm paper-and-clay palette, turned over. Switched with data-theme on <html>. */
-/* Dark theme: the same sage palette on deep forest. Switched with data-theme on <html>. */
+/* Dark theme: the same monochrome palette on near-black, with the peach and lavender glow dimmed. */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-bg: #0f1410;
-  --color-surface: #1d251e;
-  --color-card: #171e18;
-  --color-border: #263027;
+  --color-bg: #0d0d0f;
+  --color-surface: #1b1b1f;
+  --color-card: #161619;
+  --color-border: #26262b;
 
-  --color-primary: #eef4ea;
-  --color-primary-dim: #dbe6d6;
-  --color-on-primary: #0f1410;
-  --color-accent: #8fbf86;
-  --color-accent-dim: #78a870;
-  --color-accent-soft: rgba(143, 191, 134, 0.16);
-  --color-accent-ink: #a8d39f;
-  --color-positive: #86c78a;
+  --color-primary: #f2f2f4;
+  --color-primary-dim: #dcdce0;
+  --color-on-primary: #0d0d0f;
+  --color-accent: #f2f2f4;
+  --color-accent-dim: #dcdce0;
+  --color-accent-soft: rgba(180, 170, 255, 0.14);
+  --color-accent-ink: #f2f2f4;
+  --color-positive: #6fca97;
 
-  --color-need: #86a9d1;
-  --color-need-soft: rgba(134, 169, 209, 0.16);
-  --color-want: #e5955f;
-  --color-want-soft: rgba(229, 149, 95, 0.16);
-  --color-savings: #5fbab4;
-  --color-savings-soft: rgba(95, 186, 180, 0.16);
-  --color-giving: #dcb955;
-  --color-giving-soft: rgba(220, 185, 85, 0.16);
-  --color-danger: #ea7968;
-  --color-warning: #e3a64d;
-  --color-secondary: #b3bfb5;
-  --color-tertiary: #87958b;
+  --color-need: #aaa2f0;
+  --color-need-soft: rgba(170, 162, 240, 0.16);
+  --color-want: #f0a77c;
+  --color-want-soft: rgba(240, 167, 124, 0.16);
+  --color-savings: #62bdb3;
+  --color-savings-soft: rgba(98, 189, 179, 0.16);
+  --color-giving: #e0bb62;
+  --color-giving-soft: rgba(224, 187, 98, 0.16);
+  --color-danger: #f0707a;
+  --color-warning: #e8a95a;
+  --color-secondary: #b4b4bd;
+  --color-tertiary: #85858f;
 
-  --color-white: #e9f0e7;
-  --color-on-type: #0f1410;
+  --color-white: #f2f2f4;
+  --color-on-type: #0d0d0f;
 
-  --chart-1: #8fbf86;
-  --chart-2: #e9f0e7;
-  --chart-3: #5f9a66;
-  --chart-4: #86a9d1;
-  --chart-5: #e5955f;
-  --chart-6: #dcb955;
-  --chart-7: #b9a6d6;
-  --chart-8: #5fbab4;
-  --chart-other: #3a463c;
+  --chart-1: #f2f2f4;
+  --chart-2: #aaa2f0;
+  --chart-3: #f0a77c;
+  --chart-4: #8fb6e6;
+  --chart-5: #e8c470;
+  --chart-6: #62bdb3;
+  --chart-7: #d6a3cb;
+  --chart-8: #8b8b94;
+  --chart-other: #34343a;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 30px -18px rgba(0, 0, 0, 0.6);
+  --color-onfill: #0d0d0f;
 }
 
 /* The month report is only visible when printing or saving as a PDF. */
@@ -376,27 +366,17 @@ svg.lucide {
   stroke-linejoin: round;
 }
 
-/* ---------------- Dashboard: airy white glass on a soft green glow ---------------- */
+/* ---------------- Dashboard: white cards on a soft peach and lavender glow ---------------- */
 .fp-gradient {
-  background-image: linear-gradient(135deg, #3f7a4a 0%, #5f9a5c 55%, #8cbf6e 100%);
+  /* Main actions are one solid black pill (white in dark mode). */
+  background-color: var(--color-primary);
 }
 .fp-card {
   background-image:
-    radial-gradient(120% 90% at 100% 0%, rgba(190, 230, 150, 0.55) 0%, transparent 55%),
-    radial-gradient(90% 80% at 0% 100%, rgba(10, 40, 20, 0.55) 0%, transparent 60%),
-    linear-gradient(135deg, #1f5a32 0%, #3f7a4a 50%, #6fa45f 100%);
-  box-shadow: 0 18px 40px -18px rgba(31, 90, 50, 0.65);
-}
-.fp-card::after {
-  content: '';
-  position: absolute;
-  width: 220px;
-  height: 220px;
-  right: -70px;
-  bottom: -110px;
-  border-radius: 9999px;
-  border: 28px solid rgba(255, 255, 255, 0.08);
-  pointer-events: none;
+    radial-gradient(120% 90% at 100% 0%, rgba(238, 164, 124, 0.35) 0%, transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, rgba(0, 0, 0, 0.5) 0%, transparent 60%),
+    linear-gradient(135deg, #18181b 0%, #26262b 100%);
+  box-shadow: 0 18px 40px -18px rgba(20, 20, 30, 0.65);
 }
 .fp-dash {
   position: relative;
@@ -409,27 +389,23 @@ svg.lucide {
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.6));
-  border: 1px solid rgba(225, 232, 221, 0.9);
-  box-shadow: 0 1px 2px rgba(22, 40, 26, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: var(--color-surface);
   color: var(--color-secondary);
 }
 :root[data-theme='dark'] .fp-chip {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: none;
+  background: var(--color-surface);
 }
 .fp-stripes {
   background-image:
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 0 3px, transparent 3px 7px),
-    linear-gradient(180deg, #8cbf6e 0%, #5f9a5c 45%, #3f7a4a 100%);
+    linear-gradient(180deg, #c9c1f5 0%, #9f95e2 45%, #7d72cf 100%);
 }
 .fp-card {
+  color: #fff;
   background-image:
-    radial-gradient(70% 90% at 85% 15%, rgba(235, 248, 225, 0.55) 0%, transparent 60%),
-    radial-gradient(60% 70% at 15% 95%, rgba(14, 50, 26, 0.55) 0%, transparent 65%),
-    radial-gradient(50% 60% at 40% 40%, rgba(170, 210, 150, 0.35) 0%, transparent 70%),
-    linear-gradient(135deg, #2b6a3e 0%, #4f8a55 50%, #8ab87a 100%);
+    radial-gradient(80% 90% at 100% 0%, rgba(238, 164, 124, 0.3), transparent 60%),
+    radial-gradient(70% 80% at 70% 0%, rgba(160, 150, 240, 0.28), transparent 65%),
+    linear-gradient(150deg, #18181b 0%, #2a2a30 100%);
 }
 .fp-cardchip {
   width: 34px;
@@ -438,32 +414,30 @@ svg.lucide {
   background:
     linear-gradient(90deg, transparent 45%, rgba(0, 0, 0, 0.18) 45% 55%, transparent 55%),
     linear-gradient(0deg, transparent 30%, rgba(0, 0, 0, 0.15) 30% 36%, transparent 36% 64%, rgba(0, 0, 0, 0.15) 64% 70%, transparent 70%),
-    linear-gradient(135deg, #f4f7f1, #c9d6c4);
+    linear-gradient(135deg, #f6f1ec, #d8d2ea);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
 }
 
 /* Bottom sheets: a frosted light panel. */
 .fp-sheet {
-  background: linear-gradient(180deg, rgba(252, 253, 250, 0.97) 0%, rgba(240, 246, 236, 0.97) 100%) !important;
+  background: linear-gradient(180deg, rgba(253, 253, 254, 0.97) 0%, rgba(244, 243, 248, 0.97) 100%) !important;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
 :root[data-theme='dark'] .fp-sheet {
-  background: linear-gradient(180deg, rgba(25, 33, 26, 0.97) 0%, rgba(17, 23, 18, 0.97) 100%) !important;
+  background: linear-gradient(180deg, rgba(27, 27, 31, 0.97) 0%, rgba(18, 18, 21, 0.97) 100%) !important;
 }
 /* Full-screen pages that cover the app: an opaque page with the same glow. */
 .fp-page {
   background:
-    radial-gradient(70% 30% at 10% 0%, rgba(140, 200, 120, 0.28), transparent 70%),
-    radial-gradient(60% 28% at 95% 0%, rgba(190, 225, 150, 0.3), transparent 70%),
-    radial-gradient(90% 35% at 50% 100%, rgba(95, 143, 95, 0.18), transparent 75%),
+    radial-gradient(55% 26% at 15% 0%, rgba(246, 196, 160, 0.45), transparent 70%),
+    radial-gradient(60% 28% at 85% 0%, rgba(200, 190, 245, 0.5), transparent 70%),
     var(--color-bg);
 }
 :root[data-theme='dark'] .fp-page {
   background:
-    radial-gradient(70% 30% at 10% 0%, rgba(110, 170, 100, 0.12), transparent 70%),
-    radial-gradient(60% 28% at 95% 0%, rgba(150, 200, 120, 0.09), transparent 70%),
-    radial-gradient(90% 35% at 50% 100%, rgba(110, 170, 100, 0.09), transparent 75%),
+    radial-gradient(55% 26% at 15% 0%, rgba(238, 164, 124, 0.1), transparent 70%),
+    radial-gradient(60% 28% at 85% 0%, rgba(160, 150, 240, 0.12), transparent 70%),
     var(--color-bg);
 }
 
@@ -474,11 +448,19 @@ svg.lucide {
     backdrop-filter: blur(18px) saturate(140%);
     -webkit-backdrop-filter: blur(18px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.95);
-    box-shadow: 0 1px 2px rgba(22, 40, 26, 0.04), 0 14px 40px -22px rgba(31, 70, 40, 0.28);
+    box-shadow: 0 1px 2px rgba(20, 20, 30, 0.04), 0 14px 40px -22px rgba(20, 20, 30, 0.22);
   }
   :root[data-theme='dark'] .fp-glass {
-    background: linear-gradient(180deg, rgba(28, 37, 29, 0.88) 0%, rgba(23, 30, 24, 0.7) 100%);
+    background: linear-gradient(180deg, rgba(28, 28, 32, 0.9) 0%, rgba(22, 22, 25, 0.72) 100%);
     border-color: rgba(255, 255, 255, 0.06);
     box-shadow: 0 14px 40px -22px rgba(0, 0, 0, 0.6);
   }
+}
+
+/* Legend swatches that follow the theme (EvilCharts colours are set per theme). */
+.fp-legend {
+  background: var(--l);
+}
+:root[data-theme='dark'] .fp-legend {
+  background: var(--d);
 }

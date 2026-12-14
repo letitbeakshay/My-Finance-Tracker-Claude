@@ -216,11 +216,11 @@ export function HomeScreen({
       </div>
 
       <div>
-        <h2 className="text-white text-[19px] font-bold mb-1">Recent Transactions</h2>
+        <h2 className="text-white text-[19px] font-bold mb-1">Recent transactions</h2>
         {recent.length === 0 ? (
           <EmptyState
             title="No expenses yet."
-            actionLabel="Add First Expense"
+            actionLabel="Add your first expense"
             onAction={onAddExpense}
           />
         ) : (

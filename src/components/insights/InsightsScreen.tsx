@@ -2,22 +2,17 @@ import { useMemo, useState } from 'react'
 import { parseISO } from 'date-fns'
 import { useAllCategories, useAllPaymentAccounts, useExpenses } from '../../hooks/useLiveData'
 import { GodPleasingCard } from '../stewardship/GodPleasingCard'
-import { parentMap, topLevelId } from '../../lib/categoryTree'
 import { personalOnly, reimbursableIds } from '../../lib/reimbursement'
 import {
-  categoryBreakdown,
   filterByMonth,
   paymentMethodBreakdown,
   sum,
   typeBreakdown,
-  weeklySpending,
 } from '../../lib/analytics'
 import { MonthSelector } from './MonthSelector'
 import { StatCards } from './StatCards'
-import { CategoryPieChart } from './CategoryPieChart'
-import { WeeklyBarChart } from './WeeklyBarChart'
+import { SpendExplorer } from './SpendExplorer'
 import { PaymentMethodChart } from './PaymentMethodChart'
-import { TopCategories } from './TopCategories'
 import { RegretList } from './RegretList'
 import { MonthlySummary } from './MonthlySummary'
 import { SearchBar } from './SearchBar'
@@ -46,21 +41,12 @@ export function InsightsScreen({ onOpenSettings }: InsightsScreenProps) {
   const accountMap = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a])), [accounts])
 
   const reimbursable = useMemo(() => reimbursableIds(categories ?? []), [categories])
-  const parents = useMemo(() => parentMap(categories ?? []), [categories])
   // Reimbursable spending is paid back, so these charts show your own spending only.
-  const monthExpenses = useMemo(
-    () => filterByMonth(personalOnly(expenses ?? [], reimbursable), month),
-    [expenses, reimbursable, month],
-  )
+  const personal = useMemo(() => personalOnly(expenses ?? [], reimbursable), [expenses, reimbursable])
+  const monthExpenses = useMemo(() => filterByMonth(personal, month), [personal, month])
 
   const breakdown = useMemo(() => typeBreakdown(monthExpenses), [monthExpenses])
-  // Charts group sub-categories under their top-level category (Coffee counts as Eating Out).
-  const catBreakdown = useMemo(
-    () => categoryBreakdown(monthExpenses.map((e) => ({ ...e, categoryId: topLevelId(e.categoryId, parents) }))),
-    [monthExpenses, parents],
-  )
   const payBreakdown = useMemo(() => paymentMethodBreakdown(monthExpenses), [monthExpenses])
-  const weeks = useMemo(() => weeklySpending(monthExpenses, month), [monthExpenses, month])
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length
 
@@ -148,10 +134,14 @@ export function InsightsScreen({ onOpenSettings }: InsightsScreenProps) {
             </div>
           ) : (
             <>
-              <CategoryPieChart breakdown={catBreakdown} categoryMap={categoryMap} />
-              <WeeklyBarChart weeks={weeks} />
+              <SpendExplorer
+                expenses={personal}
+                month={month}
+                categories={categories ?? []}
+                accounts={accounts ?? []}
+                onSelect={setSelected}
+              />
               <PaymentMethodChart breakdown={payBreakdown} />
-              <TopCategories breakdown={catBreakdown} categoryMap={categoryMap} />
               <RegretList expenses={monthExpenses} categoryMap={categoryMap} onSelect={setSelected} />
               {categories && <GodPleasingCard expenses={monthExpenses} categories={categories} />}
               <div className="h-8" />

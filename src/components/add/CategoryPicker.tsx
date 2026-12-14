@@ -79,7 +79,7 @@ export function CategoryPicker({
         onClick={() => (reordering ? handleDone() : setReordering(true))}
         className="text-accent-ink text-[13px] font-semibold"
       >
-        {reordering ? 'Done' : 'Edit Order'}
+        {reordering ? 'Done' : 'Edit order'}
       </button>
     </div>
   )
