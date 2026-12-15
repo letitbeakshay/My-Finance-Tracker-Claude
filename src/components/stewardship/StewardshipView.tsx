@@ -43,7 +43,7 @@ export function StewardshipView({ month, onGive }: StewardshipViewProps) {
   return (
     <div className="flex flex-col gap-5">
       <VerseCard verse={verseOfTheDay()} />
-      <div className="grid gap-5 md:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 items-start [&>*]:min-w-0">
         <FirstFruitsCard plan={plan} givingPercent={settings.givingPercent} onGive={onGive} />
         <SplitCard plan={plan} givingPercent={settings.givingPercent} savingPercent={settings.savingPercent} />
         <DebtCard summary={debt} />

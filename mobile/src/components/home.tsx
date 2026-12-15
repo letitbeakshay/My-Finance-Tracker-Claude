@@ -3,7 +3,7 @@ import { Pressable, View, type StyleProp, type TextStyle, type ViewStyle } from 
 import { format } from 'date-fns'
 import { router } from 'expo-router'
 import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg'
-import { Check, ChevronRight, HandHeart, Repeat, Target } from 'lucide-react-native'
+import { ArrowRight, Check, HandHeart, Repeat, Target } from 'lucide-react-native'
 import { expenseRepo } from '@shared/db/repository'
 import { useBudgetItems, useEffectiveBudgets, useSavingsPlans } from '@shared/hooks/useLiveData'
 import { budgetProgress } from '@shared/lib/budgets'
@@ -24,11 +24,11 @@ import { openSection } from '@/components/section'
 /* ------------------------------------------------------------------ Money */
 
 /** A big amount with light decimals, like the web app's ₹55,494.75. */
-export function Money({ value, size, color, weight = 'medium', decimals, style }: { value: number; size: number; color?: string; weight?: keyof typeof FONT; decimals?: boolean; style?: StyleProp<TextStyle> }) {
+export function Money({ value, size, color, weight = 'medium', decimals, mono: forceMono, style }: { value: number; size: number; color?: string; weight?: keyof typeof FONT; decimals?: boolean; mono?: boolean; style?: StyleProp<TextStyle> }) {
   const t = useTheme()
   const c = getCurrency()
   // Big totals use DM Mono, like a receipt (the web app's .fp-amount).
-  const mono = size >= 24
+  const mono = forceMono ?? size >= 24
   const show = decimals ?? !c.wholeUnits
   const abs = Math.abs(value)
   const rounded = show ? Math.round(abs * 100) / 100 : Math.round(abs)
@@ -45,7 +45,7 @@ export function Money({ value, size, color, weight = 'medium', decimals, style }
 }
 
 /** A bold section heading outside a card ("Categories", "Recent Transactions"). */
-export function Heading({ children, action, size = 18 }: { children: ReactNode; action?: ReactNode; size?: number }) {
+export function Heading({ children, action, size = 17 }: { children: ReactNode; action?: ReactNode; size?: number }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, paddingHorizontal: 4 }}>
       <Txt weight="semibold" size={size}>{children}</Txt>
@@ -54,13 +54,13 @@ export function Heading({ children, action, size = 18 }: { children: ReactNode; 
   )
 }
 
-/** "Manage ›" / "View all ›" link at the right of a heading. */
-export function LinkAction({ label, onPress, muted }: { label: string; onPress: () => void; muted?: boolean }) {
+/** "See all →" link at the right of a heading. */
+export function LinkAction({ label, onPress }: { label: string; onPress: () => void }) {
   const t = useTheme()
   return (
-    <Pressable onPress={onPress} accessibilityRole="link" hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-      <Txt weight={muted ? 'medium' : 'semibold'} size={14} color={muted ? t.tertiary : t.accentInk}>{label}</Txt>
-      {!muted && <ChevronRight size={16} color={t.accentInk} />}
+    <Pressable onPress={onPress} accessibilityRole="link" hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <Txt size={14} color={t.secondary}>{label}</Txt>
+      <ArrowRight size={15} color={t.secondary} strokeWidth={1.7} />
     </Pressable>
   )
 }
@@ -203,7 +203,7 @@ export function StripeBars({ bars, height = 150, style }: { bars: StripeBar[]; h
             style={{ flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0 }}
           >
             {on && (
-              <View style={{ position: 'absolute', bottom: h + 30, width: 120, alignItems: 'center', zIndex: 2 }} pointerEvents="none">
+              <View style={{ position: 'absolute', bottom: h + 30, width: 96, alignItems: 'center', zIndex: 2 }} pointerEvents="none">
                 <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: t.primary }}>
                   <Txt weight="medium" size={11} color={t.onPrimary} numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(Math.round(b.value))}</Txt>
                 </View>
@@ -271,16 +271,16 @@ export function CategoryTiles({ tiles, limit = 6, onViewAll }: { tiles: Tile[]; 
   if (tiles.length === 0) return null
   return (
     <View style={{ marginBottom: 28 }}>
-      <Heading action={onViewAll ? <LinkAction label="View all" muted onPress={onViewAll} /> : undefined}>Categories</Heading>
+      <Heading action={onViewAll ? <LinkAction label="See all" onPress={onViewAll} /> : undefined}>Categories</Heading>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {tiles.slice(0, limit).map(({ category, amount }) => {
           return (
-            <View key={category.id} style={{ flexBasis: wide ? '23%' : '46%', flexGrow: 1, minHeight: 112, borderRadius: 24, backgroundColor: t.card, borderWidth: t.scheme === 'dark' ? 1 : 0, borderColor: t.border, padding: 16, justifyContent: 'space-between' }}>
+            <View key={category.id} style={{ flexBasis: wide ? '23%' : '46%', flexGrow: 1, minWidth: 0, minHeight: 112, borderRadius: 24, backgroundColor: t.card, borderWidth: t.scheme === 'dark' ? 1 : 0, borderColor: t.border, padding: 16, justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-                <Txt size={13} color={t.secondary} style={{ flex: 1 }} numberOfLines={2}>{category.name}</Txt>
+                <Txt size={14} color={t.secondary} style={{ flex: 1 }} numberOfLines={2}>{category.name}</Txt>
                 <CategoryBadgeIcon category={category} color={t.tertiary} />
               </View>
-              <Money value={amount} decimals size={22} />
+              <Money value={amount} decimals size={22} mono />
             </View>
           )
         })}
@@ -315,9 +315,9 @@ export function FirstFruitsCard({ plan, givingPercent }: { plan: MonthPlan; givi
       </View>
       {hasIncome ? (
         <>
-          <Txt weight="bold" size={28} style={{ fontVariant: ['tabular-nums'] }}>
+          <Txt weight="medium" size={28} style={{ fontFamily: FONT.mono, letterSpacing: -1.1 }}>
             {formatCurrency(plan.given)}
-            <Txt weight="medium" size={15} color={t.tertiary}> of {formatCurrency(plan.givingTarget)}</Txt>
+            <Txt weight="medium" size={15} color={t.tertiary} style={{ letterSpacing: 0 }}> of {formatCurrency(plan.givingTarget)}</Txt>
           </Txt>
           <View style={{ marginVertical: 12 }}><Meter pct={progress} color={t.giving} /></View>
           {done ? (

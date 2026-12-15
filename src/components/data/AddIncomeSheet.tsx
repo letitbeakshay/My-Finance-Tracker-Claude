@@ -236,7 +236,7 @@ function FirstFruitsPrompt({
       {givingPercent > 0 && (
         <div className="bg-giving-soft border border-giving/30 rounded-2xl p-4 mb-5">
           <p className="text-giving text-[13px] font-semibold mb-1">First fruits</p>
-          <p className="text-white text-[24px] font-bold tabular-nums mb-2">{formatCurrency(firstFruits)}</p>
+          <p className="fp-amount text-white text-[24px] mb-2">{formatCurrency(firstFruits)}</p>
           <p className="text-secondary text-[14px] italic">
             “{VERSES.firstFruits.text}” — {VERSES.firstFruits.ref}
           </p>

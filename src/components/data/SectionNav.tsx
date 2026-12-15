@@ -77,14 +77,14 @@ export function SectionNav({ value, onChange, counts }: SectionNavProps) {
               }}
               aria-current={active ? 'page' : undefined}
               className={clsx(
-                'shrink-0 flex items-center gap-2.5 h-11 px-4 rounded-chip border text-[15px] font-medium transition-colors whitespace-nowrap',
-                active ? 'bg-accent-soft border-accent text-accent-ink' : 'bg-surface border-border text-white',
+                'shrink-0 flex items-center gap-2.5 h-11 px-4 rounded-full text-[15px] font-medium transition-colors whitespace-nowrap',
+                active ? 'bg-primary text-on-primary' : 'bg-card text-white',
               )}
             >
               <Icon size={18} strokeWidth={2.2} className="shrink-0" />
               <span>{item.label}</span>
               {count != null && (
-                <span className={clsx('text-[12px] tabular-nums', active ? 'text-accent-ink' : 'text-tertiary')}>
+                <span className={clsx('text-[12px] tabular-nums', active ? 'text-on-primary opacity-70' : 'text-tertiary')}>
                   {count}
                 </span>
               )}
@@ -104,7 +104,7 @@ export function SectionNav({ value, onChange, counts }: SectionNavProps) {
           onMouseLeave={() => setHovered(false)}
           style={{ width: expanded ? OPEN_WIDTH : RAIL_WIDTH }}
           className={clsx(
-            'sticky top-[76px] z-30 overflow-hidden bg-card border border-border rounded-2xl p-1.5 flex flex-col gap-1 transition-[width,box-shadow] duration-200',
+            'sticky top-[76px] z-30 overflow-hidden bg-card rounded-[20px] p-1.5 flex flex-col gap-1 transition-[width,box-shadow] duration-200',
             expanded && !pinned && 'shadow-[0_12px_32px_rgba(60,58,59,0.14)]',
           )}
         >
@@ -122,7 +122,7 @@ export function SectionNav({ value, onChange, counts }: SectionNavProps) {
                 title={expanded ? undefined : item.label}
                 className={clsx(
                   'h-11 w-full flex items-center gap-3 pl-[13px] pr-3 rounded-xl text-[15px] font-medium whitespace-nowrap transition-colors',
-                  active ? 'bg-accent-soft text-accent-ink' : 'text-secondary hover:bg-surface hover:text-white',
+                  active ? 'bg-primary text-on-primary' : 'text-secondary hover:bg-surface hover:text-white',
                 )}
               >
                 <Icon size={18} strokeWidth={2.2} className="shrink-0" />
@@ -130,7 +130,7 @@ export function SectionNav({ value, onChange, counts }: SectionNavProps) {
                   {item.label}
                 </span>
                 {count != null && expanded && (
-                  <span className={clsx('text-[12px] tabular-nums', active ? 'text-accent-ink' : 'text-tertiary')}>
+                  <span className={clsx('text-[12px] tabular-nums', active ? 'text-on-primary opacity-70' : 'text-tertiary')}>
                     {count}
                   </span>
                 )}
@@ -145,7 +145,7 @@ export function SectionNav({ value, onChange, counts }: SectionNavProps) {
             aria-pressed={pinned}
             aria-label={pinned ? 'Minimise menu' : 'Keep menu open'}
             title={expanded ? undefined : 'Keep menu open'}
-            className="h-11 w-full flex items-center gap-3 pl-[13px] pr-3 rounded-xl text-[14px] font-medium whitespace-nowrap text-tertiary hover:bg-surface hover:text-white transition-colors"
+            className="h-11 w-full flex items-center gap-3 pl-[13px] pr-3 rounded-full text-[14px] font-medium whitespace-nowrap text-tertiary hover:bg-surface hover:text-white transition-colors"
           >
             {pinned ? (
               <PanelLeftClose size={18} strokeWidth={2.2} className="shrink-0" />

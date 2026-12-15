@@ -177,7 +177,7 @@ function SignedInApp({ name }: { name?: string }) {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page z-50"
+            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
           >
             <AddExpenseScreen
               key={launchKey}
@@ -202,7 +202,7 @@ function SignedInApp({ name }: { name?: string }) {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page z-50"
+            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
           >
             <SettingsScreen
               onBack={() => setRoute('home')}
@@ -221,7 +221,7 @@ function SignedInApp({ name }: { name?: string }) {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page z-50"
+            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
           >
             <StewardshipScreen onBack={() => setRoute('home')} onGive={handleGive} />
           </motion.div>
@@ -233,7 +233,7 @@ function SignedInApp({ name }: { name?: string }) {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page z-50"
+            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
           >
             <SharedViewScreen person={shared} onBack={() => setRoute('settings')} />
           </motion.div>
@@ -245,7 +245,7 @@ function SignedInApp({ name }: { name?: string }) {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page z-50"
+            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
           >
             <BudgetsScreen onBack={() => setRoute('home')} />
           </motion.div>

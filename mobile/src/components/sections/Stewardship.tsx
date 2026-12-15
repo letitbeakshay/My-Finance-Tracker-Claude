@@ -14,7 +14,7 @@ import { Button, Card, Txt, useIsWide } from '@/components/ui'
 import { Empty, Input, Meter, errorText, shareText, toAmount } from '@/components/kit'
 import { CardHead } from '@/components/section'
 import { useMonth } from '@/lib/month'
-import { useTheme } from '@/theme'
+import { FONT, useTheme } from '@/theme'
 
 /** The full stewardship picture for one month, laid out as on the web. */
 export function StewardshipSection({ month }: { month: Date }) {
@@ -75,9 +75,9 @@ function VerseCard() {
 function Amount({ value, rest }: { value: number; rest: string }) {
   const t = useTheme()
   return (
-    <Txt weight="bold" size={28} style={{ fontVariant: ['tabular-nums'] }}>
+    <Txt weight="medium" size={28} style={{ fontFamily: FONT.mono, letterSpacing: -1.1 }}>
       {formatCurrency(value)}
-      <Txt weight="medium" size={15} color={t.tertiary}> {rest}</Txt>
+      <Txt weight="medium" size={15} color={t.tertiary} style={{ letterSpacing: 0 }}> {rest}</Txt>
     </Txt>
   )
 }
@@ -209,7 +209,7 @@ function PlanCard({ settings }: { settings: AppSettings }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
         <Txt weight="bold" size={17}>My plan</Txt>
         {!editing && (
-          <Pressable onPress={startEditing} accessibilityRole="button" accessibilityLabel="Change my plan" style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: t.accentSoft, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+          <Pressable onPress={startEditing} accessibilityRole="button" accessibilityLabel="Change my plan" style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: t.surface, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
             <Txt weight="semibold" size={14} color={t.accentInk}>Edit</Txt>
           </Pressable>
         )}
@@ -266,7 +266,7 @@ function Necessary({ expenses, byId }: { expenses: Expense[]; categories: Catego
       ) : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-            <Txt weight="bold" size={28}>{answered > 0 ? `${pct}%` : '—'}</Txt>
+            <Txt weight="medium" size={28} style={{ fontFamily: FONT.mono, letterSpacing: -1.1 }}>{answered > 0 ? `${pct}%` : '—'}</Txt>
             <Txt size={14} color={t.secondary}>of answered spending was necessary</Txt>
           </View>
           <View style={{ height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row', backgroundColor: t.scheme === 'dark' ? 'rgba(255,255,255,0.05)' : t.surface, marginBottom: 12 }}>

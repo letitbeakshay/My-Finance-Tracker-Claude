@@ -98,7 +98,7 @@ export function TransactionsSection({ month, fixed, title }: { month: Date; fixe
             accessibilityLabel={`${r.title}, ${r.kind === 'income' ? 'received' : 'spent'} ${formatCurrency(r.amount)}, ${format(parseISO(r.date), 'd MMM')}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: t.border, backgroundColor: pressed ? t.surface : 'transparent' })}
           >
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
               {r.kind === 'income' ? <ArrowDownLeft size={20} color={t.positive} /> : <CategoryBadgeIcon category={r.category} color={t.secondary} />}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>

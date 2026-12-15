@@ -210,7 +210,7 @@ export function CategoryPicker({
                 className="w-full text-left p-3.5"
               >
                 <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-full bg-surface border border-border flex items-center justify-center text-[18px] shrink-0">
+                  <span className="w-9 h-9 rounded-full bg-surface flex items-center justify-center text-[18px] shrink-0">
                     <EmojiIcon emoji={category.icon} size={18} />
                   </span>
                   <span className="flex-1 min-w-0">

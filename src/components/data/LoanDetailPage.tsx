@@ -131,15 +131,15 @@ export function LoanDetailPage({ loan, onBack }: { loan: Loan; onBack: () => voi
     <div>
       <BackLink label="Loans" onClick={onBack} />
 
-      <div className="grid gap-5 lg:gap-6 xl:grid-cols-[400px_minmax(0,1fr)] items-start">
+      <div className="grid grid-cols-1 gap-5 lg:gap-6 xl:grid-cols-[400px_minmax(0,1fr)] items-start [&>*]:min-w-0">
         {/* Where it stands */}
         <div className="flex flex-col gap-5 min-w-0">
           <Card>
             <p className="text-tertiary text-[12px] font-semibold">{loan.kind === 'borrowed' ? 'You owe' : 'Owed to you'}</p>
             <h2 className="text-white text-[22px] font-bold mt-0.5">{loan.name}</h2>
-            <p className="text-white text-[34px] font-medium tracking-[-0.03em] tabular-nums leading-none mt-3">
+            <p className="fp-amount text-white text-[34px] leading-none mt-3">
               {formatCurrency(stats.outstanding)}
-              <span className="text-tertiary text-[15px] font-medium"> pending</span>
+              <span className="ml-1.5 font-sans tracking-normal text-tertiary text-[15px] font-medium"> pending</span>
             </p>
             <Progress value={Math.max(0, Math.min(100, pct))} height="h-2.5" indicatorColor={color} className="mt-4" />
             <p className="text-tertiary text-[12px] mt-1.5 tabular-nums">
@@ -208,11 +208,11 @@ export function LoanDetailPage({ loan, onBack }: { loan: Loan; onBack: () => voi
             </div>
             <div className="flex flex-wrap gap-2">
               <input ref={fileRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = '' }} />
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={reading} className="h-10 px-3.5 rounded-xl border border-border bg-surface text-white text-[14px] font-semibold flex items-center gap-2">
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={reading} className="h-10 px-3.5 rounded-full border border-border bg-surface text-white text-[14px] font-semibold flex items-center gap-2">
                 {reading ? <Loader2 size={15} className="animate-spin" /> : <FileUp size={15} />} Upload reschedule PDF
               </button>
               {loan.schedule && (
-                <button type="button" onClick={() => run('recalc')} disabled={busy} className="h-10 px-3.5 rounded-xl border border-border bg-surface text-white text-[14px] font-semibold">
+                <button type="button" onClick={() => run('recalc')} disabled={busy} className="h-10 px-3.5 rounded-full border border-border bg-surface text-white text-[14px] font-semibold">
                   {confirming === 'recalc' ? 'Tap again to replace the PDF schedule' : 'Calculate manually'}
                 </button>
               )}

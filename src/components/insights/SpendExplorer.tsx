@@ -103,7 +103,7 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
             <p className="text-secondary text-[14px]">
               Spent · <span className="text-white font-medium">{title}</span>
             </p>
-            <p className="text-white text-[34px] font-semibold tracking-[-0.03em] leading-tight tabular-nums mt-0.5">{formatCurrency(spent)}</p>
+            <p className="fp-amount text-white text-[34px] mt-0.5">{formatCurrency(spent)}</p>
             {mode === 'bar' && (
               <p className="text-[13px] text-[var(--chart-2)] font-medium inline-flex items-center gap-1 mt-0.5">
                 <ChartColumn size={13} />
@@ -226,7 +226,7 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
                       onClick={() => pick(group, r.key)}
                       className="w-full flex items-center gap-3.5 py-3 text-left"
                     >
-                      <span className="w-11 h-11 rounded-full bg-surface border border-border flex items-center justify-center text-white shrink-0">{iconOf(group, r.key)}</span>
+                      <span className="w-11 h-11 rounded-full bg-surface flex items-center justify-center text-white shrink-0">{iconOf(group, r.key)}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block text-white text-[16px] font-medium truncate">{nameOf(group, r.key)}</span>
                         <span className="block text-tertiary text-[13px]">{r.count} transaction{r.count === 1 ? '' : 's'}</span>
@@ -256,7 +256,7 @@ function TxnRow({ e, categoryMap, sub, pct, onClick }: { e: Expense; categoryMap
   const category = categoryMap.get(e.categoryId)
   return (
       <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={onClick} className="w-full flex items-center gap-3.5 py-3 text-left">
-        <span className="w-11 h-11 rounded-full bg-surface border border-border flex items-center justify-center text-white shrink-0">
+        <span className="w-11 h-11 rounded-full bg-surface flex items-center justify-center text-white shrink-0">
           {category ? <CategoryIcon category={category} size={18} /> : null}
         </span>
         <span className="flex-1 min-w-0">

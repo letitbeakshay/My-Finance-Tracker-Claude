@@ -73,7 +73,7 @@ export function AccountsPanel({ month, expenses, incomes }: { month: Date; expen
     <Card style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <View>
-          <Txt weight="semibold" size={16}>Cards & accounts</Txt>
+          <Txt weight="semibold" size={17}>Cards & accounts</Txt>
           <Txt size={12} color={t.tertiary} style={{ marginBottom: 12 }}>{format(month, 'MMMM yyyy')}</Txt>
         </View>
         <SoftPill label="+ Add" onPress={() => setEditing({ type: 'credit_card' })} />
@@ -87,7 +87,7 @@ export function AccountsPanel({ month, expenses, incomes }: { month: Date; expen
         <View style={{ borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: t.border, padding: 16, marginTop: 8 }}>
           <Txt weight="semibold" size={15}>Add your bank accounts</Txt>
           <Txt size={13} color={t.tertiary} style={{ marginTop: 4, lineHeight: 19 }}>Then, when you pay by UPI, you can say which bank it came from instead of just “UPI”.</Txt>
-          <Pressable onPress={() => setEditing({ type: 'bank_account' })} accessibilityRole="button" style={{ marginTop: 12, height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: t.primary, alignSelf: 'flex-start', justifyContent: 'center' }}>
+          <Pressable onPress={() => setEditing({ type: 'bank_account' })} accessibilityRole="button" style={{ marginTop: 12, height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.primary, alignSelf: 'flex-start', justifyContent: 'center' }}>
             <Txt weight="semibold" size={14} color={t.onPrimary}>Add bank account</Txt>
           </Pressable>
         </View>
@@ -105,7 +105,7 @@ function AccountRow({ icon: Icon, title, sub, spent, received, usedPct }: { icon
   const t = useTheme()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
         <Icon size={18} color={t.secondary} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>

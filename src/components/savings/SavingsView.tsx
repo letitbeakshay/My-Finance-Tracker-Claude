@@ -52,13 +52,13 @@ export function SavingsView({ month }: { month: Date }) {
           <p className="text-tertiary text-[12px] font-semibold"><EmojiIcon emoji={kindMeta(plan.kind).icon} size={13} className="inline -mt-0.5" /> {kindMeta(plan.kind).label}</p>
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-white text-[22px] font-bold mt-0.5">{plan.name}</h2>
-            <button type="button" onClick={() => setEditing(plan)} className="h-10 px-3.5 rounded-xl border border-border bg-surface text-white text-[14px] font-semibold flex items-center gap-1.5 shrink-0">
+            <button type="button" onClick={() => setEditing(plan)} className="h-10 px-3.5 rounded-full border border-border bg-surface text-white text-[14px] font-semibold flex items-center gap-1.5 shrink-0">
               <Pencil size={14} /> Edit
             </button>
           </div>
-          <p className="text-white text-[34px] font-medium tracking-[-0.03em] tabular-nums leading-none mt-3">
+          <p className="fp-amount text-white text-[34px] leading-none mt-3">
             {formatCurrency(p.saved)}
-            {plan.target ? <span className="text-tertiary text-[16px] font-medium"> of {formatCurrency(plan.target)}</span> : null}
+            {plan.target ? <span className="ml-1.5 font-sans tracking-normal text-tertiary text-[16px] font-medium"> of {formatCurrency(plan.target)}</span> : null}
           </p>
           {p.pct !== null && (
             <>
@@ -137,7 +137,7 @@ export function SavingsView({ month }: { month: Date }) {
             <h2 className="text-white text-[18px] font-bold">Savings plans</h2>
             <p className="text-tertiary text-[12px]">FD, RD, SIP, emergency fund and more</p>
           </div>
-          <button type="button" onClick={() => setAdding(true)} className="h-10 pl-3 pr-4 rounded-xl bg-primary text-on-primary text-[14px] font-semibold flex items-center gap-1.5 shrink-0">
+          <button type="button" onClick={() => setAdding(true)} className="h-10 pl-3 pr-4 rounded-full bg-primary text-on-primary text-[14px] font-semibold flex items-center gap-1.5 shrink-0">
             <Plus size={16} strokeWidth={2.6} /> New plan
           </button>
         </div>
@@ -149,7 +149,7 @@ export function SavingsView({ month }: { month: Date }) {
           <div className="divide-y divide-border/60">
             {rows.map(({ plan, p }) => (
               <button key={plan.id} type="button" onClick={() => setOpenId(plan.id)} className="w-full text-left px-5 py-4 flex items-center gap-3.5">
-                <span className="w-11 h-11 rounded-full bg-surface border border-border flex items-center justify-center text-secondary shrink-0"><EmojiIcon emoji={kindMeta(plan.kind).icon} size={20} /></span>
+                <span className="w-11 h-11 rounded-full bg-surface flex items-center justify-center text-secondary shrink-0"><EmojiIcon emoji={kindMeta(plan.kind).icon} size={20} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="flex items-center gap-1 text-white text-[16px] font-medium min-w-0">

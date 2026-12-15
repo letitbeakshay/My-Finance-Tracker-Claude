@@ -43,9 +43,9 @@ export function ThemeToggle() {
       onPress={() => setScheme(toDark ? 'dark' : 'light')}
       accessibilityRole="button"
       accessibilityLabel={toDark ? 'Switch to dark theme' : 'Switch to light theme'}
-      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}
     >
-      {toDark ? <Moon size={18} color={t.secondary} /> : <Sun size={18} color={t.secondary} />}
+      {toDark ? <Moon size={18} color={t.text} /> : <Sun size={18} color={t.text} />}
     </Pressable>
   )
 }
@@ -61,7 +61,7 @@ export function DashMonthNav({ month, onChange, allowFuture }: { month: Date; on
       <Pressable onPress={() => onChange(subMonths(month, 1))} accessibilityRole="button" accessibilityLabel="Previous month" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
         <ChevronLeft size={18} color={t.tertiary} strokeWidth={2.2} />
       </Pressable>
-      <Txt weight="bold" size={26} style={{ letterSpacing: -0.6, textAlign: 'center' }} numberOfLines={1}>{format(month, 'MMMM yyyy')}</Txt>
+      <Txt weight="semibold" size={22} style={{ letterSpacing: -0.5, textAlign: 'center' }} numberOfLines={1}>{format(month, 'MMMM yyyy')}</Txt>
       <Pressable onPress={() => !off && onChange(addMonths(month, 1))} disabled={off} accessibilityRole="button" accessibilityLabel="Next month" style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: off ? 0.3 : 1 }}>
         <ChevronRight size={18} color={t.tertiary} strokeWidth={2.2} />
       </Pressable>
@@ -86,8 +86,8 @@ export function DashHeader({ section, month, onMonth, name, onAddLoan }: { secti
             <Txt weight="semibold" size={17} color={t.onPrimary}>{(name?.trim()[0] ?? 'Y').toUpperCase()}</Txt>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt size={13} color={t.tertiary}>{greeting()}</Txt>
-            <Txt weight="bold" size={20} numberOfLines={1}>{name?.trim().split(/\s+/)[0] || 'Welcome back'}</Txt>
+            <Txt size={13} color={t.secondary}>{greeting()}</Txt>
+            <Txt weight="semibold" size={wide ? 20 : 17} numberOfLines={1}>{name?.trim().split(/\s+/)[0] || 'Welcome back'}</Txt>
           </View>
           {!wide && <ThemeToggle />}
         </View>
@@ -99,7 +99,7 @@ export function DashHeader({ section, month, onMonth, name, onAddLoan }: { secti
       {!overview && (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <HeadButton label="+ Income" primary onPress={() => router.push({ pathname: '/add', params: { kind: 'income' } })} />
-          <Pressable onPress={() => router.push({ pathname: '/report', params: { month: format(month, 'yyyy-MM') } })} accessibilityRole="button" accessibilityLabel="Share this month" style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 16, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
+          <Pressable onPress={() => router.push({ pathname: '/report', params: { month: format(month, 'yyyy-MM') } })} accessibilityRole="button" accessibilityLabel="Share this month" style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}>
             <Share2 size={18} color={t.text} />
           </Pressable>
           <HeadButton label="+ Loan" onPress={onAddLoan} />
@@ -116,7 +116,7 @@ function HeadButton({ label, onPress, primary }: { label: string; onPress: () =>
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => ({ flex: wide ? undefined : 1, height: 44, paddingHorizontal: 20, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? t.primary : t.surface, borderWidth: primary ? 0 : 1, borderColor: t.border, opacity: pressed ? 0.85 : 1 })}
+      style={({ pressed }) => ({ flex: wide ? undefined : 1, height: 44, paddingHorizontal: 20, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? t.primary : t.card, opacity: pressed ? 0.85 : 1 })}
     >
       <Txt weight="semibold" size={15} color={primary ? t.onPrimary : t.text}>{label}</Txt>
     </Pressable>
@@ -146,12 +146,12 @@ export function SectionNav({ value, onChange, counts }: { value: Section; onChan
 
   if (wide) {
     return (
-      <View style={{ width: 56, alignSelf: 'flex-start', padding: 6, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: t.border, backgroundColor: t.card }}>
+      <View style={{ width: 56, alignSelf: 'flex-start', padding: 6, gap: 4, borderRadius: 28, backgroundColor: t.card }}>
         {SECTIONS.map(({ value: v, label, icon: Icon }) => {
           const on = v === value
           return (
-            <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} style={({ pressed }) => ({ height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.accentSoft : pressed ? t.surface : 'transparent' })}>
-              <Icon size={18} strokeWidth={2.2} color={on ? t.accentInk : t.secondary} />
+            <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: on }} style={({ pressed }) => ({ height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.primary : pressed ? t.surface : 'transparent' })}>
+              <Icon size={18} strokeWidth={2.2} color={on ? t.onPrimary : t.secondary} />
             </Pressable>
           )
         })}
@@ -187,11 +187,11 @@ export function SectionNav({ value, onChange, counts }: { value: Section; onChan
             }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.border, backgroundColor: on ? t.accentSoft : t.surface, opacity: pressed ? 0.8 : 1 })}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: on ? t.primary : t.card, opacity: pressed ? 0.8 : 1 })}
           >
-            <Icon size={18} strokeWidth={2.2} color={on ? t.accentInk : t.text} />
-            <Txt weight="medium" size={15} color={on ? t.accentInk : t.text}>{label}</Txt>
-            {count != null && <Txt size={12} color={on ? t.accentInk : t.tertiary}>{count}</Txt>}
+            <Icon size={18} strokeWidth={2.2} color={on ? t.onPrimary : t.text} />
+            <Txt weight="medium" size={15} color={on ? t.onPrimary : t.text}>{label}</Txt>
+            {count != null && <Txt size={12} color={on ? t.onPrimary : t.tertiary} style={{ opacity: on ? 0.7 : 1 }}>{count}</Txt>}
           </Pressable>
         )
       })}
@@ -217,7 +217,7 @@ export function CardHead({ title, note, action, style }: { title: string; note?:
 export function SmallButton({ label, onPress, primary, icon }: { label: string; onPress: () => void; primary?: boolean; icon?: ReactNode }) {
   const t = useTheme()
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ height: 40, paddingLeft: icon ? 12 : 16, paddingRight: 16, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: primary ? t.primary : t.surface, borderWidth: primary ? 0 : 1, borderColor: t.border, opacity: pressed ? 0.85 : 1 })}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ height: 40, paddingLeft: icon ? 12 : 16, paddingRight: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: primary ? t.primary : t.surface, borderWidth: primary ? 0 : 1, borderColor: t.border, opacity: pressed ? 0.85 : 1 })}>
       {icon}
       <Txt weight="semibold" size={14} color={primary ? t.onPrimary : t.text}>{label}</Txt>
     </Pressable>
@@ -228,8 +228,8 @@ export function SmallButton({ label, onPress, primary, icon }: { label: string; 
 export function SoftPill({ label, onPress }: { label: string; onPress: () => void }) {
   const t = useTheme()
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-      <Txt weight="semibold" size={14} color={t.accentInk}>{label}</Txt>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+      <Txt weight="medium" size={14}>{label}</Txt>
     </Pressable>
   )
 }

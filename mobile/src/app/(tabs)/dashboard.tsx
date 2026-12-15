@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { addMonths, differenceInCalendarDays, format, isSameMonth, parseISO, setDate, startOfDay, subDays } from 'date-fns'
 import {
   ArrowDownLeft, ArrowUpRight, ChevronRight, CreditCard, Eye, EyeOff, FileUp, Info, Landmark,
-  Plus, Share2, TrendingDown, TrendingUp, WalletCards,
+  Plus, Share2, TrendingDown, TrendingUp,
 } from 'lucide-react-native'
 import { useLoans, usePaymentAccounts } from '@shared/hooks/useLiveData'
 import { parentMap, topLevelId } from '@shared/lib/categoryTree'
@@ -14,10 +14,9 @@ import { pendingReimbursements, personalOnly, reimbursableIds } from '@shared/li
 import { monthPlan } from '@shared/lib/stewardship'
 import type { TrendPoint } from '@shared/lib/trend'
 import type { Expense, Loan, PaymentAccount } from '@shared/types'
-import { Card, GradientCircle, HeroFill, IconChip, Screen, Txt, useIsWide } from '@/components/ui'
-import { BudgetSummaryCard, CategoryTiles, FirstFruitsCard, LinkAction, Money, type Tile } from '@/components/home'
+import { Card, HeroFill, Screen, Txt, useIsWide } from '@/components/ui'
+import { BudgetSummaryCard, CategoryTiles, FirstFruitsCard, LinkAction, Money, PillTabs, StripeBars, type Tile } from '@/components/home'
 import { Meter } from '@/components/kit'
-import { Bars } from '@/components/charts'
 import { TransactionRow, type Txn } from '@/components/rows'
 import { DashHeader, SectionNav, isSection, openSection, type Section } from '@/components/section'
 import { BudgetsSection } from '@/components/sections/Budgets'
@@ -122,7 +121,7 @@ export default function DashboardScreen() {
         )}
         {row(
           <>
-            <View style={{ flex: wide ? 8 : undefined }}><Activity expenses={own} month={month} expenseTrend={m.expenseTrend} incomeTrend={m.incomeTrend} /></View>
+            <View style={{ flex: wide ? 8 : undefined }}><Activity expenses={own} month={month} expenseTrend={m.expenseTrend} /></View>
             <View style={{ flex: wide ? 4 : undefined }}><CardVisual accounts={accounts ?? []} cardSpend={cardSpend} /></View>
           </>,
         )}
@@ -131,8 +130,8 @@ export default function DashboardScreen() {
             <View style={{ flex: wide ? 7 : undefined }}>
               <Card style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <Txt weight="semibold" size={16}>Recent transactions</Txt>
-                  {recent.length > 0 && <LinkAction label="View all" onPress={() => goTo('transactions')} />}
+                  <Txt weight="semibold" size={17}>Recent transactions</Txt>
+                  {recent.length > 0 && <LinkAction label="See all" onPress={() => goTo('transactions')} />}
                 </View>
                 {recent.length === 0 ? (
                   <Txt size={14} color={t.secondary} style={{ textAlign: 'center', paddingVertical: 24 }}>Nothing recorded this month yet.</Txt>
@@ -183,21 +182,18 @@ function BalanceCard({ income, spent, onAddLoan }: { income: number; spent: numb
   return (
     <Card style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <IconChip label="Spent this month" size={36}><WalletCards size={16} color={t.text} strokeWidth={1.6} /></IconChip>
-          <Txt size={14} color={t.secondary}>Spent this month</Txt>
-        </View>
-        <Pressable onPress={() => openSection('transactions')} accessibilityRole="button" accessibilityLabel="See this month's transactions" style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt size={14} color={t.secondary}>Spent this month</Txt>
+        <Pressable onPress={() => openSection('transactions')} accessibilityRole="button" accessibilityLabel="See this month's transactions" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
           <ArrowUpRight size={16} color={t.onPrimary} />
         </Pressable>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18 }}>
-        {hidden ? <Txt weight="medium" size={44} style={{ letterSpacing: 2 }}>••••••</Txt> : <Money value={spent} size={44} style={{ flexShrink: 1 }} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
+        {hidden ? <Txt weight="medium" size={42} style={{ letterSpacing: 2 }}>••••••</Txt> : <Money value={spent} size={42} style={{ flexShrink: 1 }} />}
         <Pressable onPress={() => setHidden((h) => !h)} accessibilityRole="button" accessibilityLabel={hidden ? 'Show amounts' : 'Hide amounts'} hitSlop={8}>
           {hidden ? <EyeOff size={17} color={t.tertiary} strokeWidth={1.6} /> : <Eye size={17} color={t.tertiary} strokeWidth={1.6} />}
         </Pressable>
       </View>
-      <Pressable onPress={() => openSection('budgets')} accessibilityRole="button" style={{ marginTop: 14, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: t.border, paddingLeft: 10, paddingRight: 8, paddingVertical: 5 }}>
+      <Pressable onPress={() => openSection('budgets')} accessibilityRole="button" style={{ marginTop: 14, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', height: 32, borderRadius: 999, backgroundColor: t.surface, paddingLeft: 12, paddingRight: 8 }}>
         <Info size={13} color={t.tertiary} strokeWidth={1.8} />
         <Txt size={12.5} color={t.secondary}>
           {income > 0 ? (left < 0 ? 'Over income · ' : 'Left from income · ') : 'No income recorded this month'}
@@ -205,18 +201,13 @@ function BalanceCard({ income, spent, onAddLoan }: { income: number; spent: numb
         </Txt>
         <ChevronRight size={14} color={t.tertiary} />
       </Pressable>
-      <Txt size={13} color={t.secondary} style={{ marginTop: 26, marginBottom: 12 }}>Quick actions</Txt>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 28 }}>
         {actions.map(({ label, icon: Icon, onPress, primary }) => (
-          <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ alignItems: 'center', gap: 8, flex: 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-            {primary ? (
-              <GradientCircle size={50}><Icon size={20} color={t.onPrimary} strokeWidth={1.6} /></GradientCircle>
-            ) : (
-              <View style={{ width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: t.scheme === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.85)', borderWidth: 1, borderColor: t.border }}>
-                <Icon size={20} color={t.text} strokeWidth={1.6} />
-              </View>
-            )}
-            <Txt size={12} color={t.secondary}>{label}</Txt>
+          <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ alignItems: 'center', gap: 8, flex: 1, minWidth: 0, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            <View style={{ width: '100%', maxWidth: 60, aspectRatio: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? t.primary : t.surface }}>
+              <Icon size={21} color={primary ? t.onPrimary : t.text} strokeWidth={1.7} />
+            </View>
+            <Txt size={12} color={t.secondary} numberOfLines={1}>{label}</Txt>
           </Pressable>
         ))}
       </View>
@@ -224,15 +215,17 @@ function BalanceCard({ income, spent, onAddLoan }: { income: number; spent: numb
   )
 }
 
+const comparable = (pct: number | null): pct is number => pct != null && isFinite(pct) && Math.abs(pct) <= 300
+
 function ChangePill({ pct, goodWhenUp }: { pct: number | null; goodWhenUp: boolean }) {
   const t = useTheme()
-  if (pct == null || !isFinite(pct) || Math.abs(pct) > 300) return null
+  if (!comparable(pct)) return null
   const up = pct >= 0
   const good = up === goodWhenUp
   const color = good ? t.positive : t.danger
   const Icon = up ? TrendingUp : TrendingDown
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, backgroundColor: good ? 'rgba(59,138,77,0.12)' : 'rgba(192,75,59,0.12)' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 24, borderRadius: 6, paddingHorizontal: 8, backgroundColor: good ? 'rgba(59,138,77,0.12)' : 'rgba(192,75,59,0.12)' }}>
       <Icon size={13} color={color} />
       <Txt weight="semibold" size={12} color={color}>{Math.abs(pct).toFixed(1)}%</Txt>
     </View>
@@ -243,16 +236,20 @@ function StatCard({ label, value, pct, goodWhenUp, tone }: { label: string; valu
   const t = useTheme()
   const Icon = tone === 'income' ? ArrowDownLeft : ArrowUpRight
   return (
-    <Card style={{ flex: 1 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Txt weight="medium" size={13} color={t.secondary}>{label}</Txt>
-        <IconChip label={label} size={34}><Icon size={16} color={tone === 'income' ? t.positive : t.want} strokeWidth={1.8} /></IconChip>
+    <Card style={{ flex: 1, minWidth: 0, padding: 16, justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <Txt size={14} color={t.secondary}>{label}</Txt>
+        <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon size={16} color={t.text} strokeWidth={1.7} />
+        </View>
       </View>
-      <Txt weight="medium" size={24} style={{ marginTop: 16, letterSpacing: -0.7, fontVariant: ['tabular-nums'] }} numberOfLines={1} adjustsFontSizeToFit>{formatCurrency(value)}</Txt>
-      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-        <ChangePill pct={pct} goodWhenUp={goodWhenUp} />
-        <Txt size={12} color={t.tertiary}>vs last month</Txt>
-      </View>
+      <Money value={value} size={24} decimals={false} style={{ marginTop: 12 }} />
+      {comparable(pct) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+          <ChangePill pct={pct} goodWhenUp={goodWhenUp} />
+          <Txt size={12} color={t.tertiary}>vs last month</Txt>
+        </View>
+      )}
     </Card>
   )
 }
@@ -281,8 +278,8 @@ function Upcoming({ loans, accounts, cardSpend }: { loans: Loan[]; accounts: Pay
   return (
     <Card style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <Txt weight="semibold" size={16}>Upcoming payments</Txt>
-        {loans.length > 0 && <LinkAction label="View all" onPress={() => openSection('loans')} />}
+        <Txt weight="semibold" size={17}>Upcoming payments</Txt>
+        {loans.length > 0 && <LinkAction label="See all" onPress={() => openSection('loans')} />}
       </View>
       {items.length === 0 ? (
         <Txt size={14} color={t.secondary} style={{ textAlign: 'center', paddingVertical: 24 }}>Nothing due in the next few weeks.</Txt>
@@ -292,8 +289,8 @@ function Upcoming({ loans, accounts, cardSpend }: { loans: Loan[]; accounts: Pay
           const Icon = it.icon
           return (
             <Pressable key={it.key} disabled={!it.loanId} onPress={() => it.loanId && router.push({ pathname: '/loans/[id]', params: { id: it.loanId } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon size={17} color={t.secondary} />
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon size={18} color={t.text} strokeWidth={1.7} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt weight="medium" size={15} numberOfLines={1}>{it.title}</Txt>
@@ -313,48 +310,35 @@ function Upcoming({ loans, accounts, cardSpend }: { loans: Loan[]; accounts: Pay
 
 /* ------------------------------------------------------------------ Activity */
 
-function Activity({ expenses, month, expenseTrend, incomeTrend }: { expenses: Expense[]; month: Date; expenseTrend: TrendPoint[]; incomeTrend: TrendPoint[] }) {
+function Activity({ expenses, month, expenseTrend }: { expenses: Expense[]; month: Date; expenseTrend: TrendPoint[] }) {
   const t = useTheme()
+  const wide = useIsWide()
   const [range, setRange] = useState<'week' | 'months'>('week')
   const endTime = (isSameMonth(month, new Date()) ? startOfDay(new Date()) : startOfDay(addMonths(setDate(month, 1), 1).getTime() - 1)).getTime()
   const week = useMemo(() => {
     const end = new Date(endTime)
     const sum = (d: Date) => expenses.filter((e) => differenceInCalendarDays(parseISO(e.date), d) === 0).reduce((s, e) => s + e.amount, 0)
-    const values = Array.from({ length: 7 }, (_, i) => subDays(end, 6 - i)).map((d) => ({ label: format(d, 'EEEEE'), full: format(d, 'EEE d MMM'), value: sum(d) }))
+    const values = Array.from({ length: 7 }, (_, i) => subDays(end, 6 - i)).map((d) => ({ label: format(d, 'EEE'), value: sum(d) }))
     const prev = Array.from({ length: 7 }, (_, i) => subDays(end, 13 - i)).reduce((s, d) => s + sum(d), 0)
     return { values, total: values.reduce((s, v) => s + v.value, 0), prev }
   }, [expenses, endTime])
-  const bars: { label: string; full: string; value: number; income?: number }[] =
-    range === 'week' ? week.values : expenseTrend.map((p, k) => ({ label: p.label, full: p.full, value: p.value, income: incomeTrend[k]?.value ?? 0 }))
+  const bars = range === 'week' ? week.values : expenseTrend.map((p) => ({ label: p.label, value: p.value }))
   const total = range === 'week' ? week.total : expenseTrend.at(-1)?.value ?? 0
   const pct = range === 'week' ? (week.prev > 0 ? ((week.total - week.prev) / week.prev) * 100 : null) : pctChange(expenseTrend)
   return (
-    <Card style={{ flex: 1 }}>
+    <Card style={{ flex: 1, justifyContent: 'space-between' }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-        <View style={{ flexShrink: 1 }}>
-          <Txt weight="medium" size={13} color={t.secondary}>Spending activity</Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
-            <Txt weight="medium" size={30} style={{ letterSpacing: -1 }}>{formatCurrencyCompact(total)}</Txt>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt size={14} color={t.secondary}>Spending activity</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+            <Money value={Math.round(total)} size={28} decimals={false} />
             <ChangePill pct={pct} goodWhenUp={false} />
           </View>
-          <Txt size={12} color={t.tertiary} style={{ marginTop: 2 }}>{range === 'week' ? 'Last 7 days, vs the 7 before' : 'Spent this month, vs last month'}</Txt>
+          <Txt size={13} color={t.tertiary} style={{ marginTop: 2 }}>{range === 'week' ? 'Last 7 days, vs the 7 before' : 'Spent this month, vs last month'}</Txt>
         </View>
-        <View style={{ flexDirection: 'row', borderRadius: 999, backgroundColor: t.surface, padding: 4 }} accessibilityRole="tablist">
-          {(['week', 'months'] as const).map((r) => (
-            <Pressable key={r} onPress={() => setRange(r)} accessibilityRole="tab" accessibilityState={{ selected: range === r }} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', backgroundColor: range === r ? t.primary : 'transparent' }}>
-              <Txt weight="semibold" size={13} color={range === r ? t.onPrimary : t.secondary}>{r === 'week' ? 'Week' : '6M'}</Txt>
-            </Pressable>
-          ))}
-        </View>
+        <PillTabs value={range} options={[{ value: 'week', label: '7 days' }, { value: 'months', label: wide ? '6 months' : '6M' }]} onChange={setRange} />
       </View>
-      <View style={{ marginTop: 12 }}>
-        <Bars
-          key={range}
-          rows={bars.map((b) => ({ label: b.label, full: b.full, values: (b.income != null ? { income: b.income, spent: b.value } : { spent: b.value }) as Record<string, number> }))}
-          series={range === 'week' ? [{ key: 'spent', label: 'Spent', color: t.accent }] : [{ key: 'income', label: 'Income', color: t.scheme === 'dark' ? '#5f7a5f' : '#a9cf98' }, { key: 'spent', label: 'Spent', color: t.accent }]}
-          radius={range === 'week' ? 8 : 6}
-        />
-      </View>
+      <StripeBars key={range} bars={bars} />
     </Card>
   )
 }
@@ -372,12 +356,12 @@ function CardVisual({ accounts, cardSpend }: { accounts: PaymentAccount[]; cardS
   return (
     <Card style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-        <Txt weight="semibold" size={16}>Credit card</Txt>
+        <Txt weight="semibold" size={17}>Credit card</Txt>
         {cards.length > 1 && (
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {cards.map((c, k) => (
               <Pressable key={c.id} onPress={() => setI(k)} accessibilityRole="tab" accessibilityLabel={c.label} accessibilityState={{ selected: k === i % cards.length }} hitSlop={8}>
-                <View style={{ height: 8, width: k === i % cards.length ? 24 : 8, borderRadius: 4, backgroundColor: k === i % cards.length ? t.accent : t.border }} />
+                <View style={{ height: 8, width: k === i % cards.length ? 24 : 8, borderRadius: 4, backgroundColor: k === i % cards.length ? t.primary : t.border }} />
               </Pressable>
             ))}
           </View>
@@ -386,15 +370,15 @@ function CardVisual({ accounts, cardSpend }: { accounts: PaymentAccount[]; cardS
       <View style={{ aspectRatio: 1.6, borderRadius: 22, overflow: 'hidden', padding: 20, justifyContent: 'space-between' }}>
         <HeroFill />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <View>
-            {a.bankName ? <Txt size={13} color="rgba(255,255,255,0.8)">{a.bankName}</Txt> : null}
-            <Txt weight="semibold" size={17} color="#ffffff">{a.label}</Txt>
+          <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
+            {a.bankName ? <Txt size={13} color="rgba(255,255,255,0.8)" numberOfLines={1}>{a.bankName}</Txt> : null}
+            <Txt weight="semibold" size={17} color="#ffffff" numberOfLines={2}>{a.label}</Txt>
           </View>
           <View style={{ width: 34, height: 26, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' }} />
         </View>
         <View>
           <Txt size={12} color="rgba(255,255,255,0.75)">Spent this month</Txt>
-          <Txt weight="medium" size={28} color="#ffffff" style={{ letterSpacing: -0.8 }}>{formatCurrency(spent)}</Txt>
+          <Money value={spent} size={28} color="#ffffff" decimals={false} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <Txt size={14} color="rgba(255,255,255,0.9)" style={{ letterSpacing: 3 }}>•••• {a.last4 || '····'}</Txt>
@@ -403,8 +387,8 @@ function CardVisual({ accounts, cardSpend }: { accounts: PaymentAccount[]; cardS
       </View>
       {used != null && (
         <View style={{ marginTop: 14 }}>
-          <Meter pct={used} color={used > 80 ? t.danger : t.accent} height={6} />
-          <Txt size={12} color={t.tertiary} style={{ marginTop: 6 }}>{Math.round(used)}% of limit used{a.dueDay ? ` · bill due on the ${a.dueDay}` : ''}</Txt>
+          <Meter pct={used} color={used > 80 ? t.danger : t.primary} height={6} />
+          <Txt size={12} color={t.tertiary} style={{ marginTop: 6 }}>{Math.round(used)}% of limit used{a.dueDay ? ` · bill due on the ${a.dueDay}${ordinal(a.dueDay)}` : ''}</Txt>
         </View>
       )}
     </Card>
@@ -412,3 +396,9 @@ function CardVisual({ accounts, cardSpend }: { accounts: PaymentAccount[]; cardS
 }
 
 /* ------------------------------------------------------------------ Loans and accounts */
+
+function ordinal(n: number) {
+  const r = n % 100
+  if (r >= 11 && r <= 13) return 'th'
+  return ['th', 'st', 'nd', 'rd'][n % 10 > 3 ? 0 : n % 10] ?? 'th'
+}

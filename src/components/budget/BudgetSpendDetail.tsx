@@ -62,14 +62,14 @@ export function BudgetSpendDetail({
     <div>
       <BackLink label="Budgets" onClick={onBack} />
 
-      <div className="grid gap-5 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_400px] items-start">
+      <div className="grid grid-cols-1 gap-5 lg:gap-6 xl:grid-cols-[minmax(0,1fr)_400px] items-start [&>*]:min-w-0">
       <div className="min-w-0">
       <Card>
         <p className="text-tertiary text-[12px] font-semibold">{formatMonthLabel(month)}</p>
         <h2 className="text-white text-[22px] font-bold mt-0.5">{target.title}</h2>
-        <p className="text-white text-[28px] font-bold tabular-nums mt-3 leading-none">
+        <p className="fp-amount text-white text-[28px] mt-3 leading-none">
           {formatCurrency(spent)}
-          {limit !== undefined && <span className="text-tertiary text-[15px] font-medium"> of {formatCurrency(limit)}</span>}
+          {limit !== undefined && <span className="ml-1.5 font-sans tracking-normal text-tertiary text-[15px] font-medium"> of {formatCurrency(limit)}</span>}
         </p>
         {limit !== undefined && (
           <>
@@ -93,7 +93,7 @@ export function BudgetSpendDetail({
               const c = byId.get(e.categoryId)
               return (
                 <div key={e.id} className="px-5 py-3.5 flex items-center gap-3.5">
-                  <span className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-secondary shrink-0">
+                  <span className="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-secondary shrink-0">
                     {c && <CategoryIcon category={c} size={17} />}
                   </span>
                   <span className="min-w-0 flex-1">

@@ -13,7 +13,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={toDark ? 'Switch to dark theme' : 'Switch to light theme'}
       title={toDark ? 'Dark theme' : 'Light theme'}
       className={clsx(
-        'w-10 h-10 shrink-0 rounded-full bg-surface border border-border flex items-center justify-center text-secondary hover:text-white transition-colors',
+        'w-10 h-10 shrink-0 rounded-full bg-card flex items-center justify-center text-white transition-colors',
         className,
       )}
     >

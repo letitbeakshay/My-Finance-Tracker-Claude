@@ -16,9 +16,9 @@ export function DebtCard({ summary }: { summary: ReturnType<typeof debtSummary> 
         <p className="text-positive text-[15px] font-medium">No outstanding debt. Praise God.</p>
       ) : (
         <>
-          <p className="text-white text-[28px] font-bold tabular-nums leading-none mb-3">
+          <p className="fp-amount text-white text-[28px] leading-none mb-3">
             {formatCurrency(summary.owed)}
-            <span className="text-tertiary text-[15px] font-medium"> still owed</span>
+            <span className="ml-1.5 font-sans tracking-normal text-tertiary text-[15px] font-medium"> still owed</span>
           </p>
           <Progress value={Math.max(0, Math.min(100, summary.paidPct))} height="h-2" className="mb-2" />
           <p className="text-tertiary text-[12px]">

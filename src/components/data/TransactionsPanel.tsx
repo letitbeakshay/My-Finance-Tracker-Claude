@@ -120,7 +120,7 @@ export function TransactionsPanel({
               </span>
 
               <span className="flex items-center gap-3.5 min-w-0 flex-1 md:flex-none">
-                <span className="w-11 h-11 rounded-full bg-surface border border-border flex items-center justify-center text-secondary shrink-0">
+                <span className="w-11 h-11 rounded-full bg-surface flex items-center justify-center text-secondary shrink-0">
                   {r.icon}
                 </span>
                 <span className="min-w-0">

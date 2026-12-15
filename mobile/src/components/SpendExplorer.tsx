@@ -87,7 +87,7 @@ export function SpendExplorer({ expenses, month, categories, onSelect }: { expen
             <Txt size={14} color={t.secondary} numberOfLines={1}>
               Spent · <Txt weight="medium" size={14}>{title}</Txt>
             </Txt>
-            <Txt weight="semibold" size={34} style={{ letterSpacing: -1, marginTop: 2, fontVariant: ['tabular-nums'] }}>{formatCurrency(spent)}</Txt>
+            <Txt weight="medium" size={34} style={{ fontFamily: FONT.mono, letterSpacing: -1.3, marginTop: 2 }}>{formatCurrency(spent)}</Txt>
             {mode === 'bar' && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
                 <ChartColumn size={13} color={t.chart[1]} />

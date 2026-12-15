@@ -365,11 +365,12 @@ svg.lucide {
   background-color: var(--color-primary);
 }
 .fp-card {
-  background-image:
-    radial-gradient(120% 90% at 100% 0%, rgba(238, 164, 124, 0.35) 0%, transparent 55%),
-    radial-gradient(90% 80% at 0% 100%, rgba(0, 0, 0, 0.5) 0%, transparent 60%),
-    linear-gradient(135deg, #18181b 0%, #26262b 100%);
-  box-shadow: 0 18px 40px -18px rgba(20, 20, 30, 0.65);
+  /* A bank card: flat near-black, like the phone app's. */
+  background-color: #141416;
+  color: #fff;
+}
+:root[data-theme='dark'] .fp-card {
+  background-color: #1f1f23;
 }
 .fp-dash {
   position: relative;
@@ -392,10 +393,6 @@ svg.lucide {
   background-image:
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 0 3px, transparent 3px 7px),
     linear-gradient(180deg, #141416 0%, #141416 100%);
-}
-.fp-card {
-  color: #fff;
-  background-image: linear-gradient(150deg, #141416 0%, #2a2a30 100%);
 }
 .fp-cardchip {
   width: 34px;
@@ -429,6 +426,14 @@ svg.lucide {
     linear-gradient(180deg, transparent 0, var(--color-bg) 300px),
     linear-gradient(100deg, #2a221f 0%, #232129 55%, #201f2c 100%) top / 100% 300px no-repeat,
     var(--color-bg);
+}
+
+/* On wide screens these pages are a centred column, so the page behind shows through instead of a second colour band. */
+@media (min-width: 768px) {
+  .fp-page.fp-column,
+  :root[data-theme='dark'] .fp-page.fp-column {
+    background: transparent;
+  }
 }
 
 /* Cards are flat white sheets: no blur, no shadow, no outline (a hairline in dark mode). */

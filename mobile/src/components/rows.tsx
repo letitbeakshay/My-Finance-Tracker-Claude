@@ -31,7 +31,7 @@ export function TransactionRow({ txn, byId, onPress }: { txn: Txn; byId: Map<str
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${title}, ${isIncome ? 'received' : 'spent'} ${formatCurrency(txn.row.amount)}, ${sub}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
       {isIncome ? (
-        <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accentSoft }}>
+        <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface }}>
           <ArrowDownLeft size={18} color={t.positive} strokeWidth={1.8} />
         </View>
       ) : (

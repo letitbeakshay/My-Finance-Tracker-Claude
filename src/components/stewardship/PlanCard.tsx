@@ -71,7 +71,7 @@ export function PlanCard({ settings }: { settings: AppSettings }) {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="text-accent-ink text-[14px] font-semibold h-9 px-3 rounded-full bg-accent-soft"
+            className="text-white text-[14px] font-semibold h-9 px-3 rounded-full bg-surface"
           >
             Edit
           </button>

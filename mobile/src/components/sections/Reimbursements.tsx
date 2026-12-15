@@ -10,7 +10,7 @@ import { pendingReimbursements, reimbursableIds } from '@shared/lib/reimbursemen
 import type { Category, Expense, PaymentAccount } from '@shared/types'
 import { Button, Card, Txt } from '@/components/ui'
 import { Choice, ChoiceRow, Input, Sheet, errorText, toAmount } from '@/components/kit'
-import { useTheme } from '@/theme'
+import { FONT, useTheme } from '@/theme'
 
 /** Expenses you paid for someone else and are waiting to get back (the web's "Awaiting reimbursement"). */
 export function ReimbursementsSection({ expenses, categories }: { expenses: Expense[]; categories: Category[] }) {
@@ -35,9 +35,9 @@ export function ReimbursementsSection({ expenses, categories }: { expenses: Expe
         <Txt weight="medium" size={14} color={t.positive}>Nothing pending. All paid back.</Txt>
       ) : (
         <>
-          <Txt weight="bold" size={28} style={{ marginBottom: 16, fontVariant: ['tabular-nums'] }}>
+          <Txt weight="medium" size={28} style={{ marginBottom: 16, fontFamily: FONT.mono, letterSpacing: -1.1 }}>
             {formatCurrency(total)}
-            <Txt weight="medium" size={14} color={t.tertiary}> · {pending.length} {pending.length === 1 ? 'expense' : 'expenses'}</Txt>
+            <Txt weight="medium" size={14} color={t.tertiary} style={{ letterSpacing: 0 }}> · {pending.length} {pending.length === 1 ? 'expense' : 'expenses'}</Txt>
           </Txt>
           <View style={{ gap: 12 }}>
             {pending.map((e) => (
@@ -47,7 +47,7 @@ export function ReimbursementsSection({ expenses, categories }: { expenses: Expe
                   <Txt size={12} color={t.tertiary}>{format(parseISO(e.date), 'd MMM')}</Txt>
                 </View>
                 <Txt weight="semibold" size={14} style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(e.amount)}</Txt>
-                <Pressable onPress={() => setReceiving(e)} accessibilityRole="button" style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: t.accentSoft, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+                <Pressable onPress={() => setReceiving(e)} accessibilityRole="button" style={({ pressed }) => ({ height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: t.surface, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
                   <Txt weight="semibold" size={13} color={t.accentInk}>Received</Txt>
                 </Pressable>
               </View>

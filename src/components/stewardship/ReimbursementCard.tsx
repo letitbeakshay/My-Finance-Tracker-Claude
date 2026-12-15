@@ -42,9 +42,9 @@ export function ReimbursementCard({ expenses, categories, limit }: Reimbursement
         <p className="text-positive text-[14px] font-medium">Nothing pending. All paid back.</p>
       ) : (
         <>
-          <p className="text-white text-[28px] font-bold tabular-nums leading-none mb-4">
+          <p className="fp-amount text-white text-[28px] leading-none mb-4">
             {formatCurrency(total)}
-            <span className="text-tertiary text-[14px] font-medium">
+            <span className="ml-1.5 font-sans tracking-normal text-tertiary text-[14px] font-medium">
               {' '}
               · {pending.length} {pending.length === 1 ? 'expense' : 'expenses'}
             </span>
@@ -62,7 +62,7 @@ export function ReimbursementCard({ expenses, categories, limit }: Reimbursement
                 <button
                   type="button"
                   onClick={() => setReceiving(e)}
-                  className="h-9 px-3 rounded-full bg-accent-soft text-accent-ink text-[13px] font-semibold shrink-0"
+                  className="h-9 px-3 rounded-full bg-surface text-white text-[13px] font-semibold shrink-0"
                 >
                   Received
                 </button>

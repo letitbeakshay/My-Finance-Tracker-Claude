@@ -141,7 +141,7 @@ export function BudgetsSection({ month }: { month: Date }) {
         return (
           <View key={c.id} style={{ flexDirection: 'row', alignItems: 'stretch', borderTopWidth: i ? 1 : 0, borderColor: t.border }}>
             <Pressable onPress={() => setDetail({ title: c.name, ids: [c.id] })} accessibilityRole="button" accessibilityLabel={`See what was spent on ${c.name}`} style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingVertical: 16, opacity: pressed ? 0.7 : 1 })}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
                 <CategoryBadgeIcon category={c} color={t.secondary} size={18} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -172,7 +172,7 @@ export function BudgetsSection({ month }: { month: Date }) {
             {noLimit.map((c, i) => (
               <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: t.border }}>
                 <Pressable onPress={() => setDetail({ title: c.name, ids: [c.id] })} accessibilityRole="button" accessibilityLabel={`See what was spent on ${c.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                  <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
                     <CategoryBadgeIcon category={c} color={t.secondary} size={16} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>

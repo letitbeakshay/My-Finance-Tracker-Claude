@@ -39,7 +39,7 @@ function Row({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-secondary shrink-0">
+      <span className="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-secondary shrink-0">
         <Icon size={18} />
       </span>
       <div className="flex-1 min-w-0">
@@ -50,7 +50,7 @@ function Row({
         )}
       </div>
       <div className="text-right shrink-0">
-        <p className="text-white font-semibold text-[15px] tabular-nums">−{formatCurrency(spent)}</p>
+        <p className="text-white font-medium text-[15px] tabular-nums">−{formatCurrency(spent)}</p>
         {!!received && (
           <p className="text-positive text-[12px] tabular-nums">+{formatCurrency(received)}</p>
         )}
@@ -104,10 +104,10 @@ export function AccountsPanel({ summaries, unassignedSpend, monthLabel }: Accoun
     <Card>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-white text-[16px] font-semibold">Cards & accounts</h2>
+          <h2 className="text-white text-[17px] font-semibold">Cards & accounts</h2>
           <p className="text-tertiary text-[12px] mb-3">{monthLabel}</p>
         </div>
-        <button type="button" onClick={() => setAdding(true)} className="text-accent-ink text-[14px] font-semibold h-9 px-3.5 rounded-full bg-accent-soft shrink-0 transition-opacity duration-[var(--duration-quick)] hover:opacity-80">
+        <button type="button" onClick={() => setAdding(true)} className="text-white text-[14px] font-medium h-9 px-3.5 rounded-full bg-surface shrink-0 transition-opacity duration-[var(--duration-quick)] hover:opacity-80">
           + Add
         </button>
       </div>
@@ -124,7 +124,7 @@ export function AccountsPanel({ summaries, unassignedSpend, monthLabel }: Accoun
             <p className="text-tertiary text-[13px] mt-1 leading-relaxed">
               Then, when you pay by UPI, you can say which bank it came from instead of just “UPI”.
             </p>
-            <button type="button" onClick={() => setAddingBank(true)} className="mt-3 h-10 px-4 rounded-xl bg-primary text-on-primary text-[14px] font-semibold">
+            <button type="button" onClick={() => setAddingBank(true)} className="mt-3 h-10 px-4 rounded-full bg-primary text-on-primary text-[14px] font-semibold">
               Add bank account
             </button>
           </div>

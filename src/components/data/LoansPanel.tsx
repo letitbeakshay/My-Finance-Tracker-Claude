@@ -34,13 +34,13 @@ export function LoansPanel({ loans, onAdd, onSelect, showDebtFree, limit, onView
     <Card>
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-white text-[16px] font-semibold">Loans</h2>
+          <h2 className="text-white text-[17px] font-semibold">Loans</h2>
           {open.length > 1 && <p className="text-tertiary text-[12px]">Smallest balance first</p>}
         </div>
         <button
           type="button"
           onClick={onAdd}
-          className="text-accent-ink text-[14px] font-semibold h-9 px-3.5 rounded-full bg-accent-soft transition-opacity duration-[var(--duration-quick)] hover:opacity-80"
+          className="shrink-0 text-white text-[14px] font-medium h-9 px-3.5 rounded-full bg-surface transition-opacity duration-[var(--duration-quick)] hover:opacity-80"
         >
           + Add
         </button>
@@ -51,10 +51,10 @@ export function LoansPanel({ loans, onAdd, onSelect, showDebtFree, limit, onView
       ) : (
         <div className="flex flex-col gap-1">
           {first && open.length > 1 && first.stats.emi > 0 && (
-            <p className="rounded-2xl bg-accent-soft text-accent-ink text-[13px] px-3.5 py-2.5 mb-2 leading-snug">
+            <p className="rounded-2xl bg-surface text-white text-[13px] px-3.5 py-2.5 mb-2 leading-snug break-words">
               Clear <b>{first.loan.name}</b> first
               {first.stats.payoffDate ? ` · by ${format(parseISO(first.stats.payoffDate), 'MMM yyyy')}` : ''}
-              <span className="block opacity-80">Then roll its {formatCurrency(Math.round(first.stats.emi))} EMI into the next loan.</span>
+              <span className="block text-secondary">Then roll its {formatCurrency(Math.round(first.stats.emi))} EMI into the next loan.</span>
             </p>
           )}
           {shown.map(({ loan, stats }) => {
@@ -74,7 +74,7 @@ export function LoansPanel({ loans, onAdd, onSelect, showDebtFree, limit, onView
                 type="button"
                 onClick={() => onSelect(loan)}
                 className={clsx(
-                  'text-left w-full rounded-2xl -mx-2 px-2 py-2.5 hover:bg-surface/70 transition-colors duration-[var(--duration-quick)]',
+                  'text-left w-[calc(100%+16px)] rounded-2xl -mx-2 px-2 py-2.5 hover:bg-surface/70 transition-colors duration-[var(--duration-quick)]',
                   loan.closed && 'opacity-50',
                 )}
               >
@@ -84,7 +84,7 @@ export function LoansPanel({ loans, onAdd, onSelect, showDebtFree, limit, onView
                       <span
                         className={clsx(
                           'w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0',
-                          rank.get(loan.id) === 1 ? 'bg-positive text-on-type' : 'bg-surface border border-border text-secondary',
+                          rank.get(loan.id) === 1 ? 'bg-positive text-on-type' : 'bg-surface text-secondary',
                         )}
                         title={rank.get(loan.id) === 1 ? 'Clear this first' : `Clear number ${rank.get(loan.id)}`}
                       >
@@ -93,7 +93,7 @@ export function LoansPanel({ loans, onAdd, onSelect, showDebtFree, limit, onView
                     )}
                     <span className="text-white font-medium text-[15px] truncate">{loan.name}</span>
                   </span>
-                  <span className="text-white font-semibold text-[15px] tabular-nums shrink-0">{formatCurrency(stats.outstanding)}</span>
+                  <span className="text-white font-medium text-[15px] tabular-nums shrink-0">{formatCurrency(stats.outstanding)}</span>
                 </div>
                 <Progress value={Math.max(0, Math.min(100, pct))} height="h-1.5" indicatorColor={color} />
                 {meta.length > 0 && <p className="text-tertiary text-[12px] mt-1.5 tabular-nums">{meta.join(' · ')}</p>}
@@ -106,9 +106,9 @@ export function LoansPanel({ loans, onAdd, onSelect, showDebtFree, limit, onView
         <button
           type="button"
           onClick={onViewAll}
-          className="mt-2 -mb-1 h-10 rounded-2xl text-[14px] font-semibold text-accent-ink hover:bg-surface/70 transition-colors duration-[var(--duration-quick)] flex items-center justify-center gap-1.5"
+          className="mt-2 -mb-1 h-10 rounded-2xl text-[14px] font-semibold text-white hover:bg-surface/70 transition-colors duration-[var(--duration-quick)] flex items-center justify-center gap-1.5"
         >
-          View all {sorted.length} <ChevronRight size={16} />
+          See all {sorted.length} <ChevronRight size={16} />
         </button>
       )}
       {showDebtFree && <DebtFreeCard open={open} />}

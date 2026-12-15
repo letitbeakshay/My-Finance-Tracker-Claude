@@ -194,12 +194,12 @@ export function AllDataScreen({ name, onAddExpense }: { name?: string; onAddExpe
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
         {section === 'overview' && !selectedLoan && (
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-11 h-11 rounded-full fp-gradient text-onfill font-semibold text-[17px] flex items-center justify-center shrink-0 shadow-[0_8px_20px_-10px_rgba(20,20,30,.6)]">
+            <span className="w-11 h-11 rounded-full bg-primary text-on-primary font-semibold text-[17px] flex items-center justify-center shrink-0">
               {(name?.trim()[0] ?? 'Y').toUpperCase()}
             </span>
             <div className="min-w-0">
-              <p className="text-tertiary text-[13px]">{greeting()}</p>
-              <h1 className="text-white text-[20px] sm:text-[22px] font-bold leading-tight truncate">{name?.trim().split(/\s+/)[0] || 'Welcome back'}</h1>
+              <p className="text-secondary text-[13px] leading-tight">{greeting()}</p>
+              <h1 className="text-white text-[17px] sm:text-[20px] font-semibold leading-tight mt-0.5 truncate">{name?.trim().split(/\s+/)[0] || 'Welcome back'}</h1>
             </div>
             <ThemeToggle className="md:hidden ml-auto" />
           </div>
@@ -214,7 +214,7 @@ export function AllDataScreen({ name, onAddExpense }: { name?: string; onAddExpe
             <button
               type="button"
               onClick={() => setAddingIncome(true)}
-              className="flex-1 sm:flex-none h-11 px-5 rounded-2xl bg-primary text-on-primary text-[15px] font-semibold"
+              className="flex-1 sm:flex-none h-11 px-5 rounded-full bg-primary text-on-primary text-[15px] font-semibold"
             >
               + Income
             </button>
@@ -222,14 +222,14 @@ export function AllDataScreen({ name, onAddExpense }: { name?: string; onAddExpe
               type="button"
               onClick={() => setReporting(true)}
               aria-label="Share this month"
-              className="h-11 w-11 shrink-0 rounded-2xl bg-surface border border-border text-white flex items-center justify-center"
+              className="h-11 w-11 shrink-0 rounded-full bg-card text-white flex items-center justify-center"
             >
               <Share2 size={18} />
             </button>
             <button
               type="button"
               onClick={() => setAddingLoan(true)}
-              className="flex-1 sm:flex-none h-11 px-5 rounded-2xl bg-surface border border-border text-white text-[15px] font-semibold"
+              className="flex-1 sm:flex-none h-11 px-5 rounded-full bg-card text-white text-[15px] font-semibold"
             >
               + Loan
             </button>
@@ -295,7 +295,7 @@ export function AllDataScreen({ name, onAddExpense }: { name?: string; onAddExpe
                 }
               />
               <CategoryTiles tiles={categoryTiles} limit={8} onViewAll={() => setSection('budgets')} />
-              <div className="grid gap-4 lg:gap-5 md:grid-cols-2 items-start">
+              <div className="grid grid-cols-1 gap-4 lg:gap-5 md:grid-cols-2 items-start [&>*]:min-w-0">
                 <LoansPanel loans={loans} onAdd={() => setAddingLoan(true)} onSelect={setSelectedLoan} limit={4} onViewAll={() => setSection('loans')} />
                 <AccountsPanel summaries={accountSummaries} unassignedSpend={unassignedSpend} monthLabel={formatMonthLabel(month)} />
               </div>

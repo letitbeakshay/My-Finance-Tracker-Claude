@@ -32,7 +32,7 @@ export function LoansPanel({ loans, showDebtFree, limit, onViewAll, startAdding 
     <Card style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <View>
-          <Txt weight="semibold" size={16}>Loans</Txt>
+          <Txt weight="semibold" size={17}>Loans</Txt>
           {open.length > 1 && <Txt size={12} color={t.tertiary}>Smallest balance first</Txt>}
         </View>
         <SoftPill label="+ Add" onPress={() => setAdding(true)} />
@@ -43,7 +43,7 @@ export function LoansPanel({ loans, showDebtFree, limit, onViewAll, startAdding 
       ) : (
         <View style={{ gap: 4 }}>
           {first && open.length > 1 && first.stats.emi > 0 && (
-            <View style={{ borderRadius: 16, backgroundColor: t.accentSoft, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8 }}>
+            <View style={{ borderRadius: 16, backgroundColor: t.surface, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8 }}>
               <Txt size={13} color={t.accentInk} style={{ lineHeight: 18 }}>
                 Clear <Txt weight="bold" size={13} color={t.accentInk}>{first.loan.name}</Txt> first
                 {first.stats.payoffDate ? ` · by ${format(parseISO(first.stats.payoffDate), 'MMM yyyy')}` : ''}
@@ -84,7 +84,7 @@ export function LoansPanel({ loans, showDebtFree, limit, onViewAll, startAdding 
       )}
       {more > 0 && onViewAll && (
         <Pressable onPress={onViewAll} accessibilityRole="button" style={{ marginTop: 8, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <Txt weight="semibold" size={14} color={t.accentInk}>View all {sorted.length}</Txt>
+          <Txt weight="semibold" size={14} color={t.accentInk}>See all {sorted.length}</Txt>
           <ChevronRight size={16} color={t.accentInk} />
         </Pressable>
       )}
@@ -148,7 +148,7 @@ function DebtFree({ open }: { open: Row[] }) {
       <View style={{ gap: 10 }}>
         {tips.map((tip, i) => (
           <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
               <Txt weight="bold" size={12} color={t.accentInk}>{i + 1}</Txt>
             </View>
             <Txt size={14} style={{ flex: 1, lineHeight: 21 }}>{tip}</Txt>

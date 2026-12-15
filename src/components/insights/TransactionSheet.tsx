@@ -53,7 +53,7 @@ export function TransactionSheet({ expense, category, account, onClose }: Transa
           <EmojiIcon emoji={category?.icon} name={category?.name} size={24} />
         </div>
         <div>
-          <p className="text-white text-[24px] font-bold leading-none tabular-nums">
+          <p className="fp-amount text-white text-[24px] leading-none">
             {formatCurrency(expense.amount)}
           </p>
           <p className="text-secondary text-[14px]">

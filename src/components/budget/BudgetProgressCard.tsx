@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChevronRight, Target } from 'lucide-react'
+import { ArrowRight, Target } from 'lucide-react'
 import { Card } from '../ui/card'
 import { Button } from '../ui/button'
 import { useBudgetItems } from '../../hooks/useLiveData'
@@ -52,9 +52,9 @@ export function BudgetProgressCard({
           <button
             type="button"
             onClick={onOpenBudgets}
-            className="text-accent-ink text-[14px] font-semibold flex items-center gap-0.5"
+            className="text-secondary text-[14px] flex items-center gap-1 hover:text-white transition-colors duration-[var(--duration-quick)]"
           >
-            Manage <ChevronRight size={16} />
+            Manage <ArrowRight size={15} />
           </button>
         )}
       </div>

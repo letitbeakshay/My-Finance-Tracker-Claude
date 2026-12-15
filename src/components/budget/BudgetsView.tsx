@@ -204,7 +204,7 @@ export function BudgetsView({ month }: { month: Date }) {
         </Card>
       )}
 
-      <div className="grid gap-5 lg:gap-6 xl:grid-cols-2 items-start">
+      <div className="grid grid-cols-1 gap-5 lg:gap-6 xl:grid-cols-2 items-start [&>*]:min-w-0">
         {/* This month's plan */}
         <Card padded={false}>
           <div className="flex items-center justify-between gap-3 p-5 pb-3">
@@ -214,7 +214,7 @@ export function BudgetsView({ month }: { month: Date }) {
                 {hasPlan ? `${items.length} ${items.length === 1 ? 'item' : 'items'} · ${formatCurrency(planTotal)} planned` : 'Plan everything you will spend this month'}
               </p>
             </div>
-            <button type="button" onClick={() => setItemSheet({ open: true, item: null })} className="h-10 pl-3 pr-4 rounded-xl bg-primary text-on-primary text-[14px] font-semibold flex items-center gap-1.5 shrink-0">
+            <button type="button" onClick={() => setItemSheet({ open: true, item: null })} className="h-10 pl-3 pr-4 rounded-full bg-primary text-on-primary text-[14px] font-semibold flex items-center gap-1.5 shrink-0">
               <Plus size={16} strokeWidth={2.6} /> Add item
             </button>
           </div>
@@ -250,7 +250,7 @@ export function BudgetsView({ month }: { month: Date }) {
               <h2 className="text-white text-[18px] font-bold">Category limits</h2>
               <p className="text-tertiary text-[12px]">A limit covers everything under the category</p>
             </div>
-            <button type="button" onClick={() => setAdding(true)} className="h-10 pl-3 pr-4 rounded-xl bg-surface border border-border text-white text-[14px] font-semibold flex items-center gap-1.5 shrink-0">
+            <button type="button" onClick={() => setAdding(true)} className="h-10 pl-3 pr-4 rounded-full bg-surface border border-border text-white text-[14px] font-semibold flex items-center gap-1.5 shrink-0">
               <Plus size={16} strokeWidth={2.6} /> Category
             </button>
           </div>
@@ -269,7 +269,7 @@ export function BudgetsView({ month }: { month: Date }) {
                       aria-label={`See what was spent on ${c.name}`}
                     >
                       <span className="flex items-center gap-3">
-                        <span className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-secondary shrink-0">
+                        <span className="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-secondary shrink-0">
                           <CategoryIcon category={c} size={18} />
                         </span>
                         <span className="min-w-0 flex-1">
@@ -310,7 +310,7 @@ export function BudgetsView({ month }: { month: Date }) {
                 {noLimit.map((c) => (
                   <div key={c.id} className="flex items-center gap-3 px-5 py-3">
                     <button type="button" onClick={() => setDetail({ title: c.name, categoryIds: [c.id], category: c })} className="flex items-center gap-3 flex-1 min-w-0 text-left" aria-label={`See what was spent on ${c.name}`}>
-                      <span className="w-9 h-9 rounded-full bg-surface border border-border flex items-center justify-center text-secondary shrink-0">
+                      <span className="w-9 h-9 rounded-full bg-surface flex items-center justify-center text-secondary shrink-0">
                         <CategoryIcon category={c} size={16} />
                       </span>
                       <span className="min-w-0">

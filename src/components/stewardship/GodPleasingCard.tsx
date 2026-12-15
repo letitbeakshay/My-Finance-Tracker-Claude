@@ -44,7 +44,7 @@ export function GodPleasingCard({ expenses, categories }: GodPleasingCardProps) 
       ) : (
         <>
           <div className="flex items-baseline gap-2 mb-3">
-            <p className="text-white text-[28px] font-bold tabular-nums leading-none">
+            <p className="fp-amount text-white text-[28px] leading-none">
               {stats.answered > 0 ? `${stats.pct}%` : '—'}
             </p>
             <p className="text-secondary text-[14px]">of answered spending was necessary</p>

@@ -73,7 +73,7 @@ export function DebtFreeCard({ open }: { open: Row[] }) {
       <ol className="flex flex-col gap-2.5">
         {tips.map((t, i) => (
           <li key={i} className="flex gap-3 text-white text-[14px] leading-relaxed">
-            <span className="w-6 h-6 rounded-full bg-accent-soft text-accent-ink text-[12px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+            <span className="w-6 h-6 rounded-full bg-card text-white text-[12px] font-semibold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
             <span>{t}</span>
           </li>
         ))}

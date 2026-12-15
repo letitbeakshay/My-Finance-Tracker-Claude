@@ -181,7 +181,7 @@ export function StatementImportSheet({ open, onClose }: { open: boolean; onClose
               Read on this device only. Nothing is uploaded until you press Add.
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-secondary shrink-0">
+          <button type="button" onClick={onClose} aria-label="Close" className="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-secondary shrink-0">
             <X size={18} />
           </button>
         </div>
@@ -245,7 +245,7 @@ export function StatementImportSheet({ open, onClose }: { open: boolean; onClose
                 const credit = l.txn.direction === 'credit'
                 const flag = incomplete(l)
                 return (
-                  <div key={i} className={clsx('px-5 py-3 grid gap-2 md:gap-3 md:items-center md:grid-cols-[28px_64px_minmax(0,1fr)_100px_230px_132px_120px]', !l.include && 'opacity-55')}>
+                  <div key={i} className={clsx('px-5 py-3 grid grid-cols-1 gap-2 md:gap-3 md:items-center md:grid-cols-[28px_64px_minmax(0,1fr)_100px_230px_132px_120px]', !l.include && 'opacity-55')}>
                     <div className="flex items-start gap-3 md:contents">
                       <input type="checkbox" checked={l.include} onChange={(e) => patch(i, { include: e.target.checked })} aria-label={`Include ${l.txn.name}`} className="w-5 h-5 mt-1 md:mt-0 accent-[var(--color-accent-ink)] shrink-0" />
                       <span className="hidden md:block text-secondary text-[14px]">{format(parseISO(l.txn.date), 'd MMM')}</span>
@@ -274,7 +274,7 @@ export function StatementImportSheet({ open, onClose }: { open: boolean; onClose
                         <div className="grid grid-cols-2 gap-1.5">
                           {([true, false] as const).map((v) => (
                             <button key={String(v)} type="button" onClick={() => patch(i, { pleasesGod: v })} aria-pressed={l.pleasesGod === v}
-                              className={clsx('h-11 md:h-10 rounded-xl border text-[14px] font-semibold flex items-center justify-center gap-1',
+                              className={clsx('h-11 md:h-10 rounded-full border text-[14px] font-semibold flex items-center justify-center gap-1',
                                 l.pleasesGod === v ? (v ? 'bg-positive/15 border-positive text-positive' : 'bg-danger/15 border-danger text-danger') : clsx('bg-surface text-white', flag && l.pleasesGod === undefined ? 'border-warning' : 'border-border'))}>
                               {v ? <Check size={14} strokeWidth={2.6} /> : <X size={14} strokeWidth={2.6} />}{v ? 'Yes' : 'No'}
                             </button>

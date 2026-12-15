@@ -26,7 +26,7 @@ export function MonthNav({ month, onChange, className, allowFuture }: MonthNavPr
           <path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      <h1 className={className ?? 'text-[26px] font-bold tracking-tight min-w-[180px] text-center sm:text-left'}>
+      <h1 className={className ?? 'text-[22px] font-semibold tracking-tight whitespace-nowrap min-w-[160px] text-center sm:text-left'}>
         {formatMonthLabel(month)}
       </h1>
       <button

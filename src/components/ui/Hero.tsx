@@ -25,14 +25,14 @@ export function Hero({
   className?: string
 }) {
   return (
-    <div className={clsx('hero rounded-card p-6 sm:p-7 shadow-card text-white', className)} style={{ color: '#fff' }}>
+    <div className={clsx('hero rounded-card p-5 sm:p-6 text-white', className)} style={{ color: '#fff' }}>
       <div className="relative">
         <div className="flex items-start justify-between gap-3">
           <p className="text-[13px] font-semibold opacity-80">{label}</p>
           {pills && <div className="flex flex-wrap justify-end gap-2">{pills}</div>}
         </div>
         <p className="mt-3 leading-none tracking-tight">
-          <Money value={value} className="text-[42px] sm:text-[48px] font-medium tracking-[-0.03em] tabular-nums" />
+          <Money value={value} className="fp-amount text-[clamp(30px,9.5vw,44px)]" />
           {of && <span className="text-[17px] font-medium opacity-80 ml-2 align-baseline">{of}</span>}
         </p>
         {children}

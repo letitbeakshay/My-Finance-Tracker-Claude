@@ -33,9 +33,9 @@ export function FirstFruitsCard({ plan, givingPercent, onGive, compact }: FirstF
 
       {hasIncome ? (
         <>
-          <p className="text-white text-[28px] font-bold tabular-nums leading-none mb-1">
+          <p className="fp-amount text-white text-[28px] leading-none mb-1">
             {formatCurrency(plan.given)}
-            <span className="text-tertiary text-[15px] font-medium"> of {formatCurrency(plan.givingTarget)}</span>
+            <span className="ml-1.5 font-sans tracking-normal text-tertiary text-[15px] font-medium"> of {formatCurrency(plan.givingTarget)}</span>
           </p>
           <Progress value={Math.max(0, Math.min(100, progress))} height="h-2" indicatorColor={'var(--color-giving)'} className="my-3" />
           {done ? (

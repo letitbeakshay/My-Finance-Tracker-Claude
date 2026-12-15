@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  ArrowRight,
   ChevronRight,
   CreditCard,
   Eye,
@@ -16,7 +17,6 @@ import {
   TrendingDown,
   TrendingUp,
   Info,
-  WalletCards,
 } from 'lucide-react'
 import { Card } from '../ui/card'
 import { Money } from '../ui/Money'
@@ -27,8 +27,7 @@ import type { TrendPoint } from '../../lib/trend'
 import type { TransactionRow } from './TransactionsPanel'
 import type { AccountSummary } from './AccountsPanel'
 import type { Expense, Loan } from '../../types'
-import { EvilBarChart } from '@/components/evilcharts/charts/recharts-bar-chart'
-import type { ChartConfig } from '@/components/evilcharts/ui/recharts-chart'
+import { StripeBars } from '../ui/StripeBars'
 
 /* ------------------------------------------------------------------------------------------------
  * The Dashboard overview: a calm, airy layout. One headline number with quick actions, small income
@@ -66,14 +65,16 @@ const pctChange = (points: TrendPoint[]) => {
   return prev > 0 ? ((cur - prev) / prev) * 100 : null
 }
 
+const comparable = (pct: number | null): pct is number => pct != null && isFinite(pct) && Math.abs(pct) <= 300
+
 function ChangePill({ pct, goodWhenUp }: { pct: number | null; goodWhenUp: boolean }) {
-  if (pct == null || !isFinite(pct) || Math.abs(pct) > 300) return null
+  if (!comparable(pct)) return null
   const up = pct >= 0
   const good = up === goodWhenUp
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums',
+        'inline-flex items-center gap-1 rounded-md px-2 h-6 text-[12px] font-semibold tabular-nums shrink-0',
         good ? 'bg-positive/12 text-positive' : 'bg-danger/12 text-danger',
       )}
     >
@@ -86,20 +87,16 @@ function ChangePill({ pct, goodWhenUp }: { pct: number | null; goodWhenUp: boole
 function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 mb-3">
-      <h3 className="text-white text-[16px] font-semibold">{children}</h3>
+      <h3 className="text-white text-[17px] font-semibold min-w-0 truncate">{children}</h3>
       {action}
     </div>
   )
 }
 
-function ViewAll({ onClick, label = 'View all' }: { onClick: () => void; label?: string }) {
+function ViewAll({ onClick, label = 'See all' }: { onClick: () => void; label?: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-accent-ink rounded-full px-2.5 h-8 hover:bg-accent-soft transition-colors duration-[var(--duration-quick)]"
-    >
-      {label} <ChevronRight size={15} />
+    <button type="button" onClick={onClick} className="shrink-0 flex items-center gap-1 h-8 text-secondary text-[14px] hover:text-white transition-colors duration-[var(--duration-quick)]">
+      {label} <ArrowRight size={15} />
     </button>
   )
 }
@@ -117,36 +114,31 @@ function BalanceCard({ totalIncome, totalExpenses, onAddExpense, onAddIncome, on
     { label: 'Report', icon: Share2, onClick: onReport },
   ]
   return (
-    <Card className="justify-between gap-7 !p-6">
+    <Card className="justify-between gap-7">
       <div>
         <div className="flex items-center justify-between">
-          <p className="text-secondary text-[14px] flex items-center gap-2.5">
-            <span className="fp-chip w-9 h-9">
-              <WalletCards size={16} strokeWidth={1.6} />
-            </span>
-            Spent this month
-          </p>
+          <p className="text-secondary text-[14px]">Spent this month</p>
           <button
             type="button"
             onClick={onViewTransactions}
             aria-label="See this month's transactions"
-            className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center transition-transform duration-[var(--duration-quick)] ease-smooth-out hover:scale-105 active:scale-95"
+            className="w-10 h-10 shrink-0 rounded-full bg-primary text-on-primary flex items-center justify-center transition-transform duration-[var(--duration-quick)] ease-smooth-out hover:scale-105 active:scale-95"
           >
             <ArrowUpRight size={16} />
           </button>
         </div>
-        <div className="mt-5 flex items-center gap-3">
+        <div className="mt-3 flex items-center gap-2 min-w-0">
           <div
             className={clsx('transition-[filter] duration-[var(--duration-fast)] ease-smooth-out', hidden && 'blur-md select-none')}
             aria-hidden={hidden}
           >
-            <Money value={totalExpenses} className="font-display font-medium text-[42px] sm:text-[48px] leading-none tracking-[-0.035em]" />
+            <Money value={totalExpenses} className="fp-amount text-white text-[clamp(30px,9.5vw,44px)] leading-none" />
           </div>
           <button
             type="button"
             onClick={() => setHidden((h) => !h)}
             aria-label={hidden ? 'Show amounts' : 'Hide amounts'}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-tertiary hover:text-white hover:bg-surface transition-colors duration-[var(--duration-quick)]"
+            className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-tertiary hover:text-white hover:bg-surface transition-colors duration-[var(--duration-quick)]"
           >
             {hidden ? <EyeOff size={17} strokeWidth={1.6} /> : <Eye size={17} strokeWidth={1.6} />}
           </button>
@@ -154,7 +146,7 @@ function BalanceCard({ totalIncome, totalExpenses, onAddExpense, onAddIncome, on
         <button
           type="button"
           onClick={onOpenBudgets}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-border bg-card/60 pl-2.5 pr-2 py-1 text-[12.5px] text-secondary hover:bg-card transition-colors duration-[var(--duration-quick)]"
+          className="mt-4 inline-flex items-center gap-1.5 max-w-full rounded-full bg-surface pl-3 pr-2 h-8 text-[13px] text-secondary hover:text-white transition-colors duration-[var(--duration-quick)]"
         >
           <Info size={13} strokeWidth={1.8} className="text-tertiary" />
           {totalIncome > 0 ? (
@@ -169,17 +161,16 @@ function BalanceCard({ totalIncome, totalExpenses, onAddExpense, onAddIncome, on
         </button>
       </div>
       <div>
-        <p className="text-secondary text-[13px] mb-3">Quick actions</p>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-5 gap-2 sm:gap-3">
           {actions.map(({ label, icon: Icon, onClick, primary }) => (
-            <button key={label} type="button" onClick={onClick} className="group flex flex-col items-center gap-2">
+            <button key={label} type="button" onClick={onClick} className="group flex flex-col items-center gap-2 min-w-0">
               <span
                 className={clsx(
-                  'w-12 h-12 sm:w-[54px] sm:h-[54px] rounded-full flex items-center justify-center transition-transform duration-[var(--duration-quick)] ease-smooth-out group-hover:-translate-y-0.5 group-active:scale-95',
-                  primary ? 'fp-gradient text-onfill shadow-[0_10px_24px_-10px_rgba(20,20,30,.6)]' : 'fp-chip text-white',
+                  'w-full aspect-square max-w-[60px] rounded-[18px] flex items-center justify-center transition-transform duration-[var(--duration-quick)] ease-smooth-out group-active:scale-95',
+                  primary ? 'bg-primary text-on-primary' : 'bg-surface text-white',
                 )}
               >
-                <Icon size={20} strokeWidth={1.6} />
+                <Icon size={21} />
               </span>
               <span className="text-[12px] text-secondary">{label}</span>
             </button>
@@ -192,103 +183,74 @@ function BalanceCard({ totalIncome, totalExpenses, onAddExpense, onAddIncome, on
 
 /* ---------------- Small stat cards ---------------- */
 
-function StatCard({ label, value, pct, goodWhenUp, icon: Icon, tone }: { label: string; value: number; pct: number | null; goodWhenUp: boolean; icon: typeof TrendingUp; tone: 'income' | 'expense' }) {
+function StatCard({ label, value, pct, goodWhenUp, icon: Icon }: { label: string; value: number; pct: number | null; goodWhenUp: boolean; icon: typeof TrendingUp }) {
   return (
-    <Card className="!p-5 justify-between gap-4">
-      <div className="flex items-center justify-between">
-        <p className="text-secondary text-[13px] font-medium">{label}</p>
-        <span className={clsx('fp-chip w-9 h-9', tone === 'income' ? 'text-positive' : 'text-want')}>
-          <Icon size={16} strokeWidth={1.8} />
+    <Card className="!p-4 sm:!p-5 justify-between gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-secondary text-[14px]">{label}</p>
+        <span className="w-9 h-9 shrink-0 rounded-full bg-surface text-white flex items-center justify-center">
+          <Icon size={16} />
         </span>
       </div>
-      <div className="flex items-end justify-between gap-2 flex-wrap">
-        <p className="text-white font-display font-medium text-[26px] leading-none tracking-[-0.03em] tabular-nums">{formatCurrency(value)}</p>
-        <ChangePill pct={pct} goodWhenUp={goodWhenUp} />
-      </div>
-      <p className="text-tertiary text-[12px] -mt-2">vs last month</p>
+      <p className="fp-amount text-white text-[clamp(19px,5.6vw,26px)] leading-none">{formatCurrency(value)}</p>
+      {comparable(pct) && (
+        <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
+          <ChangePill pct={pct} goodWhenUp={goodWhenUp} />
+          <p className="text-tertiary text-[12px]">vs last month</p>
+        </div>
+      )}
     </Card>
   )
 }
 
 /* ---------------- Activity chart ---------------- */
 
-function ActivityCard({ expenses, month, expenseTrend, incomeTrend }: { expenses: Expense[]; month: Date; expenseTrend: TrendPoint[]; incomeTrend: TrendPoint[] }) {
+function ActivityCard({ expenses, month, expenseTrend }: { expenses: Expense[]; month: Date; expenseTrend: TrendPoint[] }) {
   const [range, setRange] = useState<'week' | 'months'>('week')
   // The week ends today in the current month, or on the last day of a past month.
   const end = isSameMonth(month, new Date()) ? startOfDay(new Date()) : startOfDay(addMonths(setDate(month, 1), 1).getTime() - 1)
   const week = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, i) => subDays(end, 6 - i))
     const sum = (d: Date) => expenses.filter((e) => differenceInCalendarDays(parseISO(e.date), d) === 0).reduce((s, e) => s + e.amount, 0)
-    const values = days.map((d) => ({ label: format(d, 'EEEEE'), full: format(d, 'EEE d MMM'), value: sum(d) }))
+    const values = days.map((d) => ({ label: format(d, 'EEE'), value: sum(d) }))
     const prev = Array.from({ length: 7 }, (_, i) => subDays(end, 13 - i)).reduce((s, d) => s + sum(d), 0)
     return { values, total: values.reduce((s, v) => s + v.value, 0), prev }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expenses, end.getTime()])
-  const bars: { label: string; full: string; value: number; income?: number }[] =
-    range === 'week' ? week.values : expenseTrend.map((p, k) => ({ label: p.label, full: p.full, value: p.value, income: incomeTrend[k]?.value ?? 0 }))
+  const bars = range === 'week' ? week.values : expenseTrend.map((p) => ({ label: p.label, value: p.value }))
   const total = range === 'week' ? week.total : expenseTrend.at(-1)?.value ?? 0
   const pct = range === 'week' ? (week.prev > 0 ? ((week.total - week.prev) / week.prev) * 100 : null) : pctChange(expenseTrend)
 
   return (
-    <Card className="!p-6 gap-5">
+    <Card className="justify-between gap-5">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-secondary text-[13px] font-medium">Spending activity</p>
-          <div className="flex items-center gap-2 mt-1.5">
-            <p className="text-white font-display font-medium text-[32px] leading-none tracking-[-0.035em] tabular-nums">{formatCurrencyCompact(total)}</p>
+        <div className="min-w-0">
+          <p className="text-secondary text-[14px]">Spending activity</p>
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <p className="fp-amount text-white text-[28px] leading-tight">{formatCurrency(Math.round(total))}</p>
             <ChangePill pct={pct} goodWhenUp={false} />
           </div>
-          <p className="text-tertiary text-[12px] mt-1">{range === 'week' ? 'Last 7 days, vs the 7 before' : 'Spent this month, vs last month'}</p>
+          <p className="text-tertiary text-[13px] mt-0.5">{range === 'week' ? 'Last 7 days, vs the 7 before' : 'Spent this month, vs last month'}</p>
         </div>
-        <div className="flex shrink-0 whitespace-nowrap rounded-full bg-surface p-1 text-[13px] font-semibold" role="tablist" aria-label="Activity range">
+        <div className="flex shrink-0 whitespace-nowrap rounded-full bg-surface p-1" role="tablist" aria-label="Activity range">
           {(['week', 'months'] as const).map((r) => (
             <button
               key={r}
               type="button"
               role="tab"
               aria-selected={range === r}
-              onClick={() => {
-                setRange(r)
-              }}
-              className={clsx('relative h-8 px-3.5 rounded-full transition-colors duration-[var(--duration-fast)]', range === r ? 'text-on-primary' : 'text-secondary')}
+              onClick={() => setRange(r)}
+              className={clsx('h-8 px-3.5 rounded-full text-[13px] font-medium transition-colors', range === r ? 'bg-primary text-on-primary' : 'text-secondary')}
             >
-              {range === r && (
-                <motion.span layoutId="activity-range" className="absolute inset-0 rounded-full bg-primary" transition={{ duration: DURATION.fast, ease: EASE_SMOOTH_OUT }} />
-              )}
-              <span className="relative">{r === 'week' ? 'Week' : <><span className="sm:hidden">6M</span><span className="hidden sm:inline">6 months</span></>}</span>
+              {r === 'week' ? '7 days' : <><span className="sm:hidden">6M</span><span className="hidden sm:inline">6 months</span></>}
             </button>
           ))}
         </div>
       </div>
-      <div className="h-[190px] flex flex-col -mx-1">
-        {range === 'week' ? (
-          <EvilBarChart key="week" config={WEEK_CONFIG} data={bars} className="!aspect-auto" barRadius={8} animationType="left-to-right">
-            <EvilBarChart.Grid />
-            <EvilBarChart.XAxis dataKey="label" />
-            <EvilBarChart.Tooltip variant="frosted-glass" roundness="lg" />
-            <EvilBarChart.Bar dataKey="value" variant="gradient" />
-          </EvilBarChart>
-        ) : (
-          <EvilBarChart key="months" config={MONTHS_CONFIG} data={bars} className="!aspect-auto" barRadius={6} animationType="left-to-right" barGap={3}>
-            <EvilBarChart.Grid />
-            <EvilBarChart.XAxis dataKey="label" />
-            <EvilBarChart.Tooltip variant="frosted-glass" roundness="lg" />
-            <EvilBarChart.Bar dataKey="income" variant="gradient" />
-            <EvilBarChart.Bar dataKey="value" variant="gradient" />
-          </EvilBarChart>
-        )}
-      </div>
+      <StripeBars key={range} bars={bars} />
     </Card>
   )
 }
-
-const WEEK_CONFIG = {
-  value: { label: 'Spent', colors: { light: ['#b8b0ee', '#7d72cf'], dark: ['#c4bdf6', '#8f85e0'] } },
-} satisfies ChartConfig
-const MONTHS_CONFIG = {
-  income: { label: 'Income', colors: { light: ['#f6d6c2', '#eea47c'], dark: ['#5a4336', '#7a5641'] } },
-  value: { label: 'Spent', colors: { light: ['#4a4a52', '#141416'], dark: ['#ffffff', '#dcdce0'] } },
-} satisfies ChartConfig
 
 /* ---------------- Upcoming payments ---------------- */
 
@@ -332,7 +294,7 @@ function UpcomingCard({ loans, accountSummaries, onViewLoans, onSelectLoan }: Pi
     return `Due in ${n} days`
   }
   return (
-    <Card className="!p-6">
+    <Card>
       <SectionTitle action={loans.length > 0 ? <ViewAll onClick={onViewLoans} /> : undefined}>Upcoming payments</SectionTitle>
       {items.length === 0 ? (
         <p className="text-secondary text-[14px] py-6 text-center">Nothing due in the next few weeks.</p>
@@ -348,15 +310,15 @@ function UpcomingCard({ loans, accountSummaries, onViewLoans, onSelectLoan }: Pi
                 onClick={() => (it.loan ? onSelectLoan(it.loan) : undefined)}
                 className="flex items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-surface/70 transition-colors duration-[var(--duration-quick)]"
               >
-                <span className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-secondary shrink-0">
+                <span className="w-11 h-11 rounded-full bg-surface flex items-center justify-center text-white shrink-0">
                   <Icon size={17} />
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-white text-[15px] font-medium truncate">{it.title}</span>
-                  <span className="block text-tertiary text-[12px] truncate">{it.sub}</span>
+                  <span className="block text-tertiary text-[13px] truncate">{it.sub}</span>
                 </span>
                 <span className="text-right shrink-0">
-                  <span className="block text-white text-[15px] font-semibold tabular-nums">{formatCurrency(it.amount)}</span>
+                  <span className="block text-white text-[15px] font-medium tabular-nums">{formatCurrency(it.amount)}</span>
                   <span className={clsx('block text-[12px]', n < 0 ? 'text-danger' : n <= 3 ? 'text-warning' : 'text-tertiary')}>{when(it.date)}</span>
                 </span>
               </button>
@@ -378,7 +340,7 @@ function CreditCardVisual({ accountSummaries }: Pick<Props, 'accountSummaries'>)
   const a = s.account
   const used = a.creditLimit ? Math.min(100, (s.spent / a.creditLimit) * 100) : null
   return (
-    <Card className="!p-6 gap-4">
+    <Card className="gap-1">
       <SectionTitle
         action={
           cards.length > 1 ? (
@@ -391,7 +353,7 @@ function CreditCardVisual({ accountSummaries }: Pick<Props, 'accountSummaries'>)
                   aria-selected={k === i % cards.length}
                   aria-label={c.account.label}
                   onClick={() => setI(k)}
-                  className={clsx('h-2 rounded-full transition-all duration-[var(--duration-fast)] ease-smooth-out', k === i % cards.length ? 'w-6 bg-accent' : 'w-2 bg-border')}
+                  className={clsx('h-2 rounded-full transition-all duration-[var(--duration-fast)] ease-smooth-out', k === i % cards.length ? 'w-6 bg-primary' : 'w-2 bg-border')}
                 />
               ))}
             </div>
@@ -408,16 +370,16 @@ function CreditCardVisual({ accountSummaries }: Pick<Props, 'accountSummaries'>)
           exit={{ opacity: 0, x: -12, filter: 'blur(3px)', transition: { duration: DURATION.quick, ease: EASE_SMOOTH_OUT } }}
           className="fp-card relative aspect-[1.6/1] rounded-[22px] p-5 overflow-hidden flex flex-col justify-between"
         >
-          <div className="flex items-start justify-between">
-            <div>
-              {a.bankName && <p className="text-[13px] opacity-80">{a.bankName}</p>}
-              <p className="text-[17px] font-semibold leading-tight">{a.label}</p>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              {a.bankName && <p className="text-[13px] opacity-80 truncate">{a.bankName}</p>}
+              <p className="text-[17px] font-semibold leading-tight line-clamp-2">{a.label}</p>
             </div>
-            <span className="fp-cardchip" aria-hidden />
+            <span className="fp-cardchip shrink-0" aria-hidden />
           </div>
           <div>
             <p className="text-[12px] opacity-75">Spent this month</p>
-            <p className="font-display font-medium text-[28px] leading-tight tracking-[-0.03em] tabular-nums">{formatCurrency(s.spent)}</p>
+            <p className="fp-amount text-[28px] leading-tight">{formatCurrency(s.spent)}</p>
           </div>
           <div className="flex items-end justify-between gap-3">
             <p className="tracking-[0.2em] text-[14px] opacity-90 tabular-nums">•••• {a.last4 || '····'}</p>
@@ -426,10 +388,10 @@ function CreditCardVisual({ accountSummaries }: Pick<Props, 'accountSummaries'>)
         </motion.div>
       </AnimatePresence>
       {used != null && (
-        <div>
+        <div className="mt-4">
           <div className="h-1.5 rounded-full bg-surface overflow-hidden">
             <div
-              className="h-full rounded-full fp-gradient transition-[width] duration-[var(--duration-slow)] ease-smooth-out"
+              className="h-full rounded-full bg-primary transition-[width] duration-[var(--duration-slow)] ease-smooth-out"
               style={{ width: `${used}%`, ...(used > 80 ? { background: 'var(--color-danger)' } : {}) }}
             />
           </div>
@@ -452,7 +414,7 @@ function ordinal(n: number) {
 
 function RecentCard({ rows, onSelectRow, onViewTransactions }: Pick<Props, 'rows' | 'onSelectRow' | 'onViewTransactions'>) {
   return (
-    <Card className="!p-6">
+    <Card>
       <SectionTitle action={rows.length > 0 ? <ViewAll onClick={onViewTransactions} /> : undefined}>Recent transactions</SectionTitle>
       {rows.length === 0 ? (
         <p className="text-secondary text-[14px] py-6 text-center">Nothing recorded this month yet.</p>
@@ -465,14 +427,14 @@ function RecentCard({ rows, onSelectRow, onViewTransactions }: Pick<Props, 'rows
               onClick={() => onSelectRow(r.key)}
               className="flex items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-surface/70 transition-colors duration-[var(--duration-quick)]"
             >
-              <span className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center text-secondary shrink-0">{r.icon}</span>
+              <span className="w-11 h-11 rounded-full bg-surface flex items-center justify-center text-white shrink-0">{r.icon}</span>
               <span className="flex-1 min-w-0">
                 <span className="block text-white text-[15px] font-medium truncate">{r.title}</span>
-                <span className="block text-tertiary text-[12px] truncate">
+                <span className="block text-tertiary text-[13px] truncate">
                   {[format(parseISO(r.date), 'd MMM'), r.note].filter(Boolean).join(' · ')}
                 </span>
               </span>
-              <span className={clsx('text-[15px] font-semibold tabular-nums shrink-0', r.kind === 'income' ? 'text-positive' : 'text-white')}>
+              <span className={clsx('text-[15px] font-medium tabular-nums shrink-0', r.kind === 'income' ? 'text-positive' : 'text-white')}>
                 {r.kind === 'income' ? '+' : '−'}
                 {formatCurrency(r.amount)}
               </span>
@@ -488,19 +450,19 @@ function RecentCard({ rows, onSelectRow, onViewTransactions }: Pick<Props, 'rows
 
 export function DashboardOverview(props: Props) {
   return (
-    <div className="grid gap-4 lg:gap-5 md:grid-cols-2 xl:grid-cols-12">
+    <div className="grid grid-cols-1 gap-4 lg:gap-5 md:grid-cols-2 xl:grid-cols-12 [&>*]:min-w-0">
       <div className="md:col-span-2 xl:col-span-5 [&>*]:h-full">
         <BalanceCard {...props} />
       </div>
       <div className="grid gap-4 lg:gap-5 grid-cols-2 md:col-span-2 xl:col-span-3 xl:grid-cols-1">
-        <StatCard label="Income" value={props.totalIncome} pct={pctChange(props.incomeTrend)} goodWhenUp icon={ArrowDownLeft} tone="income" />
-        <StatCard label="Expenses" value={props.totalExpenses} pct={pctChange(props.expenseTrend)} goodWhenUp={false} icon={ArrowUpRight} tone="expense" />
+        <StatCard label="Income" value={props.totalIncome} pct={pctChange(props.incomeTrend)} goodWhenUp icon={ArrowDownLeft} />
+        <StatCard label="Expenses" value={props.totalExpenses} pct={pctChange(props.expenseTrend)} goodWhenUp={false} icon={ArrowUpRight} />
       </div>
       <div className="md:col-span-2 xl:col-span-4 [&>*]:h-full">
         <UpcomingCard {...props} />
       </div>
       <div className="md:col-span-2 xl:col-span-8 [&>*]:h-full">
-        <ActivityCard expenses={props.expenses} month={props.month} expenseTrend={props.expenseTrend} incomeTrend={props.incomeTrend} />
+        <ActivityCard expenses={props.expenses} month={props.month} expenseTrend={props.expenseTrend} />
       </div>
       <div className="md:col-span-2 xl:col-span-4 [&>*]:h-full">
         <CreditCardVisual accountSummaries={props.accountSummaries} />

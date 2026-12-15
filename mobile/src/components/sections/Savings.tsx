@@ -125,7 +125,7 @@ export function SavingsSection({ month }: { month: Date }) {
         ) : (
           rows.map(({ plan, p }, i) => (
             <Pressable key={plan.id} onPress={() => setOpenId(plan.id)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 16, borderTopWidth: i ? 1 : 0, borderColor: t.border, opacity: pressed ? 0.7 : 1 })}>
-              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
                 <KindIcon plan={plan} size={20} color={t.secondary} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
