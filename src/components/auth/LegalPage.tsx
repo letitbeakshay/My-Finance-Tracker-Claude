@@ -64,7 +64,10 @@ function Privacy() {
 
       <H>Who can see your data</H>
       <P>
-        Your records are tied to your account, and the database only lets you read and change your own. Other people who use the app cannot see yours. The person who runs {APP_NAME} could technically access the database for maintenance or to fix a problem, and will not look at your records otherwise.
+        Your records are tied to your account, and other people who use the app cannot see yours unless you choose to share with them. Amounts, names, notes and similar details are encrypted in the app before they are saved, so our database holds only scrambled text, and we do not look at your records. The keys are stored separately and are given to your app when you sign in. That is what lets you get back to your records after resetting your password. It also means that opening someone's records on our side is technically possible, but only as a deliberate step, which we would not take without your permission unless the law required it.
+      </P>
+      <P>
+        Without opening anything, we can see some basics: your email address and first name, the dates on your records, how many there are, and which ones belong together. Feedback you send us is readable, so we can answer it.
       </P>
 
       <H>Where it is kept</H>

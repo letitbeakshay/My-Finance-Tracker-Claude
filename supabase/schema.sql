@@ -455,6 +455,7 @@ begin
   end if;
   delete from auth.users where id = uid;
   delete from public.deleted_rows where row_data->>'user_id' = uid::text;
+  delete from vault.secrets where name = 'records-key:' || uid;
 end $$;
 
 revoke all on function delete_my_account() from public, anon;
@@ -912,15 +913,189 @@ end $$;
 revoke all on function shared_summary(uuid, text) from public, anon;
 grant execute on function shared_summary(uuid, text) to authenticated;
 
--- Full read-only data for a couple partner or an accountability partner: the last 13 months plus loans and savings.
+-- ---------------------------------------------------------------------------
+-- Encrypted records. Amounts, names, notes and everything else in vault_columns() are locked in the app before
+-- they are sent (src/lib/vaultFetch.ts) and kept here only as scrambled text in `enc`. Each person's key is in
+-- Supabase Vault, encrypted there with a key that is not in the database, and is given out only by vault_open().
+-- Someone browsing these tables, or a copy of them, sees nothing private. What stays readable: the date of an
+-- entry, which rows belong together, their order, and whether something is archived or closed.
+-- IMPORTANT: never delete secrets named 'records-key:…' in Vault, and move them too if the project is ever moved.
+-- Without its key, a person's data is gone for good.
+-- ---------------------------------------------------------------------------
+create extension if not exists supabase_vault with schema vault;
+
+create or replace function vault_columns(t text) returns text[]
+language sql immutable as $$
+  select case t
+    when 'expenses' then array['amount','type','payment_method','notes','bank_ref','pleases_god','reimbursed']
+    when 'categories' then array['name','icon','color','default_type','reimbursable']
+    when 'payment_accounts' then array['label','type','bank_name','last4','icon','interest_rate','credit_limit','statement_day','due_day']
+    when 'app_settings' then array['giving_percent','saving_percent','pause_threshold']
+    when 'incomes' then array['amount','source','notes','bank_ref']
+    when 'loans' then array['name','kind','principal','paid','emi','interest_rate','tenure_months','emis_paid','schedule','next_due_date','notes']
+    when 'budgets' then array['monthly_limit']
+    when 'budget_items' then array['name','amount']
+    when 'savings_plans' then array['name','kind','institution','target','monthly','opening','interest_rate','start_date','maturity_date','notes']
+    when 'reflections' then array['gratitude','improve','commitment']
+  end
+$$;
+
+-- One per person: which Vault secret is their key, and whether their records are fully encrypted. Reached only
+-- through the functions below.
+create table if not exists vault_keys (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  secret_id uuid,
+  sealed_at timestamptz,            -- set once nothing readable is left; from then on only locked rows are accepted
+  created_at timestamptz not null default now()
+);
+alter table vault_keys enable row level security;
+revoke all on vault_keys from anon, authenticated;
+
+-- Internal: a person's key. Never callable through the API.
+create or replace function vault_key_of(p_user uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select d.decrypted_secret from vault_keys k join vault.decrypted_secrets d on d.id = k.secret_id where k.user_id = p_user
+$$;
+revoke all on function vault_key_of(uuid) from public, anon, authenticated;
+
+-- The signed-in person's own key, made the first time they ask.
+create or replace function vault_open() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); k vault_keys; secret text;
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  insert into vault_keys (user_id) values (me) on conflict do nothing;
+  select * into k from vault_keys where user_id = me for update;
+  if k.secret_id is null then
+    -- 32 random bytes.
+    k.secret_id := vault.create_secret(
+      encode(sha256(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid())), 'base64'),
+      'records-key:' || me, 'Opens this person''s records. Never delete.');
+    update vault_keys set secret_id = k.secret_id where user_id = me;
+  end if;
+  secret := vault_key_of(me);
+  -- Never carry on without the key: a new one could not open what is already locked.
+  if secret is null then raise exception 'The key for this account is missing.'; end if;
+  return jsonb_build_object('key', secret, 'sealed', k.sealed_at is not null);
+end $$;
+revoke all on function vault_open() from public, anon;
+grant execute on function vault_open() to authenticated;
+
+do $$
+declare t text; c text;
+begin
+  foreach t in array array[
+    'categories', 'payment_accounts', 'expenses', 'app_settings', 'incomes',
+    'loans', 'budgets', 'budget_items', 'savings_plans', 'reflections'
+  ] loop
+    execute format('alter table %I add column if not exists enc text', t);
+    -- The readable columns are empty in an encrypted row.
+    foreach c in array vault_columns(t) loop
+      if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = t and column_name = c and is_nullable = 'NO') then
+        execute format('alter table %I alter column %I drop not null', t, c);
+      end if;
+    end loop;
+  end loop;
+end $$;
+
+-- Runs on every save. Encrypted account: refuse a row without `enc`, and empty the readable columns whatever was
+-- sent. Account being encrypted: a change to a readable column makes the locked copy out of date, so drop it.
+create or replace function vault_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare empty jsonb; sealed boolean;
+begin
+  select sealed_at is not null into sealed from vault_keys where user_id = new.user_id;
+  if sealed is null then
+    -- (Unchanged locked rows are let through: deleting an account touches them after its key is gone.)
+    if new.enc is not null and (tg_op = 'INSERT' or new.enc is distinct from old.enc) then
+      raise exception 'This account has no encryption key yet.';
+    end if;
+    return new;
+  end if;
+  if sealed then
+    if new.enc is null then raise exception 'This account is encrypted. Please refresh the app to get the latest version.'; end if;
+    select jsonb_object_agg(x, null) into empty from unnest(vault_columns(tg_table_name)) x;
+    return jsonb_populate_record(new, empty);
+  end if;
+  if tg_op = 'UPDATE' and new.enc is not distinct from old.enc and exists (
+    select 1 from unnest(vault_columns(tg_table_name)) x where to_jsonb(new)->x is distinct from to_jsonb(old)->x
+  ) then
+    new.enc := null;
+  end if;
+  return new;
+end $$;
+revoke all on function vault_guard() from public, anon, authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'categories', 'payment_accounts', 'expenses', 'app_settings', 'incomes',
+    'loans', 'budgets', 'budget_items', 'savings_plans', 'reflections'
+  ] loop
+    execute format('drop trigger if exists vault_guard on %I', t);
+    execute format('create trigger vault_guard before insert or update on %I for each row execute function vault_guard()', t);
+  end loop;
+end $$;
+
+-- Step 1 of encrypting an existing account: store locked copies next to the readable ones. Nothing is removed.
+create or replace function vault_store(p_table text, p_rows jsonb) returns integer
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); n integer;
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  if vault_columns(p_table) is null then raise exception 'Unknown table.'; end if;
+  if not exists (select 1 from vault_keys where user_id = me and sealed_at is null) then raise exception 'Not being encrypted.'; end if;
+  execute format('update %I t set enc = r.enc from jsonb_to_recordset($1) as r(id text, enc text) where t.id = r.id and t.user_id = $2 and r.enc is not null', p_table)
+    using p_rows, me;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function vault_store(text, jsonb) from public, anon;
+grant execute on function vault_store(text, jsonb) to authenticated;
+
+-- Step 2, after the device has read every locked copy back and checked it: empty the readable columns and delete
+-- the readable recovery copies, all at once or not at all. Returns false if something changed meanwhile.
+create or replace function vault_finish() returns boolean
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); t text; missing boolean; k vault_keys;
+  tables text[] := array['categories', 'payment_accounts', 'expenses', 'app_settings', 'incomes', 'loans', 'budgets', 'budget_items', 'savings_plans', 'reflections'];
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  select * into k from vault_keys where user_id = me for update;
+  if not found then raise exception 'This account has no encryption key yet.'; end if;
+  if k.sealed_at is not null then return true; end if;
+  foreach t in array tables loop
+    execute format('lock table %I in share row exclusive mode', t);
+  end loop;
+  foreach t in array tables loop
+    execute format('select exists (select 1 from %I where user_id = $1 and enc is null)', t) into missing using me;
+    if missing then return false; end if;
+  end loop;
+  update vault_keys set sealed_at = now() where user_id = me;
+  foreach t in array tables loop
+    -- The guard empties the readable columns.
+    execute format('update %I set enc = enc where user_id = $1', t) using me;
+  end loop;
+  delete from deleted_rows where row_data->>'user_id' = me::text;
+  return true;
+end $$;
+revoke all on function vault_finish() from public, anon;
+grant execute on function vault_finish() to authenticated;
+
+-- Full read-only data for a couple partner or an accountability partner: the last three years plus loans and savings.
+-- For an encrypted account the rows are still locked; the viewer's app opens them with `shared_key`.
 create or replace function shared_full(p_owner uuid)
 returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare since date := (date_trunc('month', now()) - interval '12 months')::date;
+declare since date := (date_trunc('month', now()) - interval '36 months')::date;
 begin
   if not share_can_view(p_owner, 'full') then raise exception 'You do not have access to this.'; end if;
   return jsonb_build_object(
     'person', share_person(p_owner),
+    'encrypted', exists (select 1 from vault_keys k where k.user_id = p_owner and k.sealed_at is not null),
+    'shared_key', vault_key_of(p_owner),
+    'settings', (select to_jsonb(st) - 'user_id' from app_settings st where st.user_id = p_owner and st.id = 'app'),
     'categories', (select coalesce(jsonb_agg(to_jsonb(c) - 'user_id'), '[]'::jsonb) from categories c where c.user_id = p_owner),
     'payment_accounts', (select coalesce(jsonb_agg(to_jsonb(a) - 'user_id'), '[]'::jsonb) from payment_accounts a where a.user_id = p_owner),
     'expenses', (select coalesce(jsonb_agg(to_jsonb(e) - 'user_id' order by e.date desc, e.created_at desc), '[]'::jsonb) from expenses e where e.user_id = p_owner and e.date >= since),

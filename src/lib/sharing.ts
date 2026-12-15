@@ -1,5 +1,7 @@
 import { supabase } from './supabaseClient'
 import { findCurrency } from './currency'
+import { fromBase64 } from './vaultCrypto'
+import { openRow } from './vaultFetch'
 
 /**
  * Sharing with a couple partner (both see each other's money, read-only) or an accountability partner
@@ -51,6 +53,68 @@ export interface SharedFull {
   savings_plans: { id: string; name: string; target: number | null; opening: number; monthly: number | null; closed: boolean }[]
 }
 
+interface SharedRaw extends SharedFull {
+  encrypted?: boolean
+  shared_key?: string | null
+  settings?: { id: string; currency: string | null; giving_percent: number | null; saving_percent: number | null } | null
+  categories: (SharedFull['categories'][number] & { reimbursable?: boolean | null })[]
+  budget_items?: { id: string; name: string; amount: number; category_id: string | null; category_ids: string[] | null; recurring: boolean; start_month: string | null; end_month: string | null; sort_order: number }[]
+}
+
+const SHARED_TABLES = ['categories', 'payment_accounts', 'expenses', 'incomes', 'loans', 'savings_plans', 'budget_items'] as const
+
+/** Someone's shared records. If their account is encrypted, this device opens them with their key, which the server gives only to people they share with. */
+async function loadShared(owner: string): Promise<SharedRaw> {
+  const data = await call<SharedRaw>('shared_full', { p_owner: owner })
+  if (!data?.encrypted) return data
+  if (!data.shared_key) throw new Error('Could not open this. Please try again.')
+  const key = fromBase64(data.shared_key)
+  const out = { ...data } as unknown as Record<string, unknown>
+  for (const t of SHARED_TABLES) out[t] = ((data[t] ?? []) as unknown as Record<string, unknown>[]).map((r) => openRow(key, t, r))
+  if (data.settings) out.settings = openRow(key, 'app_settings', data.settings as unknown as Record<string, unknown>)
+  return out as unknown as SharedRaw
+}
+
+/** The month's totals and plan, worked out here because the server cannot read the amounts. */
+function summarise(d: SharedRaw, month: string): SharedSummary {
+  const cats = new Map(d.categories.map((c) => [c.id, c]))
+  const top = (id: string) => cats.get(cats.get(id)?.parent_id ?? '') ?? cats.get(id)
+  // Spending that someone else pays back is not their own.
+  const own = d.expenses.filter((e) => e.date.startsWith(month) && !cats.get(e.category_id)?.reimbursable && !top(e.category_id)?.reimbursable)
+  const add = (rows: { amount: number }[]) => rows.reduce((s, r) => s + Number(r.amount), 0)
+  const by_type: Record<string, number> = {}
+  const totals = new Map<string, { name: string; icon: string; total: number }>()
+  for (const e of own) {
+    by_type[e.type] = (by_type[e.type] ?? 0) + Number(e.amount)
+    const c = top(e.category_id)
+    if (!c) continue
+    const t = totals.get(c.id) ?? { name: c.name, icon: c.icon, total: 0 }
+    t.total += Number(e.amount)
+    totals.set(c.id, t)
+  }
+  const plan = (d.budget_items ?? [])
+    .filter((b) => (b.recurring ? (!b.start_month || b.start_month <= month) && (!b.end_month || b.end_month >= month) : b.start_month === month))
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((b) => ({
+      name: b.name,
+      amount: Number(b.amount),
+      spent: add(own.filter((e) => (b.category_ids ?? []).some((id) => id === e.category_id || id === cats.get(e.category_id)?.parent_id))),
+    }))
+  return {
+    person: d.person,
+    month,
+    currency: d.settings?.currency ?? null,
+    giving_percent: d.settings?.giving_percent ?? null,
+    saving_percent: d.settings?.saving_percent ?? null,
+    income: add(d.incomes.filter((i) => i.date.startsWith(month) && !i.source.trim().toLowerCase().startsWith('reimbursement'))),
+    spent: add(own),
+    by_type,
+    categories: [...totals.values()].sort((a, b) => b.total - a.total),
+    plan,
+    level: 'full',
+  }
+}
+
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args)
   if (error) throw new Error(error.message || 'Something went wrong. Please try again.')
@@ -63,8 +127,11 @@ export const sharing = {
   inviteInfo: (token: string) => call<{ kind: ShareKind; status: string; from: SharePerson; for_me: boolean; invite_email: string } | null>('share_invite_info', { p_token: token }),
   accept: (token: string) => call<ShareKind>('accept_share', { p_token: token }),
   remove: (id: number) => call<void>('remove_share', { p_id: id }),
-  summary: (owner: string, month: string) => call<SharedSummary>('shared_summary', { p_owner: owner, p_month: month }),
-  full: (owner: string) => call<SharedFull>('shared_full', { p_owner: owner }),
+  summary: async (owner: string, month: string) => {
+    const data = await loadShared(owner)
+    return data?.encrypted ? summarise(data, month) : call<SharedSummary>('shared_summary', { p_owner: owner, p_month: month })
+  },
+  full: (owner: string): Promise<SharedFull> => loadShared(owner),
 }
 
 // ---- an invite link opened before signing in is remembered until it is dealt with ----

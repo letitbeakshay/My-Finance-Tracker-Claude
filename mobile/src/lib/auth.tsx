@@ -2,7 +2,9 @@ import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import { AppState, Platform } from 'react-native'
 import type { User } from '@supabase/supabase-js'
 import { useAuth as useSharedAuth } from '@shared/lib/accounts'
+import { resetSeeding } from '@shared/db/seed'
 import { supabase } from '@shared/lib/supabaseClient'
+import { closeVault } from '@shared/lib/vault'
 
 interface AuthValue {
   loading: boolean
@@ -26,6 +28,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     return () => sub.remove()
   }, [])
+
+  // Signed out: the next person on this device starts with nothing open.
+  const userId = user?.id
+  useEffect(() => {
+    if (userId) return
+    resetSeeding()
+    closeVault()
+  }, [userId])
 
   const raw = user?.user_metadata?.name
   const name = typeof raw === 'string' && raw.trim() ? raw.trim() : undefined

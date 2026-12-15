@@ -9,7 +9,7 @@ const light = {
   scheme: 'light' as 'light' | 'dark',
   bg: '#f2f2f4',
   surface: '#ebebee',
-  card: 'rgba(255,255,255,0.9)',
+  card: '#ffffff',
   cardEdge: 'rgba(255,255,255,0.95)',
   sheet: '#fbfbfc',
   border: '#e4e4e8',
@@ -48,7 +48,7 @@ const dark: typeof light = {
   scheme: 'dark',
   bg: '#0d0d0f',
   surface: '#1b1b1f',
-  card: 'rgba(28,28,32,0.9)',
+  card: '#18181b',
   cardEdge: 'rgba(255,255,255,0.06)',
   sheet: '#161619',
   border: '#26262b',
@@ -116,8 +116,10 @@ export function useTheme(): Theme {
 }
 
 /** The near-black of hero cards and the credit-card graphic (a peach and lavender sheen is drawn over it). */
-export const HERO_GRADIENT = ['#18181b', '#202024', '#2a2a30'] as const
-export const HERO_GRADIENT_DARK = ['#1f1f23', '#26262b', '#2e2e34'] as const
+export const HERO_GRADIENT = ['#141416', '#141416', '#1c1c1f'] as const
+export const HERO_GRADIENT_DARK = ['#1f1f23', '#1f1f23', '#26262b'] as const
+/** The soft band behind every page's header, peach to lavender. */
+export const BAND = { light: ['#f6dccb', '#ece4f3', '#dcd8f5'], dark: ['#2a221f', '#232129', '#201f2c'] } as const
 
 /** Instrument Sans, loaded in the root layout. */
 export const FONT = {
@@ -125,6 +127,8 @@ export const FONT = {
   medium: 'InstrumentSans_500Medium',
   semibold: 'InstrumentSans_600SemiBold',
   bold: 'InstrumentSans_700Bold',
+  /** DM Mono, for big totals (like a receipt). */
+  mono: 'DMMono_500Medium',
 } as const
 
 /** Screens wider than this get the desktop layout (sidebar instead of the bottom tab bar). */

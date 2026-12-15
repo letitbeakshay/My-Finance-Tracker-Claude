@@ -6,6 +6,7 @@ import { CategoryManager } from './CategoryManager'
 import { PaymentAccountManager } from './PaymentAccountManager'
 import { AccountCard } from './AccountCard'
 import { FeedbackCard } from './FeedbackCard'
+import { PrivacyCard } from './PrivacyCard'
 import { SharingCard } from './SharingCard'
 import { TourCard } from '../tour/TourCard'
 import { InstallGuide } from '../onboarding/InstallGuide'
@@ -67,6 +68,8 @@ export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsSc
       <PageHeader title="Settings" onBack={onBack} />
 
       <AccountCard onSignedOut={onSignedOut} />
+
+      <PrivacyCard />
 
       <SharingCard onView={onViewShared} />
 

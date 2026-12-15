@@ -3,7 +3,7 @@ import { Linking, Pressable, View } from 'react-native'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { format } from 'date-fns'
-import { ChevronDown, MessageSquareHeart } from 'lucide-react-native'
+import { LockKeyhole, ChevronDown, MessageSquareHeart } from 'lucide-react-native'
 import { dataRepo, feedbackRepo, paymentAccountRepo, settingsRepo } from '@shared/db/repository'
 import { ensureSeeded, resetSeeding } from '@shared/db/seed'
 import { usePaymentAccounts } from '@shared/hooks/useLiveData'
@@ -72,6 +72,15 @@ export default function SettingsScreen() {
         <Pressable onPress={() => setSheet('deleteAccount')} accessibilityRole="button" style={{ height: 36, justifyContent: 'center', marginTop: 12 }}>
           <Txt weight="medium" size={14} color={t.danger}>Delete my account</Txt>
         </Pressable>
+      </Card>
+
+      {/* Privacy */}
+      {label('Privacy')}
+      <Card style={{ marginBottom: 32, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
+          <LockKeyhole size={19} color={t.text} />
+        </View>
+        <Txt size={14} color={t.secondary} style={{ flex: 1, lineHeight: 19 }}>Your amounts, names and notes are encrypted before they are saved. Our database shows only scrambled text.</Txt>
       </Card>
 
       {/* Sharing */}

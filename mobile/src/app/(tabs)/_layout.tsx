@@ -30,15 +30,15 @@ export default function TabsLayout() {
         <TabList style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingTop: insets.top + 10, paddingBottom: 10 }}>
           <View style={{ width: 74 }} />
           <View style={{ width: 380, height: 48, borderRadius: 24, padding: 4, flexDirection: 'row', backgroundColor: dark ? 'rgba(255,255,255,0.07)' : 'rgba(20,20,30,0.06)', borderWidth: 1, borderColor: t.border }}>
-            <TabTrigger name="index" href="/" asChild><SwitchButton label="Expense" on={!onDashboard} /></TabTrigger>
-            <TabTrigger name="dashboard" href="/dashboard" asChild><SwitchButton label="Dashboard" on={onDashboard} /></TabTrigger>
+            <SwitchButton label="Expense" on={!onDashboard} onPress={() => router.navigate('/')} />
+            <SwitchButton label="Dashboard" on={onDashboard} onPress={() => router.navigate('/dashboard')} />
           </View>
           <View style={{ width: 74, alignItems: 'flex-end' }}><ThemeToggle /></View>
-          {/* Expo Router finds pages through their triggers; these two are reached from the pages themselves. */}
-          <View style={{ display: 'none' }}>
-            <TabTrigger name="insights" href="/insights" />
-            <TabTrigger name="settings" href="/settings" />
-          </View>
+          {/* Expo Router only registers pages through triggers placed directly in the TabList; these are invisible. */}
+          <TabTrigger name="index" href="/" asChild><Hidden /></TabTrigger>
+          <TabTrigger name="insights" href="/insights" asChild><Hidden /></TabTrigger>
+          <TabTrigger name="dashboard" href="/dashboard" asChild><Hidden /></TabTrigger>
+          <TabTrigger name="settings" href="/settings" asChild><Hidden /></TabTrigger>
         </TabList>
         <ColumnProvider on={!onDashboard}>
           <TabSlot style={{ flex: 1 }} />
@@ -79,15 +79,20 @@ function BarButton({ icon: Icon, label, isFocused, ref: _ref, ...props }: TabTri
   )
 }
 
-function SwitchButton({ label, on, isFocused: _focused, ref: _ref, ...props }: TabTriggerSlotProps & { label: string; on: boolean }) {
-  void _ref
-  void _focused
+function SwitchButton({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const t = useTheme()
   return (
-    <Pressable {...props} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.primary : 'transparent' }}>
+    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.primary : 'transparent' }}>
       <Txt weight={on ? 'semibold' : 'medium'} size={15} color={on ? t.onPrimary : t.secondary}>{label}</Txt>
     </Pressable>
   )
+}
+
+/** Takes a trigger's place without showing anything. */
+function Hidden({ isFocused: _f, ref: _r }: TabTriggerSlotProps) {
+  void _f
+  void _r
+  return <View style={{ display: 'none' }} />
 }
 
 /** The web app's desktop bar under the Expense column: Home, a big +, Insights. */

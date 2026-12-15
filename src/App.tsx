@@ -22,6 +22,8 @@ import { AllDataScreen } from './components/data/AllDataScreen'
 import { ViewToggle, type View } from './components/layout/ViewToggle'
 import { MobileNav, type MobileDestination } from './components/layout/MobileNav'
 import { ensureSeeded, resetSeeding } from './db/seed'
+import { VaultGate } from './components/auth/VaultGate'
+import { closeVault } from './lib/vault'
 import { categoryRepo } from './db/repository'
 import { DEMO, useAuth } from './lib/accounts'
 import { useSettings } from './hooks/useLiveData'
@@ -44,7 +46,7 @@ const AWAY_MS = 20_000
 /** Signed-in app: the screens below. Everything here can assume a person is signed in. */
 function SignedInApp({ name }: { name?: string }) {
   const [route, setRoute] = useState<Route>('add')
-  const [entryMode] = useState<'expense' | 'income'>(() => (new URLSearchParams(location.search).get('action') === 'income' ? 'income' : 'expense'))
+  const [entryMode, setEntryMode] = useState<'expense' | 'income'>(() => (new URLSearchParams(location.search).get('action') === 'income' ? 'income' : 'expense'))
   const [launchKey, setLaunchKey] = useState(0)
   const [view, setView] = useState<View>(initialView)
   const [addPreset, setAddPreset] = useState<AddExpensePreset | null>(null)
@@ -137,10 +139,21 @@ function SignedInApp({ name }: { name?: string }) {
             className="flex-1 overflow-y-auto pb-32"
           >
             <HomeScreen
+              name={name}
               onOpenSettings={() => setRoute('settings')}
               onOpenStewardship={() => setRoute('stewardship')}
               onOpenBudgets={() => setRoute('budgets')}
-              onAddExpense={() => setRoute('add')}
+              onAddExpense={() => {
+                setEntryMode('expense')
+                setLaunchKey((k) => k + 1)
+                setRoute('add')
+              }}
+              onAddIncome={() => {
+                setEntryMode('income')
+                setLaunchKey((k) => k + 1)
+                setRoute('add')
+              }}
+              onOpenDashboard={() => setView('data')}
               onGive={handleGive}
             />
           </motion.div>
@@ -351,7 +364,9 @@ function App() {
 
   // Someone new on a shared device must be set up from scratch, not see the last person's cached setup.
   useEffect(() => {
-    if (!userId) resetSeeding()
+    if (userId) return
+    resetSeeding()
+    closeVault()
   }, [userId])
 
   if (legal) return <LegalPage kind={legal} />
@@ -360,7 +375,11 @@ function App() {
   if (recovering) return <RecoveryScreen onDone={clearRecovery} />
 
   const name = typeof user.user_metadata?.name === 'string' ? user.user_metadata.name : undefined
-  return <Authed key={user.id} userId={user.id} name={name} />
+  return (
+    <VaultGate key={user.id} userId={user.id}>
+      <Authed userId={user.id} name={name} />
+    </VaultGate>
+  )
 }
 
 export default App

@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, type ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   Platform,
@@ -15,11 +15,9 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { BlurView } from 'expo-blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft } from 'lucide-react-native'
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
-import { FONT, HERO_GRADIENT, HERO_GRADIENT_DARK, RADIUS, WIDE, useTheme } from '@/theme'
+import { BAND, FONT, RADIUS, WIDE, useTheme } from '@/theme'
 
 /* ------------------------------------------------------------------ Text */
 
@@ -65,73 +63,42 @@ export function Screen({ children, scroll = true, bottomSpace = true, maxWidth =
   )
 }
 
-/** A soft peach-to-lavender dawn at the top of every page (SVG, so it looks the same on iOS, Android and the web). */
+/** A soft peach-to-lavender band behind the header of every page, fading into the plain grey page. */
 export function Glow() {
   const t = useTheme()
+  const dark = t.scheme === 'dark'
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <RadialGradient id="g1" cx="15%" cy="0%" rx="55%" ry="26%" fx="15%" fy="0%">
-            <Stop offset="0" stopColor={t.glowA} />
-            <Stop offset="1" stopColor={t.glowA} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="g2" cx="85%" cy="0%" rx="60%" ry="28%" fx="85%" fy="0%">
-            <Stop offset="0" stopColor={t.glowB} />
-            <Stop offset="1" stopColor={t.glowB} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#g1)" />
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#g2)" />
-      </Svg>
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 300 }}>
+      <LinearGradient colors={dark ? BAND.dark : BAND.light} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['transparent', t.bg]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
     </View>
   )
 }
 
 /* ------------------------------------------------------------------ Cards */
 
-/** A frosted glass card. Real blur on iOS; a translucent white elsewhere (blur is costly on Android). */
+/** A flat card: a plain white sheet (a hairline in dark mode), no blur, no shadow. */
 export function Card({ children, style, padded = true }: { children: ReactNode; style?: StyleProp<ViewStyle>; padded?: boolean }) {
   const t = useTheme()
   return (
-    <View style={[{ borderRadius: RADIUS.card, borderWidth: 1, borderColor: t.cardEdge, boxShadow: t.shadow, overflow: Platform.OS === 'ios' ? 'hidden' : 'visible' }, style]}>
-      {Platform.OS === 'ios' && <BlurView intensity={30} tint={t.scheme === 'dark' ? 'dark' : 'light'} style={[StyleSheet.absoluteFill, { borderRadius: RADIUS.card }]} />}
-      <View style={[{ borderRadius: RADIUS.card, backgroundColor: t.card, flexGrow: 1, zIndex: 1 }, padded && { padding: 20 }]}>{children}</View>
+    <View style={[{ borderRadius: 24, backgroundColor: t.card, borderWidth: t.scheme === 'dark' ? 1 : 0, borderColor: 'rgba(255,255,255,0.05)' }, padded && { padding: 20 }, style]}>
+      {children}
     </View>
   )
 }
 
-/** The backdrop of headline cards: near-black with a faint peach and lavender dawn in the top corner. */
+/** The backdrop of headline cards: plain near-black (a lifted grey in dark mode), no sheen. */
 export function HeroFill({ dark }: { dark?: boolean }) {
   const t = useTheme()
-  const id = useId().replace(/:/g, '')
   const isDark = dark ?? t.scheme === 'dark'
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <LinearGradient colors={isDark ? HERO_GRADIENT_DARK : HERO_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={StyleSheet.absoluteFill} />
-      <Svg width="100%" height="100%" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <RadialGradient id={`p${id}`} cx="100%" cy="0%" rx="70%" ry="90%" fx="100%" fy="0%">
-            <Stop offset="0" stopColor="#eea47c" stopOpacity={isDark ? 0.2 : 0.28} />
-            <Stop offset="1" stopColor="#eea47c" stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id={`l${id}`} cx="75%" cy="0%" rx="60%" ry="80%" fx="75%" fy="0%">
-            <Stop offset="0" stopColor="#a096f0" stopOpacity={isDark ? 0.2 : 0.26} />
-            <Stop offset="1" stopColor="#a096f0" stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#p${id})`} />
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#l${id})`} />
-      </Svg>
-    </View>
-  )
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#1f1f23' : '#141416' }]} />
 }
 
 /** The headline card: near-black with a soft peach and lavender sheen. Its text is white in both themes. */
 export function HeroCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme()
   return (
-    <View style={[{ borderRadius: RADIUS.card, overflow: 'hidden', boxShadow: t.scheme === 'dark' ? 'inset 0px 0px 0px 1px rgba(255,255,255,0.06)' : '0px 12px 30px -18px rgba(20,20,30,0.55)' }, style]}>
+    <View style={[{ borderRadius: RADIUS.card, overflow: 'hidden', borderWidth: t.scheme === 'dark' ? 1 : 0, borderColor: 'rgba(255,255,255,0.06)' }, style]}>
       <HeroFill />
       <View style={{ padding: 22, zIndex: 1 }}>{children}</View>
     </View>

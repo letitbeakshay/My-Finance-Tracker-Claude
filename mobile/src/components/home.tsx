@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import { format } from 'date-fns'
 import { router } from 'expo-router'
-import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Path, Stop, Text as SvgText } from 'react-native-svg'
-import { ArrowDownLeft, ArrowDownRight, ArrowUpRight, Check, ChevronRight, HandHeart, Repeat, Target } from 'lucide-react-native'
+import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg'
+import { Check, ChevronRight, HandHeart, Repeat, Target } from 'lucide-react-native'
 import { expenseRepo } from '@shared/db/repository'
 import { useBudgetItems, useEffectiveBudgets, useSavingsPlans } from '@shared/hooks/useLiveData'
 import { budgetProgress } from '@shared/lib/budgets'
@@ -14,9 +14,8 @@ import { itemsForMonth } from '@shared/lib/planMonth'
 import { reimbursableIds } from '@shared/lib/reimbursement'
 import { resolveIcon } from '@shared/lib/emojiIcons'
 import type { MonthPlan } from '@shared/lib/stewardship'
-import { changePct, type TrendPoint } from '@shared/lib/trend'
 import type { Category, Expense } from '@shared/types'
-import { Button, Card, HeroCard, Txt, useIsWide } from '@/components/ui'
+import { Button, Card, Txt, useIsWide } from '@/components/ui'
 import { Meter, statusColor } from '@/components/kit'
 import { CategoryBadge } from '@/components/rows'
 import { FONT, useTheme } from '@/theme'
@@ -28,17 +27,19 @@ import { openSection } from '@/components/section'
 export function Money({ value, size, color, weight = 'medium', decimals, style }: { value: number; size: number; color?: string; weight?: keyof typeof FONT; decimals?: boolean; style?: StyleProp<TextStyle> }) {
   const t = useTheme()
   const c = getCurrency()
+  // Big totals use DM Mono, like a receipt (the web app's .fp-amount).
+  const mono = size >= 24
   const show = decimals ?? !c.wholeUnits
   const abs = Math.abs(value)
   const rounded = show ? Math.round(abs * 100) / 100 : Math.round(abs)
   const whole = Math.trunc(rounded)
   const cents = show ? String(Math.round((rounded - whole) * 100)).padStart(2, '0') : ''
   return (
-    <Txt weight={weight} size={size} color={color ?? t.text} numberOfLines={1} adjustsFontSizeToFit style={[{ letterSpacing: -size * 0.03, fontVariant: ['tabular-nums'] }, style]}>
+    <Txt weight={weight} size={size} color={color ?? t.text} numberOfLines={1} adjustsFontSizeToFit style={[{ letterSpacing: -size * 0.03, fontVariant: ['tabular-nums'] }, mono && { fontFamily: FONT.mono, letterSpacing: -size * 0.04 }, style]}>
       {value < 0 ? '−' : ''}
       {c.symbol}
       {whole.toLocaleString(c.locale)}
-      {show && <Txt weight="regular" size={size} color={color ?? t.text} style={{ opacity: 0.55 }}>.{cents}</Txt>}
+      {show && <Txt weight="regular" size={mono ? Math.round(size * 0.65) : size} color={color ?? t.text} style={[{ opacity: 0.5 }, mono && { fontFamily: FONT.mono }]}>.{cents}</Txt>}
     </Txt>
   )
 }
@@ -126,7 +127,7 @@ export function QuickRepeat({ expenses, categories, byId, onSaved, style }: { ex
             disabled={busy !== null}
             accessibilityRole="button"
             accessibilityLabel={`Add ${formatCurrency(f.amount)} ${f.label} again`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 14, height: 44, borderRadius: 22, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, opacity: busy === f.key ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 14, height: 44, borderRadius: 22, backgroundColor: t.card, borderWidth: t.scheme === 'dark' ? 1 : 0, borderColor: t.border, opacity: busy === f.key ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}
           >
             <CategoryBadge category={byId.get(f.template.categoryId)} size={28} />
             <View style={{ maxWidth: 150 }}>
@@ -160,113 +161,101 @@ export function QuickRepeat({ expenses, categories, byId, onSaved, style }: { ex
   )
 }
 
-/* ------------------------------------------------------------------ Trend hero */
+/* ------------------------------------------------------------------ Striped bars */
 
-/** The green panel: an Income / Expenses switch, the amount with light decimals, and six months as a line. */
-export function TrendHero({ income, expenses, footer }: { income: TrendPoint[]; expenses: TrendPoint[]; footer?: ReactNode }) {
-  const [mode, setMode] = useState<'income' | 'expenses'>('expenses')
-  const [picked, setPicked] = useState<number | null>(null)
-  const points = mode === 'income' ? income : expenses
-  const active = Math.min(picked ?? points.length - 1, points.length - 1)
-  const change = changePct(points, active)
-  const up = (change ?? 0) >= 0
-  if (points.length === 0) return null
+/** Fine diagonal stripes filling their box (the reference apps' unpicked bars). */
+export function Hatch() {
+  const t = useTheme()
+  const id = 'h' + useId().replace(/[^a-zA-Z0-9]/g, '')
+  const dark = t.scheme === 'dark'
   return (
-    <HeroCard style={{ marginBottom: 28 }}>
-      <View style={{ flexDirection: 'row', height: 48, borderRadius: 24, padding: 4, backgroundColor: 'rgba(255,255,255,0.16)' }}>
-        {(['income', 'expenses'] as const).map((k) => {
-          const on = mode === k
-          const Icon = k === 'income' ? ArrowDownLeft : ArrowUpRight
-          return (
-            <Pressable
-              key={k}
-              onPress={() => { setMode(k); setPicked(null) }}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              style={{ flex: 1, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: on ? 'rgba(255,255,255,0.3)' : 'transparent' }}
-            >
-              <Icon size={16} color="#ffffff" style={{ opacity: on ? 1 : 0.8 }} />
-              <Txt weight="semibold" size={15} color={on ? '#ffffff' : 'rgba(255,255,255,0.8)'}>{k === 'income' ? 'Income' : 'Expenses'}</Txt>
-            </Pressable>
-          )
-        })}
-      </View>
-      <View style={{ marginTop: 22, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-        {change !== null && (up ? <ArrowUpRight size={13} color="#fff" /> : <ArrowDownRight size={13} color="#fff" />)}
-        <Txt weight="semibold" size={12.5} color="#ffffff">{change === null ? 'No earlier month' : `${Math.abs(change).toFixed(2)}%`}</Txt>
-        {change !== null && <Txt size={12.5} color="rgba(255,255,255,0.8)">{active === points.length - 1 ? 'this month' : 'that month'}</Txt>}
-      </View>
-      <Money value={points[active].value} decimals size={44} color="#ffffff" style={{ marginTop: 8 }} />
-      <TrendChart points={points} active={active} onActive={setPicked} />
-      {footer}
-    </HeroCard>
+    <Svg width="100%" height="100%" style={{ position: 'absolute', inset: 0 }} pointerEvents="none">
+      <Defs>
+        <Pattern id={id} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
+          <Line x1={0} y1={0} x2={0} y2={6} stroke={dark ? 'rgba(255,255,255,0.14)' : 'rgba(20,20,22,0.14)'} strokeWidth={3} />
+        </Pattern>
+      </Defs>
+      <Rect x={0} y={0} width="100%" height="100%" fill={dark ? '#232327' : '#e9e9ed'} />
+      <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
   )
 }
 
-/** Six months as a soft white area (the web app's EvilCharts style): dashed grid, solid line, faded fill. */
-function TrendChart({ points, active, onActive, height = 170 }: { points: TrendPoint[]; active: number; onActive: (i: number) => void; height?: number }) {
-  const [W, setW] = useState(320)
-  const H = height
-  const padX = 12
-  const top = 10
-  const base = H - 26
-  const geo = useMemo(() => {
-    const max = Math.max(...points.map((p) => p.value), 1) * 1.15
-    const pts = points.map((p, i) => [padX + (i / Math.max(1, points.length - 1)) * (W - padX * 2), base - (p.value / max) * (base - top)] as const)
-    // Monotone-looking curve through the points.
-    let d = `M ${pts[0][0]} ${pts[0][1]}`
-    for (let i = 1; i < pts.length; i++) {
-      const [x0, y0] = pts[i - 1]
-      const [x1, y1] = pts[i]
-      const cx = (x0 + x1) / 2
-      d += ` C ${cx} ${y0}, ${cx} ${y1}, ${x1} ${y1}`
-    }
-    return { pts, d }
-  }, [points, W, base])
-  const pick = (x: number) => {
-    let best = 0
-    geo.pts.forEach(([px], i) => { if (Math.abs(px - x) < Math.abs(geo.pts[best][0] - x)) best = i })
-    onActive(best)
-  }
-  const [ax, ay] = geo.pts[active]
-  const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => top + (base - top) * f)
+export interface StripeBar { label: string; value: number }
+
+/** Striped bars with one picked out in solid black and its amount above it. Tap a bar to pick it. */
+export function StripeBars({ bars, height = 150, style }: { bars: StripeBar[]; height?: number; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme()
+  const [picked, setPicked] = useState(bars.length - 1)
+  const max = Math.max(...bars.map((b) => b.value), 1)
   return (
-    <View
-      style={{ marginTop: 14, marginHorizontal: -6, height: H }}
-      onLayout={(e) => setW(Math.max(240, Math.round(e.nativeEvent.layout.width)))}
-      onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
-      onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
-      onResponderMove={(e) => pick(e.nativeEvent.locationX)}
-      accessibilityLabel="Six-month trend"
-    >
-      <Svg width={W} height={H} pointerEvents="none">
-        <Defs>
-          <SvgGradient id="trendFill" x1="0" x2="0" y1="0" y2="1">
-            <Stop offset="0" stopColor="#ffffff" stopOpacity={0.22} />
-            <Stop offset="1" stopColor="#ffffff" stopOpacity={0} />
-          </SvgGradient>
-        </Defs>
-        {grid.map((y) => <Line key={y} x1={0} x2={W} y1={y} y2={y} stroke="#ffffff" strokeOpacity={0.16} strokeDasharray="3 3" />)}
-        <Path d={`${geo.d} L ${geo.pts[geo.pts.length - 1][0]} ${base} L ${geo.pts[0][0]} ${base} Z`} fill="url(#trendFill)" />
-        <Path d={geo.d} fill="none" stroke="#ffffff" strokeWidth={2} strokeLinecap="round" />
-        <Line x1={ax} x2={ax} y1={top} y2={base} stroke="#ffffff" strokeOpacity={0.4} strokeWidth={1} strokeDasharray="3 3" />
-        <Circle cx={ax} cy={ay} r={4.5} fill="#ffffff" />
-        {points.map((p, i) => (
-          <SvgText
-            key={p.full}
-            x={geo.pts[i][0]}
-            y={H - 6}
-            textAnchor={i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}
-            fontSize={11.5}
-            fontFamily={i === active ? FONT.semibold : FONT.regular}
-            fill="#ffffff"
-            opacity={i === active ? 1 : 0.8}
+    <View style={[{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: height + 56 }, style]} accessibilityLabel="Spending by period">
+      {bars.map((b, i) => {
+        const on = i === picked
+        const h = Math.max(b.value > 0 ? 10 : 6, (b.value / max) * height)
+        return (
+          <Pressable
+            key={i}
+            onPress={() => setPicked(i)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${b.label}: ${formatCurrency(b.value)}`}
+            style={{ flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end', minWidth: 0 }}
           >
-            {p.label}
-          </SvgText>
-        ))}
-      </Svg>
+            {on && (
+              <View style={{ position: 'absolute', bottom: h + 30, width: 120, alignItems: 'center', zIndex: 2 }} pointerEvents="none">
+                <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: t.primary }}>
+                  <Txt weight="medium" size={11} color={t.onPrimary} numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(Math.round(b.value))}</Txt>
+                </View>
+              </View>
+            )}
+            <View style={{ width: '100%', maxWidth: 38, height: h, borderRadius: 10, overflow: 'hidden', backgroundColor: on ? t.primary : 'transparent' }}>
+              {!on && <Hatch />}
+            </View>
+            <Txt weight={on ? 'semibold' : 'regular'} size={12} color={on ? t.text : t.tertiary} style={{ marginTop: 8, height: 18, lineHeight: 18 }} numberOfLines={1}>{b.label}</Txt>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+/* ------------------------------------------------------------------ Action tiles */
+
+/** Square buttons with a label under each (Expense, Income, Give, Dashboard). The first one is solid. */
+export function ActionTiles({ items }: { items: { label: string; icon: (color: string) => ReactNode; onPress: () => void; solid?: boolean }[] }) {
+  const t = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, marginBottom: 32 }}>
+      {items.map((a) => (
+        <Pressable key={a.label} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
+          {({ pressed }) => (
+            <>
+              <View style={{ width: '100%', maxWidth: 68, aspectRatio: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: a.solid ? t.primary : t.card, borderWidth: t.scheme === 'dark' && !a.solid ? 1 : 0, borderColor: t.border, transform: [{ scale: pressed ? 0.95 : 1 }] }}>
+                {a.icon(a.solid ? t.onPrimary : t.text)}
+              </View>
+              <Txt size={13} color={t.secondary}>{a.label}</Txt>
+            </>
+          )}
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
+/** Black pills to switch between a few views ("7 days / 6 months", "Overview / Categories / Explore"). */
+export function PillTabs<T extends string>({ value, options, onChange, style, fill }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; style?: StyleProp<ViewStyle>; fill?: boolean }) {
+  const t = useTheme()
+  return (
+    <View accessibilityRole="tablist" style={[{ flexDirection: 'row', padding: 4, borderRadius: 999, backgroundColor: t.surface, alignSelf: 'flex-start' }, style]}>
+      {options.map((o) => {
+        const on = o.value === value
+        return (
+          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: fill ? 1 : undefined, height: fill ? 40 : 32, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.primary : 'transparent' }}>
+            <Txt weight="medium" size={fill ? 14 : 13} color={on ? t.onPrimary : t.secondary}>{o.label}</Txt>
+          </Pressable>
+        )
+      })}
     </View>
   )
 }
@@ -286,7 +275,7 @@ export function CategoryTiles({ tiles, limit = 6, onViewAll }: { tiles: Tile[]; 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {tiles.slice(0, limit).map(({ category, amount }) => {
           return (
-            <View key={category.id} style={{ flexBasis: wide ? '23%' : '46%', flexGrow: 1, minHeight: 112, borderRadius: 24, backgroundColor: t.scheme === 'dark' ? t.card : '#ffffff', borderWidth: 1, borderColor: t.border, padding: 16, justifyContent: 'space-between', boxShadow: t.shadow }}>
+            <View key={category.id} style={{ flexBasis: wide ? '23%' : '46%', flexGrow: 1, minHeight: 112, borderRadius: 24, backgroundColor: t.card, borderWidth: t.scheme === 'dark' ? 1 : 0, borderColor: t.border, padding: 16, justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                 <Txt size={13} color={t.secondary} style={{ flex: 1 }} numberOfLines={2}>{category.name}</Txt>
                 <CategoryBadgeIcon category={category} color={t.tertiary} />
@@ -303,25 +292,6 @@ export function CategoryTiles({ tiles, limit = 6, onViewAll }: { tiles: Tile[]; 
 export function CategoryBadgeIcon({ category, color, size = 20 }: { category?: Category; color: string; size?: number }) {
   const Icon = resolveIcon(category?.icon, category?.name) as unknown as typeof Check
   return <Icon size={size} color={color} strokeWidth={1.7} />
-}
-
-/* ------------------------------------------------------------------ Type tiles */
-
-/** Giving, Needs, Wants or Savings: a round tinted icon, the amount, and its share of the month. */
-export function TypeTile({ label, icon, amount, pct, color, soft }: { label: string; icon: ReactNode; amount: number; pct: number; color: string; soft: string }) {
-  const t = useTheme()
-  const wide = useIsWide()
-  return (
-    <Card style={{ flexBasis: wide ? '23%' : '46%', flexGrow: 1 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: soft, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
-      <Txt size={13} color={t.secondary} style={{ marginTop: 12 }}>{label}</Txt>
-      <Txt weight="bold" size={19} style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(amount)}</Txt>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
-        <View style={{ flex: 1 }}><Meter pct={pct} color={color} height={6} /></View>
-        <Txt weight="medium" size={12} color={color}>{pct}%</Txt>
-      </View>
-    </Card>
-  )
 }
 
 /* ------------------------------------------------------------------ First fruits */

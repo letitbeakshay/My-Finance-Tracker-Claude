@@ -127,9 +127,10 @@ export const expenseRepo = {
 export const categoryRepo = {
   /** The id of the category with this name (any case), if there is one. */
   async findIdByName(name: string) {
-    const { data, error } = await supabase.from('categories').select('id').ilike('name', name).eq('archived', false).limit(1).maybeSingle<{ id: string }>()
+    // Names are encrypted, so the search happens here rather than in the database.
+    const { data, error } = await supabase.from('categories').select('id,name').eq('archived', false)
     if (error) throw error
-    return data?.id
+    return ((data ?? []) as { id: string; name: string }[]).find((c) => c.name?.toLowerCase() === name.toLowerCase())?.id
   },
 
   async add(input: Omit<Category, 'id' | 'createdAt'>) {

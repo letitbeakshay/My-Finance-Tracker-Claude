@@ -1,0 +1,50 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { ActivityIndicator, Pressable, View } from 'react-native'
+import { ensureSeeded } from '@shared/db/seed'
+import { signOut } from '@shared/lib/accounts'
+import { IS_DEMO } from '@shared/lib/env'
+import { openVault, useVault } from '@shared/lib/vault'
+import { Button, Txt } from '@/components/ui'
+import { useTheme } from '@/theme'
+
+/** Shows the app once the person's encrypted records can be opened (as on the web). */
+export function VaultGate({ userId, children }: { userId: string; children: ReactNode }) {
+  const t = useTheme()
+  const { status, progress } = useVault()
+  const [seeded, setSeeded] = useState(IS_DEMO)
+  useEffect(() => {
+    openVault(userId)
+  }, [userId])
+  // A brand-new account gets its starting categories once its records can be locked.
+  useEffect(() => {
+    if (IS_DEMO || status !== 'open') return
+    let live = true
+    ensureSeeded()
+      .catch((e) => console.warn('Could not set up the account', e))
+      .finally(() => live && setSeeded(true))
+    return () => {
+      live = false
+    }
+  }, [status])
+
+  if (status === 'open' && seeded) return children
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 }}>
+      {status === 'error' ? (
+        <>
+          <Txt weight="bold" size={20}>We could not open your data</Txt>
+          <Txt size={15} color={t.secondary} style={{ textAlign: 'center', marginBottom: 8 }}>Your records are safe. Please check your internet and try again.</Txt>
+          <Button title="Try again" onPress={() => openVault(userId)} style={{ alignSelf: 'stretch' }} />
+          <Pressable onPress={() => signOut()} accessibilityRole="button" style={{ height: 44, justifyContent: 'center' }}>
+            <Txt size={14} color={t.secondary} style={{ textDecorationLine: 'underline' }}>Sign out</Txt>
+          </Pressable>
+        </>
+      ) : (
+        <>
+          <ActivityIndicator color={t.text} />
+          <Txt size={15} color={t.secondary}>{status === 'sealing' ? `Encrypting your records… ${Math.round(progress * 100)}%` : 'Opening your data…'}</Txt>
+        </>
+      )}
+    </View>
+  )
+}
