@@ -493,3 +493,13 @@ svg.lucide {
 @media (prefers-reduced-motion: reduce) {
   .t-page-slide .t-page { transition: none !important; }
 }
+
+/* A page of a switch coming in (Analytics' Overview, Categories, Explore): transitions.dev page slide, rising. */
+@keyframes fp-step-in {
+  from { opacity: 0; transform: translateY(var(--distance-base, 8px)); filter: blur(var(--blur-medium, 3px)); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.fp-step-in { animation: fp-step-in var(--duration-fast, 250ms) var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1)) both; }
+@media (prefers-reduced-motion: reduce) {
+  .fp-step-in { animation: none; }
+}

@@ -163,7 +163,14 @@ function SignedInApp({ name }: { name?: string }) {
         {route === 'insights' && (
           <motion.div key="insights" variants={tabSwap} initial="initial" animate="animate" exit="exit" className={tabPage}>
             <div className={column}>
-              <InsightsScreen onOpenSettings={() => setRoute('settings')} />
+              <InsightsScreen
+                name={name}
+                onOpenSection={(section) => {
+                  if (section === 'budgets') setRoute('budgets')
+                  else if (section === 'stewardship') setRoute('stewardship')
+                  else openSection(section)
+                }}
+              />
             </div>
           </motion.div>
         )}

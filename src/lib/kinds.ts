@@ -43,7 +43,7 @@ export function greeting(now = new Date()) {
 }
 
 /** The minimal shape `categoryKind` needs, so it works for full categories and for tree nodes alike. */
-interface KindSource {
+export interface KindSource {
   id: string
   name: string
   parentId?: string | null

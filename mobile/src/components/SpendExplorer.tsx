@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
-import Svg, { Circle, G, Line as SvgLine, Path, Rect, Text as SvgText } from 'react-native-svg'
-import { ArrowDownRight, ArrowUpRight, Banknote, ChartColumn, ChartPie, ChartSpline, CreditCard, Landmark, Smartphone, Wallet, type LucideIcon } from 'lucide-react-native'
+import Svg, { Circle, Line as SvgLine, Path, Text as SvgText } from 'react-native-svg'
+import { LinearGradient } from 'expo-linear-gradient'
+import { ArrowDownRight, ArrowUpRight, ChartColumn, ChartPie, ChartSpline, Landmark, Wallet } from 'lucide-react-native'
 import { useAllPaymentAccounts } from '@shared/hooks/useLiveData'
 import { categoryPath, parentMap, topLevelId } from '@shared/lib/categoryTree'
 import { formatCurrency, formatCurrencyCompact } from '@shared/lib/currency'
@@ -21,21 +22,20 @@ import {
   type Period,
 } from '@shared/lib/explorer'
 import { PAYMENT_METHOD_LABELS, type Category, type Expense, type PaymentMethod } from '@shared/types'
-import { Card, Txt } from '@/components/ui'
-import { CategoryBadge } from '@/components/rows'
-import { FONT, useTheme, type Theme } from '@/theme'
+import { Txt } from '@/components/ui'
+import { GreenFill, V2 } from '@/components/addkit'
+import { ACard, KindDisc, ListRow, PAY_ICON, PayDisc, RING_COLORS, RING_OTHER, Ring, Seg } from '@/components/analytics'
+import { FONT } from '@/theme'
 
 type Mode = 'line' | 'bar' | 'ring'
 const W = 340
 const H = 190
-const PAY_ICON: Record<PaymentMethod, LucideIcon> = { upi: Smartphone, credit_card: CreditCard, debit_card: CreditCard, cash: Banknote, bank_transfer: Landmark, wallet: Wallet }
 
 /**
  * One place to explore spending, the same as the web app's: a line, bars or a ring over a week, a month,
  * six months, a year or all time; then by category, by what paid for it, or one transaction at a time.
  */
 export function SpendExplorer({ expenses, month, categories, onSelect }: { expenses: Expense[]; month: Date; categories: Category[]; onSelect: (e: Expense) => void }) {
-  const t = useTheme()
   const accounts = useAllPaymentAccounts()
   const [mode, setMode] = useState<Mode>('bar')
   const [period, setPeriod] = useState<Period>('1M')
@@ -66,180 +66,129 @@ export function SpendExplorer({ expenses, month, categories, onSelect }: { expen
     if (key.startsWith('a:')) return accountMap.get(key.slice(2))?.label ?? 'Account'
     return PAYMENT_METHOD_LABELS[key.slice(2) as PaymentMethod] ?? 'Other'
   }
-  const badge = (by: GroupBy, key: string) => {
-    if (by === 'category') return <CategoryBadge category={categoryMap.get(key)} size={44} />
-    const Icon = key.startsWith('a:') ? Landmark : (PAY_ICON[key.slice(2) as PaymentMethod] ?? Wallet)
-    return (
-      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={19} color={t.secondary} strokeWidth={1.7} />
-      </View>
-    )
-  }
+  const disc = (by: GroupBy, key: string) =>
+    by === 'category' ? <KindDisc category={categoryMap.get(key)} byId={categoryMap} /> : <PayDisc Icon={key.startsWith('a:') ? Landmark : (PAY_ICON[key.slice(2) as PaymentMethod] ?? Wallet)} />
   const title = picked ? nameOf(picked.by, picked.key) : 'All spending'
-
-  const pill = (on: boolean) => ({ height: 40, minWidth: 52, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: on ? t.surface : 'transparent' })
+  const listCount = group === 'transaction' ? inside.length : rows.length
 
   return (
-    <Card padded={false}>
-      <View style={{ padding: 20, paddingBottom: 12 }}>
+    <View style={{ gap: 28 }}>
+      <ACard gap={12}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt size={14} color={t.secondary} numberOfLines={1}>
-              Spent · <Txt weight="medium" size={14}>{title}</Txt>
-            </Txt>
-            <Txt weight="medium" size={34} style={{ fontFamily: FONT.mono, letterSpacing: -1.3, marginTop: 2 }}>{formatCurrency(spent)}</Txt>
-            {mode === 'bar' && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                <ChartColumn size={13} color={t.chart[1]} />
-                <Txt weight="medium" size={13} color={t.chart[1]}>{formatCurrency(Math.round(avg))} avg. per {unitWord}</Txt>
-              </View>
-            )}
-            {mode === 'line' && period !== 'MAX' && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 }}>
-                {diff > 0 ? <ArrowUpRight size={13} color={t.want} /> : <ArrowDownRight size={13} color={t.positive} />}
-                <Txt weight="medium" size={13} color={diff > 0 ? t.want : t.positive} style={{ flexShrink: 1 }}>
-                  {formatCurrency(Math.abs(Math.round(diff)))} {diff > 0 ? 'more' : 'less'} than {BEFORE_LABEL[period]}
-                </Txt>
-              </View>
-            )}
-            <Txt size={13} color={t.tertiary}>{range.label}</Txt>
+          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+            <Txt size={14} color={V2.muted} numberOfLines={1}>{title}</Txt>
+            <Txt weight="semibold" size={34} numberOfLines={1} adjustsFontSizeToFit style={{ letterSpacing: -1.5, fontVariant: ['tabular-nums'] }}>{formatCurrency(spent)}</Txt>
           </View>
-          <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 999, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border }}>
+          <View accessibilityRole="tablist" accessibilityLabel="Chart" style={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 26, backgroundColor: V2.chip }}>
             {([
-              ['line', ChartSpline, 'Line'],
-              ['bar', ChartColumn, 'Bars'],
-              ['ring', ChartPie, 'Ring'],
+              ['line', ChartSpline, 'Line chart'],
+              ['bar', ChartColumn, 'Bar chart'],
+              ['ring', ChartPie, 'Ring chart'],
             ] as const).map(([m, Icon, label]) => (
-              <Pressable key={m} onPress={() => setMode(m)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: mode === m }} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? (t.scheme === 'dark' ? t.sheet : '#ffffff') : 'transparent' }}>
-                <Icon size={17} color={mode === m ? t.text : t.tertiary} strokeWidth={1.8} />
+              <Pressable key={m} onPress={() => setMode(m)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: mode === m }} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? V2.green : V2.white }}>
+                <Icon size={19} color={mode === m ? V2.white : V2.muted} strokeWidth={1.8} />
               </Pressable>
             ))}
           </View>
         </View>
+        {mode === 'bar' && <Txt weight="medium" size={14}>{formatCurrency(Math.round(avg))} average a {unitWord}</Txt>}
+        {mode === 'line' && period !== 'MAX' && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            {diff > 0 ? <ArrowUpRight size={14} color="#9A5018" /> : <ArrowDownRight size={14} color={V2.green} />}
+            <Txt weight="medium" size={14} color={diff > 0 ? '#9A5018' : V2.green} style={{ flexShrink: 1 }}>
+              {formatCurrency(Math.abs(Math.round(diff)))} {diff > 0 ? 'more' : 'less'} than {BEFORE_LABEL[period]}
+            </Txt>
+          </View>
+        )}
+        {mode === 'ring' && <Txt weight="medium" size={14}>{range.label}</Txt>}
 
-        <View style={{ marginTop: 16 }}>
-          {mode === 'bar' && <Bars bars={bars} avg={avg} t={t} />}
-          {mode === 'line' && <LineChart data={line} compare={period !== 'MAX'} t={t} />}
-          {mode === 'ring' && <RingChart rows={rows} spent={spent} label={range.label} title={title} t={t} />}
+        <View>
+          {mode === 'bar' && <Bars bars={bars} />}
+          {mode === 'line' && <LineChart data={line} compare={period !== 'MAX'} />}
+          {mode === 'ring' && <RingChart rows={rows} spent={spent} />}
         </View>
 
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}>
-          {PERIODS.map((p) => (
-            <Pressable key={p} onPress={() => setPeriod(p)} accessibilityRole="tab" accessibilityState={{ selected: period === p }} style={pill(period === p)}>
-              <Txt weight={period === p ? 'semibold' : 'medium'} size={15} color={period === p ? t.text : t.tertiary}>{PERIOD_LABEL[p]}</Txt>
-            </Pressable>
-          ))}
-        </View>
-      </View>
+        <Seg label="Time range" track="mint" value={period} onChange={setPeriod} options={PERIODS.map((p) => [p, PERIOD_LABEL[p]] as const)} />
+      </ACard>
 
-      <View style={{ borderTopWidth: 1, borderColor: t.border }}>
-        {picked ? (
-          <View style={{ padding: 20, paddingTop: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border }}>
-              {badge(picked.by, picked.key)}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt weight="semibold" size={16} numberOfLines={1}>{title}</Txt>
-                <Txt size={13} color={t.tertiary}>{inside.length} transaction{inside.length === 1 ? '' : 's'}</Txt>
-              </View>
-              <Pressable onPress={() => setPicked(null)} accessibilityRole="button" style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: 'center', backgroundColor: t.scheme === 'dark' ? t.sheet : '#ffffff', borderWidth: 1, borderColor: t.border }}>
-                <Txt weight="medium" size={14}>Clear</Txt>
-              </Pressable>
+      {picked ? (
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: V2.white, boxShadow: V2.shadow }}>
+            {disc(picked.by, picked.key)}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Txt weight="semibold" size={16} numberOfLines={1}>{title}</Txt>
+              <Txt size={13} color={V2.muted}>{inside.length} transaction{inside.length === 1 ? '' : 's'}</Txt>
             </View>
-            {byDay(inside).map((d) => (
-              <View key={d.date} style={{ marginTop: 20 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <Txt weight="semibold" size={16}>{d.label}</Txt>
-                  <Txt size={14} color={t.tertiary} style={{ fontVariant: ['tabular-nums'] }}>−{formatCurrency(d.total)}</Txt>
-                </View>
-                {d.items.map((e) => (
-                  <TxnRow key={e.id} e={e} categoryMap={categoryMap} sub={e.notes || (e.accountId ? accountMap.get(e.accountId)?.label : PAYMENT_METHOD_LABELS[e.paymentMethod]) || ''} onPress={() => onSelect(e)} />
-                ))}
-              </View>
-            ))}
-            {inside.length === 0 && <Txt size={14} color={t.tertiary} style={{ textAlign: 'center', paddingVertical: 24 }}>Nothing spent here in this time.</Txt>}
+            <Pressable onPress={() => setPicked(null)} accessibilityRole="button" style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: V2.chip }}>
+              <Txt weight="semibold" size={14}>Clear</Txt>
+            </Pressable>
           </View>
-        ) : (
-          <>
-            <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 16, paddingTop: 12 }}>
-              {([
-                ['category', 'Category'],
-                ['account', 'Paid with'],
-                ['transaction', 'Transaction'],
-              ] as const).map(([g, label]) => (
-                <Pressable
-                  key={g}
-                  onPress={() => {
-                    setGroup(g)
-                    setShowAll(false)
-                  }}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: group === g }}
-                  style={pill(group === g)}
-                >
-                  <Txt weight={group === g ? 'semibold' : 'medium'} size={15} color={group === g ? t.text : t.tertiary}>{label}</Txt>
-                </Pressable>
+          {byDay(inside).map((d) => (
+            <View key={d.date}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, marginBottom: 2 }}>
+                <Txt weight="semibold" size={15}>{d.label}</Txt>
+                <Txt size={14} color={V2.muted} style={{ fontVariant: ['tabular-nums'] }}>−{formatCurrency(d.total)}</Txt>
+              </View>
+              {d.items.map((e) => (
+                <TxnRow key={e.id} e={e} categoryMap={categoryMap} sub={e.notes || (e.accountId ? accountMap.get(e.accountId)?.label : PAYMENT_METHOD_LABELS[e.paymentMethod]) || ''} onPress={() => onSelect(e)} />
               ))}
             </View>
-            <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
-              {group === 'transaction'
-                ? [...inside]
-                    .sort((a, b) => b.amount - a.amount)
-                    .slice(0, showAll ? undefined : 5)
-                    .map((e) => (
-                      <TxnRow key={e.id} e={e} categoryMap={categoryMap} sub={`${byDay([e])[0].label.replace(/ \d{4}$/, '')}${e.notes ? ` · ${e.notes}` : ''}`} pct={spent ? Math.round((e.amount / spent) * 100) : 0} onPress={() => onSelect(e)} />
-                    ))
-                : rows.slice(0, showAll ? undefined : 5).map((r) => (
-                    <Pressable
-                      key={r.key}
-                      onPress={() => {
-                        setPicked({ by: group, key: r.key })
-                        setShowAll(false)
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${nameOf(group, r.key)}, ${r.count} transactions, ${formatCurrency(r.amount)}`}
-                      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}
-                    >
-                      {badge(group, r.key)}
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Txt weight="medium" size={16} numberOfLines={1}>{nameOf(group, r.key)}</Txt>
-                        <Txt size={13} color={t.tertiary}>{r.count} transaction{r.count === 1 ? '' : 's'}</Txt>
-                      </View>
-                      <View style={{ alignItems: 'flex-end' }}>
-                        <Txt weight="medium" size={16} style={{ fontVariant: ['tabular-nums'] }}>−{formatCurrency(r.amount)}</Txt>
-                        <Txt size={13} color={t.tertiary}>{r.pct}%</Txt>
-                      </View>
-                    </Pressable>
-                  ))}
-              {inside.length === 0 && <Txt size={14} color={t.tertiary} style={{ textAlign: 'center', paddingVertical: 24 }}>Nothing spent in this time.</Txt>}
-              {(group === 'transaction' ? inside.length : rows.length) > 5 && (
-                <Pressable onPress={() => setShowAll((v) => !v)} accessibilityRole="button" style={{ height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt weight="medium" size={15}>{showAll ? 'See less' : 'See all'}</Txt>
-                </Pressable>
-              )}
-            </View>
-          </>
-        )}
-      </View>
-    </Card>
+          ))}
+          {inside.length === 0 && <Txt size={14} color={V2.muted} style={{ textAlign: 'center', paddingVertical: 24 }}>Nothing spent here in this time.</Txt>}
+        </View>
+      ) : (
+        <View style={{ gap: 12 }}>
+          <Seg
+            label="Group by"
+            value={group}
+            onChange={(g) => {
+              setGroup(g)
+              setShowAll(false)
+            }}
+            options={[
+              ['category', 'Category'],
+              ['account', 'Paid with'],
+              ['transaction', 'Transaction'],
+            ]}
+          />
+          <View>
+            {group === 'transaction'
+              ? [...inside]
+                  .sort((a, b) => b.amount - a.amount)
+                  .slice(0, showAll ? undefined : 5)
+                  .map((e) => (
+                    <TxnRow key={e.id} e={e} categoryMap={categoryMap} sub={`${byDay([e])[0].label.replace(/ \d{4}$/, '')}${e.notes ? `, ${e.notes}` : ''}`} pct={spent ? Math.round((e.amount / spent) * 100) : 0} onPress={() => onSelect(e)} />
+                  ))
+              : rows.slice(0, showAll ? undefined : 5).map((r) => (
+                  <ListRow
+                    key={r.key}
+                    icon={disc(group, r.key)}
+                    name={nameOf(group, r.key)}
+                    sub={`${r.count} transaction${r.count === 1 ? '' : 's'}`}
+                    amount={`−${formatCurrency(r.amount)}`}
+                    amountSub={`${r.pct}%`}
+                    onPress={() => {
+                      setPicked({ by: group, key: r.key })
+                      setShowAll(false)
+                    }}
+                  />
+                ))}
+            {inside.length === 0 && <Txt size={14} color={V2.muted} style={{ textAlign: 'center', paddingVertical: 24 }}>Nothing spent in this time.</Txt>}
+          </View>
+          {listCount > 5 && (
+            <Pressable onPress={() => setShowAll((v) => !v)} accessibilityRole="button" style={({ pressed }) => ({ height: 56, borderRadius: 28, backgroundColor: V2.white, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+              <Txt weight="semibold" size={17}>{showAll ? 'See less' : 'See all'}</Txt>
+            </Pressable>
+          )}
+        </View>
+      )}
+    </View>
   )
 }
 
 function TxnRow({ e, categoryMap, sub, pct, onPress }: { e: Expense; categoryMap: Map<string, Category>; sub: string; pct?: number; onPress: () => void }) {
-  const t = useTheme()
   const c = categoryMap.get(e.categoryId)
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${c?.name ?? 'Other'}, spent ${formatCurrency(e.amount)}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
-      <CategoryBadge category={c} size={44} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt weight="medium" size={16} numberOfLines={1}>{c ? categoryPath(c, categoryMap) : 'Other'}</Txt>
-        <Txt size={13} color={t.tertiary} numberOfLines={1}>{sub}</Txt>
-      </View>
-      <View style={{ alignItems: 'flex-end' }}>
-        <Txt weight="medium" size={16} style={{ fontVariant: ['tabular-nums'] }}>−{formatCurrency(e.amount)}</Txt>
-        {pct != null && <Txt size={13} color={t.tertiary}>{pct}%</Txt>}
-      </View>
-    </Pressable>
-  )
+  return <ListRow icon={<KindDisc category={c} byId={categoryMap} />} name={c ? categoryPath(c, categoryMap) : 'Other'} sub={sub} amount={`−${formatCurrency(e.amount)}`} amountSub={pct != null ? `${pct}%` : undefined} onPress={onPress} />
 }
 
 /** Grows from 0 to 1 once when the chart appears, or whenever `key` changes. */
@@ -258,44 +207,33 @@ function useGrow(key: string) {
   return 1 - Math.pow(1 - k, 3)
 }
 
-function Bars({ bars, avg, t }: { bars: ReturnType<typeof buckets>; avg: number; t: Theme }) {
+/** Bars as on the Explore board: the largest (or the tapped one) green with its amount above. */
+function Bars({ bars }: { bars: ReturnType<typeof buckets> }) {
   const grow = useGrow(bars.map((b) => b.total).join())
-  const max = Math.max(avg, ...bars.map((b) => b.total), 1)
-  const top = 14
-  const base = H - 24
-  const right = 44
-  const slot = (W - right) / bars.length
-  const bw = Math.min(26, slot * 0.56)
-  const y = (v: number) => base - (v / max) * (base - top)
-  const every = Math.ceil(bars.length / 8)
+  const max = Math.max(...bars.map((b) => b.total), 1)
+  const top = bars.reduce((k, b, i) => (b.total > bars[k].total ? i : k), 0)
+  const [tapped, setTapped] = useState<number | null>(null)
+  const sel = tapped !== null && tapped < bars.length ? tapped : top
+  const every = Math.ceil(bars.length / 7)
   return (
-    <Svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ aspectRatio: W / H }}>
-      {[0.25, 0.5, 0.75, 1].map((f) => (
-        <SvgLine key={f} x1={0} x2={W - right} y1={base - f * (base - top)} y2={base - f * (base - top)} stroke={t.border} strokeWidth={1} />
-      ))}
-      <SvgLine x1={0} x2={W - right} y1={base} y2={base} stroke={t.border} strokeWidth={1.2} />
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 200 }}>
       {bars.map((b, i) => {
-        const x = i * slot + (slot - bw) / 2
-        const h = Math.max(b.total > 0 ? 3 : 0, (base - y(b.total)) * grow)
+        const on = i === sel && b.total > 0
         return (
-          <G key={i}>
-            <Rect x={x} y={base - h} width={bw} height={h} rx={Math.min(6, bw / 2)} fill={b.future ? t.border : t.text} />
-            {i % every === 0 && <SvgText fontFamily={FONT.regular} x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize={11} fill={t.tertiary}>{b.label}</SvgText>}
-          </G>
+          <Pressable key={i} onPress={() => setTapped(i)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${b.label}: ${formatCurrency(b.total)}`} style={{ flex: 1, height: 200, minWidth: 0, alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+            <Txt weight="semibold" size={12} numberOfLines={1} style={{ opacity: on ? 1 : 0 }}>{formatCurrencyCompact(b.total).replace(/\.\d+/, '')}</Txt>
+            <View style={{ width: '70%', maxWidth: 30, height: Math.max(6, Math.round((b.total / max) * 150 * grow)), borderRadius: 10, overflow: 'hidden', backgroundColor: on ? V2.green : b.future ? '#EEF2EF' : '#DCE8E1' }}>
+              {on ? <GreenFill radius={10} /> : !b.future && <LinearGradient colors={['#BAD3C5', '#DCE8E1']} style={{ position: 'absolute', inset: 0 } as never} />}
+            </View>
+            <Txt weight={on ? 'semibold' : 'regular'} size={12} color={on ? V2.ink : V2.muted} numberOfLines={1} style={{ opacity: i % every === 0 || on ? 1 : 0 }}>{b.label}</Txt>
+          </Pressable>
         )
       })}
-      {avg > 0 && (
-        <G>
-          <SvgLine x1={0} x2={W - right} y1={y(avg)} y2={y(avg)} stroke={t.chart[1]} strokeWidth={1.5} strokeDasharray="4 4" />
-          <Rect x={W - right + 4} y={y(avg) - 10} width={right - 4} height={20} rx={6} fill={t.surface} />
-          <SvgText x={W - right / 2 + 2} y={y(avg) + 4} textAnchor="middle" fontSize={11} fontFamily={FONT.semibold} fill={t.chart[1]}>{formatCurrencyCompact(avg).replace(/\.\d+/, '')}</SvgText>
-        </G>
-      )}
-    </Svg>
+    </View>
   )
 }
 
-function LineChart({ data, compare, t }: { data: ReturnType<typeof runningTotals>; compare: boolean; t: Theme }) {
+function LineChart({ data, compare }: { data: ReturnType<typeof runningTotals>; compare: boolean }) {
   const n = data.current.length
   const max = Math.max(...data.previous.map((v) => (compare ? v : 0)), ...data.current.map((v) => v ?? 0), 1)
   const top = 12
@@ -308,47 +246,30 @@ function LineChart({ data, compare, t }: { data: ReturnType<typeof runningTotals
   return (
     <Svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ aspectRatio: W / H }}>
       {[0.25, 0.5, 0.75, 1].map((f) => (
-        <SvgLine key={f} x1={0} x2={W} y1={base - f * (base - top)} y2={base - f * (base - top)} stroke={t.border} strokeWidth={1} />
+        <SvgLine key={f} x1={0} x2={W} y1={base - f * (base - top)} y2={base - f * (base - top)} stroke="#EDF0EC" strokeWidth={1} />
       ))}
-      {compare && <Path d={path(data.previous)} fill="none" stroke={t.tertiary} strokeOpacity={0.55} strokeWidth={1.5} />}
-      <Path d={path(data.current)} fill="none" stroke={t.text} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" />
-      <SvgLine x1={0} x2={W} y1={y(lastV)} y2={y(lastV)} stroke={t.tertiary} strokeOpacity={0.5} strokeDasharray="3 4" />
-      <Circle cx={x(lastI)} cy={y(lastV)} r={5} fill={t.scheme === 'dark' ? t.sheet : '#ffffff'} stroke={t.text} strokeWidth={2.2} />
-      <SvgText fontFamily={FONT.regular} x={2} y={H - 6} fontSize={11} fill={t.tertiary}>{data.startLabel}</SvgText>
-      <SvgText fontFamily={FONT.regular} x={W - 2} y={H - 6} fontSize={11} textAnchor="end" fill={t.tertiary}>{data.endLabel}</SvgText>
+      {compare && <Path d={path(data.previous)} fill="none" stroke={RING_OTHER} strokeWidth={1.5} />}
+      <Path d={path(data.current)} fill="none" stroke={V2.green} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
+      <SvgLine x1={0} x2={W} y1={y(lastV)} y2={y(lastV)} stroke={RING_OTHER} strokeDasharray="3 4" />
+      <Circle cx={x(lastI)} cy={y(lastV)} r={5} fill="#ffffff" stroke={V2.green} strokeWidth={2.4} />
+      <SvgText fontFamily={FONT.regular} x={2} y={H - 6} fontSize={11} fill={V2.muted}>{data.startLabel}</SvgText>
+      <SvgText fontFamily={FONT.regular} x={W - 2} y={H - 6} fontSize={11} textAnchor="end" fill={V2.muted}>{data.endLabel}</SvgText>
     </Svg>
   )
 }
 
-function RingChart({ rows, spent, label, title, t }: { rows: ReturnType<typeof groupRows>; spent: number; label: string; title: string; t: Theme }) {
-  const colors = [t.chart[0], t.chart[1], t.chart[2], t.chart[3], t.scheme === 'dark' ? '#e8c470' : '#e2b45c']
-  const parts = rows.slice(0, 5).map((r, i) => ({ amount: r.amount, color: colors[i] }))
+/** The groups as a ring with even gaps (five largest, then the rest), the total in the middle. */
+function RingChart({ rows, spent }: { rows: ReturnType<typeof groupRows>; spent: number }) {
+  const parts = rows.slice(0, 5).map((r, i) => ({ amount: r.amount, color: RING_COLORS[i] }))
   const rest = rows.slice(5).reduce((s, r) => s + r.amount, 0)
-  if (rest > 0) parts.push({ amount: rest, color: t.chartOther })
-  const grow = useGrow(parts.map((p) => p.amount).join())
-  const size = 210
-  const r = 92
-  const c = 2 * Math.PI * r
-  const gap = parts.length > 1 ? 6 : 0
-  let at = 0
+  if (rest > 0) parts.push({ amount: rest, color: RING_OTHER })
   return (
-    <View style={{ alignItems: 'center' }}>
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={t.surface} strokeWidth={10} />
-        {spent > 0 &&
-          parts.map((p, i) => {
-            const len = (p.amount / spent) * c
-            const dash = Math.max(len - gap, 1) * grow
-            const el = (
-              <Circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={p.color} strokeWidth={10} strokeLinecap="round" strokeDasharray={`${dash} ${c - dash}`} strokeDashoffset={-at * grow} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-            )
-            at += len
-            return el
-          })}
-        <SvgText fontFamily={FONT.regular} x={size / 2} y={size / 2 - 22} textAnchor="middle" fontSize={13} fill={t.secondary}>{title.length > 20 ? `${title.slice(0, 19)}…` : title}</SvgText>
-        <SvgText x={size / 2} y={size / 2 + 8} textAnchor="middle" fontSize={26} fontFamily={FONT.semibold} fill={t.text}>{formatCurrencyCompact(spent)}</SvgText>
-        <SvgText fontFamily={FONT.regular} x={size / 2} y={size / 2 + 30} textAnchor="middle" fontSize={12} fill={t.tertiary}>{label}</SvgText>
-      </Svg>
+    <View style={{ alignSelf: 'center', width: 210, height: 210 }}>
+      <Ring parts={parts} total={spent} size={210} />
+      <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' } as never}>
+        <Txt weight="semibold" size={24} style={{ letterSpacing: -1, fontVariant: ['tabular-nums'] }}>{formatCurrencyCompact(spent)}</Txt>
+        <Txt size={13} color={V2.muted}>Total spent</Txt>
+      </View>
     </View>
   )
 }

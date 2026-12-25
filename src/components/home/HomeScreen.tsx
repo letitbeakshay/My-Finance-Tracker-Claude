@@ -23,10 +23,8 @@ import { useHomeSummary, type Change, type RecentRow } from '../../hooks/useHome
 import { INCOME_ICON } from '../../lib/dataIcons'
 import { TransactionSheet } from '../insights/TransactionSheet'
 import { IncomeSheet } from '../data/ManageSheets'
-import { MonthReportSheet } from '../report/MonthReportSheet'
-import { useAllCategories, useAllPaymentAccounts, useExpenses, useIncomes, useLoans, useSettings } from '../../hooks/useLiveData'
-import { debtSummary, monthPlan } from '../../lib/stewardship'
-import { personalOnly, reimbursableIds } from '../../lib/reimbursement'
+import { MonthReport } from '../report/MonthReport'
+import { useAllCategories, useAllPaymentAccounts } from '../../hooks/useLiveData'
 import type { Section } from '../data/SectionNav'
 import type { Expense, Income } from '../../types'
 
@@ -191,7 +189,7 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
       </div>
 
       <Sheets expense={expense} income={income} onCloseExpense={() => setExpense(null)} onCloseIncome={() => setIncome(null)} />
-      {reporting && <HomeReport name={name} onClose={() => setReporting(false)} />}
+      {reporting && <MonthReport name={name} onClose={() => setReporting(false)} />}
       <BottomSheet open={notices} onClose={() => setNotices(false)} label="Notifications">
         <h2 className="text-white text-[19px] font-semibold mb-2">Notifications</h2>
         <p className="text-secondary text-[15px] pb-4">You are all caught up. Notes from your partner will show here.</p>
@@ -297,27 +295,3 @@ function Sheets({ expense, income, onCloseExpense, onCloseIncome }: { expense: E
   )
 }
 
-/** "Share this month": the month's report as a picture or PDF. Its data loads only while it is open. */
-function HomeReport({ name, onClose }: { name?: string; onClose: () => void }) {
-  const expenses = useExpenses()
-  const incomes = useIncomes()
-  const categories = useAllCategories()
-  const loans = useLoans()
-  const settings = useSettings()
-  const month = useMemo(() => new Date(), [])
-  const reimbursable = useMemo(() => reimbursableIds(categories ?? []), [categories])
-  const own = useMemo(() => personalOnly(expenses ?? [], reimbursable), [expenses, reimbursable])
-  const plan = useMemo(() => (incomes && settings ? monthPlan(own, incomes, month, settings) : null), [own, incomes, settings, month])
-  return (
-    <MonthReportSheet
-      open
-      onClose={onClose}
-      month={month}
-      plan={plan}
-      expenses={own.filter((e) => e.date.startsWith(format(month, 'yyyy-MM')))}
-      categories={categories ?? []}
-      owed={debtSummary(loans ?? []).owed}
-      name={name}
-    />
-  )
-}
