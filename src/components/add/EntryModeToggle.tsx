@@ -1,20 +1,18 @@
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { PillSwitch } from './WizardChrome'
 
 export type EntryMode = 'expense' | 'income'
 
-/** Switch the entry screen between adding an expense and adding income. */
+/** Switch the entry screen between adding an expense and adding income: a white pill, the chosen side in ink. */
 export function EntryModeToggle({ value, onChange }: { value: EntryMode; onChange: (mode: EntryMode) => void }) {
   return (
-    <Tabs value={value} onValueChange={(v) => onChange(v as EntryMode)}>
-      <TabsList aria-label="What are you adding?" className="w-full h-12">
-        <TabsTrigger value="expense">
-          <ArrowUpRight size={16} /> Expense
-        </TabsTrigger>
-        <TabsTrigger value="income">
-          <ArrowDownLeft size={16} /> Income
-        </TabsTrigger>
-      </TabsList>
-    </Tabs>
+    <PillSwitch
+      label="What are you adding?"
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: 'expense', label: 'Expense' },
+        { value: 'income', label: 'Income' },
+      ]}
+    />
   )
 }

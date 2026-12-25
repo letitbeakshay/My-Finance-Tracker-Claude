@@ -41,3 +41,29 @@ export function greeting(now = new Date()) {
   const h = now.getHours()
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
 }
+
+/** The minimal shape `categoryKind` needs, so it works for full categories and for tree nodes alike. */
+interface KindSource {
+  id: string
+  name: string
+  parentId?: string | null
+  defaultType?: ExpenseType
+  reimbursable?: boolean
+}
+
+/**
+ * Which kind colour a category wears: from its name first (eating out, shopping, records), then its usual type.
+ * Sub-categories wear their group's colour, so a group and everything in it read as one.
+ */
+export function categoryKind(category: KindSource | undefined, byId?: Map<string, KindSource>): Kind {
+  if (!category) return 'record'
+  const parent = category.parentId ? byId?.get(category.parentId) : undefined
+  if (parent) return categoryKind(parent, byId)
+  const n = category.name.toLowerCase()
+  if (category.reimbursable || /record|reimburs|other|bill/.test(n)) return 'record'
+  if (/shop|cloth|grocer|gift/.test(n)) return 'shopping'
+  if (category.defaultType === 'giving' || /giv|tithe|offer|help|charit|mission|church/.test(n)) return 'giving'
+  if (category.defaultType === 'savings' || /saving|invest|recharge/.test(n)) return 'savings'
+  if (category.defaultType === 'want' || /eat|food|coffee|snack|fuel|meal|cafe|entertain|movie/.test(n)) return 'want'
+  return 'need'
+}

@@ -119,7 +119,8 @@ function SignedInApp({ name }: { name?: string }) {
   const isTab = route === 'home' || route === 'partner' || route === 'insights' || route === 'settings'
   const navActive: Tab | null = view === 'data' ? 'home' : isTab ? route : null
   const showNav = view === 'data' || isTab
-  const overlay = 'flex-1 overflow-y-auto fixed inset-x-0 md:left-[232px] bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50'
+  // Full-screen pages start at the very top (their glow runs up under the status bar); the content keeps clear of it.
+  const overlay = 'flex-1 overflow-y-auto fixed inset-x-0 md:left-[232px] bottom-0 top-0 pt-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50'
   const tabPage = 'flex-1 overflow-y-auto pb-32 md:pb-12'
   const column = 'w-full max-w-[560px] mx-auto'
 

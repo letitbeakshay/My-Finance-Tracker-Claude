@@ -29,15 +29,15 @@
       "output": "single",
       "favicon": "./assets/images/favicon.png",
       "name": "Faithful Portion",
-      "themeColor": "#f2f2f4",
-      "backgroundColor": "#f2f2f4"
+      "themeColor": "#cfefdd",
+      "backgroundColor": "#f3f4f1"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f2f2f4",
+          "backgroundColor": "#f3f4f1",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 180,
           "dark": {

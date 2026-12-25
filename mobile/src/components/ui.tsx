@@ -18,6 +18,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArrowLeft } from 'lucide-react-native'
 import { ACTION_GRADIENT, BAND, FONT, HERO_GRADIENT, RADIUS, WIDE, useTheme } from '@/theme'
+import { useTopTint } from '@shared/lib/topTint'
 
 /* ------------------------------------------------------------------ Text */
 
@@ -43,7 +44,7 @@ export function BigNumber({ children, size = 44, color, style }: { children: Rea
  * A scrolling page on the soft mint glow. On wide screens the content is centred with a sensible width.
  * `bottomSpace` leaves room for the floating tab bar on phones.
  */
-export function Screen({ children, scroll = true, bottomSpace = true, maxWidth = 1180 }: { children: ReactNode; scroll?: boolean; bottomSpace?: boolean; maxWidth?: number }) {
+export function Screen({ children, scroll = true, bottomSpace = true, maxWidth = 1180, glow = 'mint', footer }: { children: ReactNode; scroll?: boolean; bottomSpace?: boolean; maxWidth?: number; /** Peach while adding an expense, mint everywhere else. */ glow?: 'mint' | 'peach'; /** Pinned under the scrolling content (the add screens' Back / Next bar). */ footer?: ReactNode }) {
   const t = useTheme()
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
@@ -57,17 +58,28 @@ export function Screen({ children, scroll = true, bottomSpace = true, maxWidth =
   )
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <Glow />
-      {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>{inner}</ScrollView> : inner}
+      <TopTint tone={glow} />
+      <Glow tone={glow} />
+      {scroll ? <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{inner}</ScrollView> : inner}
+      {footer ? <View style={{ width: '100%', maxWidth: column ? COLUMN : maxWidth, alignSelf: 'center', paddingHorizontal: pad, paddingTop: 12, paddingBottom: insets.bottom + 20, backgroundColor: t.bg }}>{footer}</View> : null}
     </View>
   )
 }
 
+/** On the web build, the bar above the page (the phone's status bar) takes the glow's top colour. */
+function TopTint({ tone }: { tone: 'mint' | 'peach' }) {
+  useTopTint(tone === 'peach' ? '#f6d3cb' : '#cfefdd', '#cfefdd')
+  return null
+}
+
+/** The add-expense screens glow peach instead of mint. */
+const PEACH_BAND = ['#F6D3CB', 'rgba(247,220,213,0.65)', 'rgba(243,244,241,0)'] as const
+
 /** The soft mint glow at the top of every page, fading into the ground. */
-export function Glow() {
+export function Glow({ tone = 'mint' }: { tone?: 'mint' | 'peach' }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 300 }}>
-      <LinearGradient colors={BAND.light} locations={[0, 0.45, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={tone === 'peach' ? PEACH_BAND : BAND.light} locations={[0, 0.45, 1]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
     </View>
   )
 }

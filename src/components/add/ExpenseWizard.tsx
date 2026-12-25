@@ -1,11 +1,9 @@
 import type { ReactNode } from 'react'
-import { Input } from '@/components/ui/input'
-import { EmojiIcon } from '../ui/EmojiIcon'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
-import { Check, HandHeart, Home, PiggyBank, Receipt, Sparkles, X, type LucideIcon } from 'lucide-react'
+import { Gift, HandHeart, Home, PiggyBank, Receipt, Sparkles, type LucideIcon } from 'lucide-react'
 import { AmountInput } from './AmountInput'
 import { CategoryPicker } from './CategoryPicker'
 import { PaymentMethodPicker } from './PaymentMethodPicker'
@@ -19,7 +17,10 @@ import { suggestFromNote } from '../../lib/suggest'
 import { CountTheCostSheet } from './CountTheCostSheet'
 import { PleasesGodPicker } from './PleasesGodPicker'
 import type { AddExpensePreset } from './AddExpenseScreen'
-import { Button } from '../ui/button'
+import { RulerSlider } from './RulerSlider'
+import { DateField, FieldLabel, GLOW, StepFooter, StepHeader, StepTitle, V2_FIELD } from './WizardChrome'
+import { KIND_COLOR } from '../../lib/kinds'
+import { TOP_TINT, useTopTint } from '../../lib/topTint'
 import {
   useEffectiveBudgets,
   useCategories,
@@ -34,7 +35,6 @@ import { categoryPath, parentMap, suggestedType } from '../../lib/categoryTree'
 import { reimbursableIds } from '../../lib/reimbursement'
 import { formatCurrency } from '../../lib/currency'
 import {
-  EXPENSE_TYPE_COLORS,
   EXPENSE_TYPE_LABELS,
   PAYMENT_METHOD_ACCOUNT_TYPE,
   PAYMENT_METHOD_LABELS,
@@ -46,12 +46,11 @@ const STEPS = ['Amount', 'Category', 'Type', 'Payment'] as const
 
 const TYPE_CARDS: { value: ExpenseType; icon: LucideIcon; blurb: string }[] = [
   { value: 'need', icon: Home, blurb: 'Essentials like rent, food, bills and fuel' },
-  { value: 'want', icon: Sparkles, blurb: 'Nice to have, but not essential' },
+  { value: 'want', icon: Gift, blurb: 'Nice to have, but not essential' },
   { value: 'savings', icon: PiggyBank, blurb: 'Money set aside for the future' },
   { value: 'giving', icon: HandHeart, blurb: 'Tithe, offerings and helping others' },
 ]
 
-const LABEL = 'text-secondary text-[13px] font-medium mb-2.5'
 
 interface ExpenseWizardProps {
   onDone: () => void
@@ -69,6 +68,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
   const settings = useSettings()
   const expenses = useExpenses()
 
+  useTopTint(TOP_TINT.peach)
   const amountRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState(0)
   const [direction, setDirection] = useState(1)
@@ -217,178 +217,156 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
   }
 
   const isLast = step === STEPS.length - 1
+  const kindOf = (t: ExpenseType) => KIND_COLOR[t]
+  const reduce = useReducedMotion()
 
   return (
     <div
-      className="flex flex-col h-full touch-pan-y"
+      className="flex flex-col h-[calc(100%+var(--topbar-h))] -mt-[var(--topbar-h)] pt-[var(--topbar-h)] touch-pan-y"
+      style={{ background: GLOW.peach }}
       onClick={(e) => {
-        // iPhone only opens the keyboard from a real tap, so any tap on empty space starts typing.
-        if (step === 0 && !(e.target as HTMLElement).closest('input, button, label, a')) {
+        // iPhone only opens the keyboard from a real tap, so a tap on empty space starts typing.
+        if (step === 0 && !(e.target as HTMLElement).closest('input, button, label, a, [role=slider]')) {
           amountRef.current?.focus()
         }
       }}
     >
-      <div className="px-6 pt-3 pb-2">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="fp-chip w-11 h-11 text-white active:scale-95 transition-transform duration-[var(--duration-quick)]"
-            aria-label="Close"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </button>
-          <div className="text-center">
-            <h1 className="text-[19px] font-bold leading-tight">{STEPS[step]}</h1>
-            <p className="text-tertiary text-[12px]">
-              Step {step + 1} of {STEPS.length}
-            </p>
-          </div>
-          <div className="w-10" />
-        </div>
-        {step === 0 && modeSwitch && <div className="mt-3">{modeSwitch}</div>}
-        <div className="flex gap-1.5 mt-3" aria-hidden>
-          {STEPS.map((s, i) => (
-            <div
-              key={s}
-              className={clsx('h-1 flex-1 rounded-full transition-colors duration-300', i <= step ? 'bg-primary' : 'bg-border')}
-            />
-          ))}
-        </div>
+      <div className="px-5 pt-3">
+        <StepHeader title={STEPS[step]} step={step} total={STEPS.length} onClose={onCancel} />
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 pb-6">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 pt-[22px] pb-6">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
             key={step}
             custom={direction}
             variants={{
-              enter: (d: number) => ({ opacity: 0, x: d * 28 }),
-              center: { opacity: 1, x: 0 },
-              exit: (d: number) => ({ opacity: 0, x: d * -28 }),
+              enter: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * 8, filter: 'blur(3px)' }),
+              center: { opacity: 1, x: 0, filter: 'blur(0px)' },
+              exit: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * -8, filter: 'blur(3px)' }),
             }}
             initial="enter"
             animate="center"
             exit="exit"
-            transition={{ duration: 0.18, ease: 'easeOut' }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           >
             {step === 0 && (
-              <>
-                <AmountInput value={amount} onChange={setAmount} inputRef={amountRef} />
-                <QuickRepeat className="mb-6 -mt-3" onSaved={onDone} />
-                <div className="mb-5">
-                  <p className={LABEL}>Note</p>
-                  <Input
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && valid && go(1)}
-                    placeholder="What was it for? (optional)"
-                    enterKeyHint="next"
-                    className="w-full h-14 bg-surface border border-border rounded-2xl px-4 text-white text-[16px] placeholder:text-tertiary"
-                  />
-                  {suggestion && suggestedCategory && (
-                    <button
-                      type="button"
-                      onClick={applySuggestion}
-                      className="mt-2.5 w-full min-h-12 rounded-2xl border border-accent bg-accent-soft px-3.5 py-2 flex items-center gap-2.5 text-left"
-                    >
-                      <Sparkles size={17} className="text-accent-ink shrink-0" />
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-accent-ink text-[14px] font-semibold truncate">
-                          {suggestedCategory.name} · {PAYMENT_METHOD_LABELS[suggestion.paymentMethod]}
-                          {suggestedAccount ? ` · ${suggestedAccount.label}` : ''}
-                        </span>
-                        <span className="block text-secondary text-[12px]">
-                          From {suggestion.count} earlier {suggestion.count === 1 ? 'expense' : 'expenses'}. Tap to fill it in.
-                        </span>
-                      </span>
-                      <span className="text-accent-ink text-[13px] font-bold shrink-0">Use</span>
-                    </button>
-                  )}
+              <div className="flex flex-col gap-[22px]">
+                {modeSwitch}
+                <div className="flex flex-col items-center gap-3.5 pt-[18px] pb-2.5">
+                  <RulerSlider value={numericAmount} onChange={(v) => setAmount(v ? String(v) : '')} />
+                  <AmountInput value={amount} onChange={setAmount} inputRef={amountRef} />
                 </div>
-                <div>
-                  <p className={LABEL}>Date</p>
-                  <Input
-                    type="date"
-                    value={date}
-                    max={format(new Date(), 'yyyy-MM-dd')}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="block w-full min-w-0 max-w-full h-14 bg-surface border border-border rounded-2xl px-4 text-white text-[16px] text-left appearance-none"
-                  />
+                <QuickRepeat onSaved={onDone} />
+                <div className="flex flex-col gap-4">
+                  <div>
+                    <FieldLabel htmlFor="exp-date">Date</FieldLabel>
+                    <DateField id="exp-date" value={date} onChange={setDate} />
+                  </div>
+                  <div>
+                    <FieldLabel htmlFor="exp-note">Note</FieldLabel>
+                    <input
+                      id="exp-note"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && valid && go(1)}
+                      placeholder="Add a note"
+                      enterKeyHint="next"
+                      className={V2_FIELD}
+                    />
+                    {suggestion && suggestedCategory && (
+                      <button
+                        type="button"
+                        onClick={applySuggestion}
+                        className="mt-2.5 w-full min-h-[56px] rounded-[18px] bg-[#E3EFE8] px-4 py-2.5 flex items-center gap-3 text-left"
+                      >
+                        <Sparkles size={18} className="text-primary shrink-0" />
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-white text-[14px] font-semibold [overflow-wrap:break-word]">
+                            {suggestedCategory.name} · {PAYMENT_METHOD_LABELS[suggestion.paymentMethod]}
+                            {suggestedAccount ? ` · ${suggestedAccount.label}` : ''}
+                          </span>
+                          <span className="block text-secondary text-[13px]">
+                            From {suggestion.count} earlier {suggestion.count === 1 ? 'expense' : 'expenses'}. Tap to fill it in.
+                          </span>
+                        </span>
+                        <span className="text-primary text-[14px] font-semibold shrink-0">Use</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </>
+              </div>
             )}
 
             {step === 1 && categories && (
-              <>
-                <div className="mb-6">
-                  <PleasesGodPicker value={pleasesGod} onChange={setPleasesGod} />
+              <div className="flex flex-col gap-[26px]">
+                <PleasesGodPicker value={pleasesGod} onChange={setPleasesGod} amount={numericAmount} />
+                <div>
+                  <CategoryPicker
+                    variant="cards"
+                    categories={categories}
+                    value={categoryId}
+                    budgetLines={budgetLines}
+                    amount={numericAmount}
+                    onChange={(id) => {
+                      setCategoryId(id)
+                      // Suggest the usual type for this category, unless you already chose one.
+                      const sug = suggestedType(categoryById.get(id), categoryById)
+                      if (sug && !typeTouched) setType(sug)
+                    }}
+                  />
+                  {categoryId && suggested === 'savings' && (
+                    <div className="mt-6">
+                      <StepTitle>Which savings plan is this for?</StepTitle>
+                      <SavingsPlanPicker value={savingsPlanId} onChange={setSavingsPlanId} showProgress />
+                    </div>
+                  )}
                 </div>
-                <p className="text-secondary text-[14px] mb-4">
-                  Where did {formatCurrency(numericAmount)} go? Tap one to open what is below it.
-                </p>
-                <CategoryPicker
-                  variant="cards"
-                  categories={categories}
-                  value={categoryId}
-                  budgetLines={budgetLines}
-                  amount={numericAmount}
-                  onChange={(id) => {
-                    setCategoryId(id)
-                    // Suggest the usual type for this category, unless you already chose one.
-                    const sug = suggestedType(categoryById.get(id), categoryById)
-                    if (sug && !typeTouched) setType(sug)
-                  }}
-                />
-                {categoryId && suggested === 'savings' && (
-                  <div className="mt-6">
-                    <p className={LABEL}>Which savings plan is this for?</p>
-                    <SavingsPlanPicker value={savingsPlanId} onChange={setSavingsPlanId} showProgress />
-                  </div>
-                )}
-              </>
+              </div>
             )}
 
             {step === 2 && (
               <>
-                <p className="text-secondary text-[14px] mb-4">
-                  Was this a need, a want, savings or giving?{suggested ? ' We suggested the usual one for this category.' : ''}
+                <h2 className="text-[22px] font-semibold text-white leading-tight tracking-[-0.02em]">What was this spending?</h2>
+                <p className="text-secondary text-[15px] mt-1.5 mb-5">
+                  {suggested && category ? `We picked the usual one for ${category.name}.` : 'Pick the one that fits best.'}
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5">
                   {TYPE_CARDS.map(({ value, icon: Icon, blurb }) => {
-                    const selected = type === value
-                    const color = EXPENSE_TYPE_COLORS[value]
+                    // The usual type is picked for you but only outlined; it turns green once you tap a card.
+                    const selected = type === value && typeTouched
+                    const preset = type === value && !typeTouched
+                    const k = kindOf(value)
+                    const isSuggested = suggested === value
                     return (
                       <button
                         key={value}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => {
                           setType(value)
                           setTypeTouched(true)
                           go(3)
                         }}
                         className={clsx(
-                          'rounded-3xl border p-4 text-left min-h-[150px] flex flex-col transition-colors',
-                          selected ? 'bg-accent-soft border-accent' : 'bg-card border-border',
+                          'relative rounded-[22px] p-4 pb-5 text-left min-h-[168px] flex flex-col transition-colors active:scale-[0.98]',
+                          selected ? 'bg-[#317352] text-[#fff]' : 'bg-[#fff] text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]',
                         )}
+                        style={preset ? { boxShadow: `inset 0 0 0 2px ${k.ink}` } : undefined}
                       >
+                        {isSuggested && (
+                          <span className="absolute top-3 right-3.5 text-[13px] font-semibold" style={{ color: selected ? '#FDE6BC' : k.ink }}>
+                            Suggested
+                          </span>
+                        )}
                         <span
-                          className="w-11 h-11 rounded-full flex items-center justify-center"
-                          style={{ background: `color-mix(in srgb, ${color} 15%, transparent)`, color }}
+                          className="w-[46px] h-[46px] rounded-full flex items-center justify-center"
+                          style={selected ? { background: '#24573F', color: '#fff' } : { background: k.tint, color: k.ink }}
                         >
-                          <Icon size={22} />
+                          <Icon size={21} />
                         </span>
-                        <span className="text-white font-bold text-[18px] mt-3 flex items-center gap-2">
-                          {EXPENSE_TYPE_LABELS[value]}
-                          {suggested === value && (
-                            <span className="text-[10px] font-semibold text-accent-ink bg-accent-soft rounded-full px-2 py-0.5">
-                              Suggested
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-tertiary text-[13px] leading-snug mt-1">{blurb}</span>
+                        <span className="font-semibold text-[19px] mt-4 leading-tight">{EXPENSE_TYPE_LABELS[value]}</span>
+                        <span className={clsx('text-[14px] leading-snug mt-1', selected ? 'text-[#E6F2EB]' : 'text-secondary')}>{blurb}</span>
                       </button>
                     )
                   })}
@@ -397,90 +375,52 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
             )}
 
             {step === 3 && (
-              <>
-                <div className="bg-card border border-border rounded-2xl p-4 mb-6 flex items-center gap-3">
-                  <span className="w-11 h-11 rounded-full bg-surface flex items-center justify-center text-[20px] shrink-0">
-                    <EmojiIcon emoji={category?.icon} size={20} />
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white font-semibold text-[15px] truncate">
-                      {categoryPath(category, categoryById)} · {type ? EXPENSE_TYPE_LABELS[type] : ''}
-                    </p>
-                    <p className="text-tertiary text-[12px] truncate">
-                      {format(parseISO(date), 'd MMM yyyy')}
-                      {notes.trim() ? ` · ${notes.trim()}` : ''}
-                    </p>
-                  </div>
-                  <p className="text-white font-bold text-[20px] tabular-nums shrink-0">{formatCurrency(numericAmount)}</p>
-                </div>
-
-                <div className="flex flex-wrap gap-2 mb-6">
-                  <span
-                    className={clsx(
-                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold',
-                      pleasesGod ? 'text-positive' : 'text-danger',
-                    )}
-                    style={{ background: `color-mix(in srgb, var(${pleasesGod ? '--color-positive' : '--color-danger'}) 12%, transparent)` }}
-                  >
-                    {pleasesGod ? <Check size={14} strokeWidth={2.6} /> : <X size={14} strokeWidth={2.6} />}
-                    {pleasesGod ? 'Necessary' : 'Not necessary'}
-                  </span>
+              <div className="flex flex-col gap-6">
+                <div className="text-center">
+                  <p className="text-[60px] font-semibold leading-none tracking-[-0.05em] tabular-nums text-white [overflow-wrap:anywhere]">{formatCurrency(numericAmount)}</p>
+                  <p className="text-secondary text-[15px] mt-3 [overflow-wrap:break-word]">
+                    {[category ? categoryPath(category, categoryById) : null, format(parseISO(date), 'd MMM yyyy')].filter(Boolean).join(', ')}
+                  </p>
                   {categoryId && reimbursable.has(categoryId) && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold bg-accent-soft text-accent-ink">
+                    <span className="inline-flex items-center gap-1.5 mt-3 rounded-full px-3 h-8 text-[13px] font-semibold" style={{ background: KIND_COLOR.record.tint, color: KIND_COLOR.record.ink }}>
                       <Receipt size={14} /> Tracked for reimbursement
                     </span>
                   )}
                 </div>
 
                 {type === 'savings' && (
-                  <div className="mb-6">
-                    <p className={LABEL}>Which savings plan?</p>
+                  <div>
+                    <StepTitle>Which savings plan?</StepTitle>
                     <SavingsPlanPicker value={savingsPlanId} onChange={setSavingsPlanId} />
                   </div>
                 )}
 
-                <p className={LABEL}>How did you pay?</p>
-                <div className="mb-6">
+                <div>
+                  <StepTitle>How did you pay?</StepTitle>
                   <PaymentMethodPicker big value={paymentMethod} onChange={setPaymentMethod} />
                 </div>
 
                 {accountType && accounts && (
-                  <div className="mb-4">
-                    <p className={LABEL}>
+                  <div>
+                    <StepTitle>
                       {accountType === 'credit_card' ? 'Which credit card?' : accountType === 'debit_card' ? 'Which debit card or account?' : paymentMethod === 'upi' ? 'Which bank is this UPI from?' : 'Which bank account?'}
-                    </p>
-                    <PaymentAccountPicker
-                      accounts={accounts}
-                      big
-                      accountType={accountType}
-                      value={accountId}
-                      onChange={setAccountId}
-                    />
+                    </StepTitle>
+                    <PaymentAccountPicker accounts={accounts} big accountType={accountType} value={accountId} onChange={setAccountId} />
                   </div>
                 )}
-                <p className="sr-only">{PAYMENT_METHOD_LABELS[paymentMethod]}</p>
-              </>
+              </div>
             )}
           </motion.div>
         </AnimatePresence>
       </div>
 
-      <div className="px-6 pb-8 pt-2 flex gap-3">
-        {step > 0 && (
-          <Button variant="secondary" onClick={() => go(step - 1)} className="!w-auto px-6 shrink-0">
-            Back
-          </Button>
-        )}
-        {isLast ? (
-          <Button onClick={() => handleSave()} disabled={saving || !valid} className="!w-auto flex-1 min-w-0">
-            Save Expense
-          </Button>
-        ) : (
-          <Button onClick={() => go(step + 1)} disabled={!valid} className="!w-auto flex-1 min-w-0">
-            Next
-          </Button>
-        )}
-      </div>
+      <StepFooter
+        onBack={step > 0 ? () => go(step - 1) : undefined}
+        onNext={() => (isLast ? handleSave() : go(step + 1))}
+        nextLabel={isLast ? 'Save expense' : 'Next'}
+        disabled={!valid}
+        busy={saving}
+      />
 
       {pausing && (
         <CountTheCostSheet

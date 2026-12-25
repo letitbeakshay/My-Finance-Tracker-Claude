@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { EmojiIcon } from '../ui/EmojiIcon'
+import { Check, Plus } from 'lucide-react'
+import { ACCOUNT_ICONS } from '../../lib/dataIcons'
 import type { PaymentAccount, PaymentAccountType } from '../../types'
 import { Chip } from '../ui/Chip'
 import { NewPaymentAccountSheet } from '../settings/NewPaymentAccountSheet'
@@ -33,26 +35,28 @@ export function PaymentAccountPicker({
         <div className="flex flex-col gap-2.5">
           {filtered.map((a) => {
             const selected = value === a.id
+            const I = ACCOUNT_ICONS[a.type]
             return (
               <button
                 key={a.id}
                 type="button"
                 onClick={() => onChange(a.id)}
                 aria-pressed={selected}
-                className={`h-[60px] rounded-2xl border flex items-center gap-3 px-4 text-left transition-colors active:scale-[0.98] ${selected ? 'bg-accent-soft border-accent text-accent-ink' : 'bg-surface border-border text-white'}`}
+                className={`min-h-[64px] py-3 rounded-[22px] flex items-center gap-3.5 px-[18px] text-left transition-colors active:scale-[0.99] ${selected ? 'fp-gradient' : 'bg-[#fff] text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]'}`}
               >
-                <EmojiIcon emoji={a.icon} size={24} />
+                <I size={22} className="shrink-0" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-semibold truncate">{a.label}</span>
+                  <span className="block text-[16px] font-semibold [overflow-wrap:break-word]">{a.label}</span>
                   {(a.bankName || a.last4) && (
-                    <span className="block text-[12px] opacity-70 truncate">{[a.bankName, a.last4 ? `•••• ${a.last4}` : null].filter(Boolean).join(' · ')}</span>
+                    <span className={`block text-[13px] truncate ${selected ? 'text-[#E6F2EB]' : 'text-secondary'}`}>{[a.bankName, a.last4 ? `ending ${a.last4}` : null].filter(Boolean).join(', ')}</span>
                   )}
                 </span>
+                {selected && <Check size={20} className="shrink-0" />}
               </button>
             )
           })}
-          <button type="button" onClick={() => setCreating(true)} className="h-[52px] rounded-2xl border border-dashed border-border text-secondary text-[15px] font-medium flex items-center justify-center gap-2">
-            ＋ {addLabel}
+          <button type="button" onClick={() => setCreating(true)} className="h-14 rounded-[22px] border-[1.5px] border-dashed border-[#C9D3CD] text-white text-[15px] font-semibold flex items-center justify-center gap-2">
+            <Plus size={18} /> {addLabel}
           </button>
         </div>
       ) : (

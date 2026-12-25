@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Input } from '@/components/ui/input'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { EmojiIcon } from '../ui/EmojiIcon'
 import { Reorder } from 'framer-motion'
 import clsx from 'clsx'
-import { ChevronDown, GripVertical, Search, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, GripVertical, Plus, Search, X } from 'lucide-react'
 import type { Category } from '../../types'
 import { Chip } from '../ui/Chip'
 import { NewCategorySheet } from '../settings/NewCategorySheet'
 import { categoryRepo } from '../../db/repository'
-import { BUDGET_STATUS_COLOR, type BudgetLine } from '../../lib/budgets'
-import { BudgetBadge, BudgetImpact } from '../budget/BudgetImpact'
+import type { BudgetLine } from '../../lib/budgets'
+import { CategoryIcon } from '../ui/CategoryIcon'
+import { KIND_COLOR, categoryKind } from '../../lib/kinds'
 import { buildTree, categoryPath } from '../../lib/categoryTree'
 import { formatCurrency } from '../../lib/currency'
 
@@ -72,14 +72,16 @@ export function CategoryPicker({
   }
 
   const header = (
-    <div className="flex items-center justify-between mb-2.5">
-      <p className="text-secondary text-[13px] font-medium">Category</p>
+    <div className="flex items-center justify-between gap-3 min-h-11 mb-2.5">
+      <h2 className="text-[19px] font-semibold text-white leading-tight tracking-[-0.015em]">
+        {variant === 'cards' ? 'Where did it go?' : 'Category'}
+      </h2>
       <button
         type="button"
         onClick={() => (reordering ? handleDone() : setReordering(true))}
-        className="text-accent-ink text-[13px] font-semibold"
+        className="h-11 flex items-center gap-0.5 text-secondary text-[14px] font-medium"
       >
-        {reordering ? 'Done' : 'Edit order'}
+        {reordering ? 'Done' : 'Edit order'} <ChevronRight size={16} />
       </button>
     </div>
   )
@@ -97,21 +99,45 @@ export function CategoryPicker({
     />
   )
 
+  const search = (
+    <label className="flex items-center gap-2.5 h-[50px] px-[18px] rounded-[25px] bg-[#fff] mb-3 focus-within:shadow-[inset_0_0_0_2px_#317352]">
+      <Search size={18} className="text-secondary shrink-0" />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search categories"
+        aria-label="Search categories"
+        autoComplete="off"
+        autoCorrect="off"
+        enterKeyHint="search"
+        disabled={reordering}
+        className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[15px] text-white placeholder:text-tertiary [&::-webkit-search-cancel-button]:hidden"
+      />
+      {query && (
+        <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="-mr-2 w-9 h-9 rounded-full flex items-center justify-center text-tertiary">
+          <X size={16} />
+        </button>
+      )}
+    </label>
+  )
+
   if (reordering) {
     return (
       <>
         {header}
-        <Reorder.Group axis="y" values={order} onReorder={setOrder} className="flex flex-col gap-2">
+        {variant === 'cards' && search}
+        <Reorder.Group axis="y" values={order} onReorder={setOrder} className="flex flex-col bg-[#fff] rounded-[22px] py-1.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
           {order.map((c) => (
             <Reorder.Item
               key={c.id}
               value={c}
-              className="rounded-xl px-4 h-12 flex items-center gap-3 text-[15px] font-medium border bg-surface border-border text-white cursor-grab active:cursor-grabbing"
-              whileDrag={{ scale: 1.02, zIndex: 10 }}
+              className="px-[18px] h-[50px] flex items-center gap-3 text-[16px] font-medium bg-[#fff] text-white rounded-2xl cursor-grab active:cursor-grabbing"
+              whileDrag={{ scale: 1.02, zIndex: 10, boxShadow: '0 6px 18px rgba(31,45,39,0.12)' }}
             >
-              <EmojiIcon emoji={c.icon} size={16} />
-              <span className="flex-1 truncate">{c.name}</span>
-              <GripVertical size={18} className="text-tertiary shrink-0" />
+              <CategoryIcon category={c} size={20} className="text-white shrink-0" />
+              <span className="flex-1 min-w-0 truncate">{c.name}</span>
+              <GripVertical size={18} className="text-secondary shrink-0" />
             </Reorder.Item>
           ))}
         </Reorder.Group>
@@ -146,56 +172,31 @@ export function CategoryPicker({
   return (
     <>
       {header}
-      <div className="relative mb-3">
-        <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-tertiary pointer-events-none" />
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search categories"
-          aria-label="Search categories"
-          autoComplete="off"
-          autoCorrect="off"
-          enterKeyHint="search"
-          className="w-full h-12 bg-surface border border-border rounded-2xl pl-11 pr-11 text-white text-[16px] placeholder:text-tertiary"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            aria-label="Clear search"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-tertiary"
-          >
-            <X size={16} />
-          </button>
-        )}
-      </div>
+      {search}
 
       {searching && visible.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-center">
+        <div className="rounded-[22px] border-[1.5px] border-dashed border-[#C9D3CD] px-4 py-6 text-center">
           <p className="text-secondary text-[14px] mb-3">No category matches “{query.trim()}”.</p>
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="h-11 px-5 rounded-xl bg-primary text-on-primary text-[14px] font-semibold"
-          >
+          <button type="button" onClick={() => setCreating(true)} className="h-11 px-5 rounded-[22px] fp-gradient text-[14px] font-semibold">
             Create “{query.trim()}”
           </button>
         </div>
       )}
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-3">
         {visible.map(({ category, children, shown, parentHit }) => {
           const line = budgetLines?.get(category.id)
           const hasChildren = children.length > 0
           const isOpen = searching ? hasChildren : effectiveOpen === category.id
           const chosenChild = children.find((c) => c.id === value)
           const selected = value === category.id || !!chosenChild
+          const kind = KIND_COLOR[categoryKind(category, byId)]
           return (
             <div
               key={category.id}
               className={clsx(
-                'rounded-2xl border transition-colors',
-                selected ? 'bg-accent-soft border-accent' : 'bg-card border-border',
+                'rounded-[22px] transition-colors duration-200',
+                selected ? 'bg-[#317352] text-[#fff]' : 'bg-[#fff] text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]',
               )}
             >
               <button
@@ -207,64 +208,57 @@ export function CategoryPicker({
                   } else if (!searching) setOpenId(isOpen ? '' : category.id)
                 }}
                 aria-expanded={hasChildren ? isOpen : undefined}
-                className="w-full text-left p-3.5"
+                aria-pressed={!hasChildren ? selected : undefined}
+                className="w-full text-left px-[18px] py-3.5"
               >
                 <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-full bg-surface flex items-center justify-center text-[18px] shrink-0">
-                    <EmojiIcon emoji={category.icon} size={18} />
+                  <span
+                    className="w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0"
+                    style={selected ? { background: '#24573F', color: '#fff' } : { background: kind.tint, color: kind.ink }}
+                  >
+                    <CategoryIcon category={category} size={20} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className={clsx('block font-medium text-[15px] truncate', selected ? 'text-accent-ink' : 'text-white')}>
-                      {category.name}
-                    </span>
-                    {chosenChild && (
-                      <span className="block text-secondary text-[12px] truncate">{chosenChild.name}</span>
-                    )}
+                    <span className="block font-semibold text-[16px] leading-snug [overflow-wrap:break-word]">{category.name}</span>
+                    {chosenChild && <span className="block text-[13px] text-[#E6F2EB] truncate">{chosenChild.name}</span>}
                   </span>
-                  {line && (
-                    <BudgetBadge line={line} amount={amount} />
-                  )}
+                  {line && <LeftLabel line={line} selected={selected} />}
                   {hasChildren && (
-                    <ChevronDown size={18} className={clsx('text-tertiary shrink-0 transition-transform', isOpen && 'rotate-180')} />
+                    <ChevronDown size={18} className={clsx('shrink-0 transition-transform duration-[250ms]', isOpen && '-scale-y-100', selected ? 'text-[#fff]' : 'text-secondary')} />
                   )}
                 </div>
-                {line && <BudgetImpact line={line} amount={amount} />}
+                {line && <CardBar line={line} amount={amount} selected={selected} />}
               </button>
 
               {hasChildren && isOpen && (
-                <div className="px-3.5 pb-3.5 -mt-0.5">
-                  <p className="text-tertiary text-[12px] mb-2">What kind?</p>
+                <div className="px-[18px] pb-4 -mt-1">
+                  <p className={clsx('text-[14px] font-medium mb-2.5', selected ? 'text-[#E6F2EB]' : 'text-secondary')}>What kind?</p>
                   <div className="flex flex-wrap gap-2">
                     {shown.map((c) => (
-                      <Chip
+                      <KindChip
                         key={c.id}
-                        selected={value === c.id}
+                        on={value === c.id}
+                        dark={selected}
                         onClick={() => {
                           onChange(c.id)
                           setQuery('')
                         }}
-                        className="h-10 px-3.5 text-[14px]"
                       >
-                        <EmojiIcon emoji={c.icon} size={16} />
+                        <CategoryIcon category={c} size={17} />
                         <span>{c.name}</span>
-                        {budgetLines?.get(c.id) && (
-                          <span className="text-[11px] font-semibold" style={{ color: BUDGET_STATUS_COLOR[budgetLines.get(c.id)!.status] }}>
-                            {budgetLines.get(c.id)!.remaining >= 0 ? `${formatCurrency(budgetLines.get(c.id)!.remaining)} left` : 'over'}
-                          </span>
-                        )}
-                      </Chip>
+                      </KindChip>
                     ))}
                     {parentHit && (
-                      <Chip
-                        selected={value === category.id}
+                      <KindChip
+                        on={value === category.id}
+                        dark={selected}
                         onClick={() => {
                           onChange(category.id)
                           setQuery('')
                         }}
-                        className="h-10 px-3.5 text-[14px]"
                       >
                         <span>General</span>
-                      </Chip>
+                      </KindChip>
                     )}
                   </div>
                 </div>
@@ -277,14 +271,66 @@ export function CategoryPicker({
           <button
             type="button"
             onClick={() => setCreating(true)}
-            className="rounded-2xl border border-dashed border-border px-3.5 h-14 flex items-center gap-2.5 text-[15px] font-medium text-secondary"
+            className="h-14 rounded-[22px] border-[1.5px] border-dashed border-[#C9D3CD] flex items-center justify-center gap-2 text-[15px] font-semibold text-white"
           >
-            <span className="text-[18px]">＋</span>
-            <span>New category</span>
+            <Plus size={18} /> New category
           </button>
         )}
       </div>
       {sheet}
     </>
+  )
+}
+
+/** A sub-category choice: pale green pill; on a chosen (green) card the pills are darker and the chosen one white. */
+function KindChip({ on, dark, onClick, children }: { on: boolean; dark: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={clsx(
+        'inline-flex items-center gap-[7px] h-11 px-[15px] rounded-[22px] text-[14px] font-medium whitespace-nowrap transition-colors active:scale-[0.97]',
+        on ? 'bg-[#fff] text-white' : dark ? 'bg-[#24573F] text-[#fff]' : 'bg-[#EDF3EF] text-white',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+const OVER = '#B9432F'
+const CLOSE = '#D09A3E'
+
+/** "₹180 left" or "₹6,200 over" beside the name, coloured by how close the limit is. */
+function LeftLabel({ line, selected }: { line: BudgetLine; selected: boolean }) {
+  const over = line.remaining < 0
+  const color = selected ? (over ? '#FFD2C8' : '#FDE6BC') : over ? OVER : line.status === 'warning' ? '#8A5A14' : 'var(--color-white)'
+  return (
+    <span className="text-[14px] font-semibold whitespace-nowrap shrink-0" style={{ color }}>
+      {over ? `${formatCurrency(-line.remaining)} over` : `${formatCurrency(line.remaining)} left`}
+    </span>
+  )
+}
+
+/** The two-piece bar under a category with a limit: used, then what is left; and what this expense leaves. */
+function CardBar({ line, amount, selected }: { line: BudgetLine; amount: number; selected: boolean }) {
+  const used = Math.min(100, line.limit > 0 ? (line.spent / line.limit) * 100 : 100)
+  const after = line.remaining - amount
+  const fill = selected ? '#fff' : line.remaining < 0 ? OVER : line.status === 'warning' ? CLOSE : '#317352'
+  const track = selected ? '#5E9A7C' : '#DCE5E0'
+  return (
+    <div className="mt-3">
+      <div role="img" aria-label={`${Math.round(used)} percent of the limit used`} className="flex gap-[3px] h-2 my-[5px]">
+        <span className="rounded-full min-w-2" style={{ width: `${used}%`, background: fill }} />
+        {used < 100 && <span className="flex-1 min-w-0 rounded-full" style={{ background: track }} />}
+      </div>
+      <div className={clsx('flex items-center justify-between gap-3 text-[13px] tabular-nums', selected ? 'text-[#E6F2EB]' : 'text-secondary')}>
+        <span>
+          {formatCurrency(line.spent)} of {formatCurrency(line.limit)}
+        </span>
+        <span className="text-right">{after >= 0 ? `${formatCurrency(after)} left after this` : `${formatCurrency(-after)} over after this`}</span>
+      </div>
+    </div>
   )
 }

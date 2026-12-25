@@ -28,34 +28,30 @@ export function AmountInput({ value, onChange, inputRef }: AmountInputProps) {
 
   const length = Math.max(1, value.length)
   // Long amounts shrink a little so they always fit on a phone.
-  const size = length > 9 ? 40 : length > 7 ? 48 : length > 5 ? 56 : 68
+  const size = length > 9 ? 38 : length > 7 ? 46 : length > 5 ? 54 : 60
+  const empty = !value
 
   return (
-    <div
-      className="flex flex-col items-center justify-center pt-6 pb-8 cursor-text"
-      onClick={() => ref.current?.focus()}
-    >
-      <p className="text-tertiary text-[13px] font-medium mb-3">
-        {focused || value ? 'Amount' : 'Tap anywhere to type the amount'}
-      </p>
-      <div className="flex items-baseline justify-center gap-1.5 max-w-full">
-        <span className="text-tertiary font-normal leading-none" style={{ fontSize: size * 0.55 }}>
-          {getCurrency().symbol.trim()}
-        </span>
-        <input
-          ref={ref}
-          value={value}
-          onChange={(e) => handleChange(e.target.value)}
-          inputMode="decimal"
-          placeholder="0"
-          autoComplete="off"
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          aria-label="Amount"
-          style={{ width: `${length}ch`, minWidth: '1ch', maxWidth: '100%', fontSize: size }}
-          className="bg-transparent text-white font-display font-medium leading-none tracking-[-0.035em] text-center tabular-nums placeholder:text-tertiary/60"
-        />
-      </div>
+    <div className="flex items-baseline justify-center max-w-full cursor-text" onClick={() => ref.current?.focus()}>
+      <span
+        className={`font-semibold leading-none tracking-[-0.05em] ${empty ? 'text-tertiary/70' : 'text-white'}`}
+        style={{ fontSize: size }}
+      >
+        {getCurrency().symbol.trim()}
+      </span>
+      <input
+        ref={ref}
+        value={value}
+        onChange={(e) => handleChange(e.target.value)}
+        inputMode="decimal"
+        placeholder="0"
+        autoComplete="off"
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        aria-label={focused || value ? 'Amount' : 'Amount, type or drag the scale'}
+        style={{ width: `${length}ch`, minWidth: '1ch', maxWidth: '100%', fontSize: size }}
+        className="bg-transparent border-0 outline-none text-white font-semibold leading-none tracking-[-0.05em] text-left tabular-nums placeholder:text-tertiary/70"
+      />
     </div>
   )
 }

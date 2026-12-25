@@ -13,28 +13,26 @@ interface PaymentMethodPickerProps {
 
 export function PaymentMethodPicker({ value, onChange, big }: PaymentMethodPickerProps) {
   if (big) {
+    // V2: white pills that wrap, the chosen one solid green.
     return (
-      <div className="grid grid-cols-2 gap-3">
+      <div role="radiogroup" aria-label="How did you pay?" className="flex flex-wrap gap-2">
         {PAYMENT_METHODS.map((method) => {
-          const hero = method === 'upi'
           const selected = value === method
+          const I = PAYMENT_METHOD_ICONS[method]
           return (
             <button
               key={method}
               type="button"
+              role="radio"
+              aria-checked={selected}
               onClick={() => onChange(method)}
-              aria-pressed={selected}
               className={clsx(
-                'rounded-2xl border flex items-center gap-3 px-4 text-left transition-colors active:scale-[0.98]',
-                hero ? 'col-span-2 h-[76px]' : 'h-16',
-                selected ? 'bg-accent-soft border-accent text-accent-ink' : 'bg-surface border-border text-white',
+                'h-11 pl-3.5 pr-4 rounded-[22px] inline-flex items-center gap-2 text-[14px] whitespace-nowrap transition-colors active:scale-[0.98]',
+                selected ? 'fp-gradient font-semibold' : 'bg-[#fff] text-white font-medium',
               )}
             >
-              <span className={hero ? 'text-[30px]' : 'text-[22px]'}>{(() => { const I = PAYMENT_METHOD_ICONS[method]; return <I size={hero ? 30 : 22} /> })()}</span>
-              <span className="min-w-0">
-                <span className={clsx('block font-semibold', hero ? 'text-[20px]' : 'text-[16px]')}>{PAYMENT_METHOD_LABELS[method]}</span>
-                {hero && <span className="block text-[12px] opacity-70">GPay, PhonePe, Paytm, any UPI app</span>}
-              </span>
+              <I size={17} />
+              {PAYMENT_METHOD_LABELS[method]}
             </button>
           )
         })}

@@ -4,8 +4,8 @@ export type Theme = 'light' | 'dark'
 
 const KEY = 'finance_tracker_theme'
 const EVENT = 'finance-tracker-theme'
-/** The browser / phone toolbar colour that goes with each theme. */
-const TOOLBAR: Record<Theme, string> = { light: '#f3f4f1', dark: '#f3f4f1' }
+/** The browser / phone toolbar colour: the top of the mint glow, so no grey band shows above the page. */
+const TOOLBAR: Record<Theme, string> = { light: '#ddf1e5', dark: '#ddf1e5' }
 
 /** V2 is light only, whatever was picked before. */
 export function readTheme(): Theme {
