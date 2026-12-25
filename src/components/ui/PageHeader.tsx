@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
@@ -11,7 +11,7 @@ export function PageHeader({ title, onBack, right, className }: { title: ReactNo
     <div className={cn('grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2 h-12 mb-7', className)}>
       {onBack ? (
         <button type="button" onClick={onBack} aria-label="Back" className="w-11 h-11 rounded-full bg-card flex items-center justify-center text-white transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-95">
-          <ChevronLeft size={19} strokeWidth={1.8} />
+          <ArrowLeft size={20} strokeWidth={1.8} />
         </button>
       ) : (
         <span />
@@ -36,7 +36,7 @@ export function BackLink({ label, onClick }: { label: string; onClick: () => voi
   return (
     <button type="button" onClick={onClick} className="group -ml-1 mb-4 inline-flex h-11 items-center gap-2.5 pr-3 text-secondary text-[15px] font-medium">
       <span className="w-9 h-9 rounded-full bg-card flex items-center justify-center text-white transition-transform duration-[var(--duration-quick)] ease-smooth-out group-active:scale-95">
-        <ChevronLeft size={17} strokeWidth={1.8} />
+        <ArrowLeft size={17} strokeWidth={1.8} />
       </span>
       {label}
     </button>

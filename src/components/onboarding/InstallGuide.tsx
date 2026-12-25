@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, ChevronLeft, ChevronRight, Copy, Bookmark, Download, EllipsisVertical, Monitor, Share, SquarePlus, Zap, Maximize2 } from 'lucide-react'
 import { APP_NAME } from '../../lib/config'
 import { installPlatform, promptInstall, useInstall, type InstallPlatform } from '../../lib/install'
+import { INSTALL_STEPS } from '../../lib/installSteps'
 import { Button } from '../ui/button'
 
 const ICON = `${import.meta.env.BASE_URL}icon-192.png`
@@ -14,28 +15,15 @@ interface Step {
   icon: ReactNode
 }
 
-const STEPS: Record<Exclude<InstallPlatform, 'other'>, Step[]> = {
-  ios: [
-    { title: 'Tap Share', text: 'The square with an arrow, at the bottom of Safari (top right on iPad). On the newest iPhones, tap ••• first.', icon: <Share size={18} /> },
-    { title: 'Choose “Add to Home Screen”', text: 'Scroll down the list a little if you do not see it.', icon: <SquarePlus size={18} /> },
-    { title: 'Tap Add', text: `${APP_NAME} appears on your home screen. Open it from there from now on.`, icon: <Check size={18} /> },
-  ],
-  android: [
-    { title: 'Tap the ⋮ menu', text: 'Top right of Chrome.', icon: <EllipsisVertical size={18} /> },
-    { title: 'Tap “Install app”', text: 'Some phones call it “Add to Home screen”.', icon: <Download size={18} /> },
-    { title: 'Tap Install', text: `${APP_NAME} appears with your other apps. Open it from there from now on.`, icon: <Check size={18} /> },
-  ],
-  'mac-safari': [
-    { title: 'Open the File menu', text: 'In the menu bar at the top of the screen.', icon: <Monitor size={18} /> },
-    { title: 'Choose “Add to Dock…”', text: 'Needs Safari 17 or newer.', icon: <SquarePlus size={18} /> },
-    { title: 'Click Add', text: `${APP_NAME} sits in your Dock and opens in its own window.`, icon: <Check size={18} /> },
-  ],
-  desktop: [
-    { title: 'Find the install button', text: 'At the right end of the address bar, or in the ⋮ menu under “Cast, save and share”.', icon: <Download size={18} /> },
-    { title: `Choose “Install ${APP_NAME}”`, text: 'The browser asks you to confirm.', icon: <Monitor size={18} /> },
-    { title: 'Click Install', text: 'It opens in its own window and gets a place in your Dock or taskbar.', icon: <Check size={18} /> },
-  ],
+const ICONS: Record<Exclude<InstallPlatform, 'other'>, ReactNode[]> = {
+  ios: [<Share size={18} />, <SquarePlus size={18} />, <Check size={18} />],
+  android: [<EllipsisVertical size={18} />, <Download size={18} />, <Check size={18} />],
+  'mac-safari': [<Monitor size={18} />, <SquarePlus size={18} />, <Check size={18} />],
+  desktop: [<Download size={18} />, <Monitor size={18} />, <Check size={18} />],
 }
+const STEPS = Object.fromEntries(
+  (Object.keys(INSTALL_STEPS) as Exclude<InstallPlatform, 'other'>[]).map((k) => [k, INSTALL_STEPS[k].map((s, i) => ({ ...s, icon: ICONS[k][i] }))]),
+) as Record<Exclude<InstallPlatform, 'other'>, Step[]>
 
 /** A small drawing of the screen for each step, with the thing to tap gently pulsing. */
 function Scene({ platform, step }: { platform: Exclude<InstallPlatform, 'other'>; step: number }) {
@@ -170,7 +158,7 @@ function Scene({ platform, step }: { platform: Exclude<InstallPlatform, 'other'>
  * Walks a person through putting the app on their home screen (or Dock): a one-tap install where the
  * browser offers one, otherwise the steps for their device, acted out on a small drawing of the screen.
  */
-export function InstallGuide({ onInstalled }: { onInstalled?: () => void }) {
+export function InstallGuide({ onInstalled, plain }: { onInstalled?: () => void; /** Just the numbered steps, as in Settings. */ plain?: boolean }) {
   const { canPrompt, standalone } = useInstall()
   const [platform] = useState(installPlatform)
   const [step, setStep] = useState(0)
@@ -179,7 +167,7 @@ export function InstallGuide({ onInstalled }: { onInstalled?: () => void }) {
 
   // Play the steps on a loop until the person taps one.
   useEffect(() => {
-    if (!auto || platform === 'other') return
+    if (!auto || plain || platform === 'other') return
     const id = setTimeout(() => setStep((s) => (s + 1) % 4), step === 3 ? 2600 : 2200)
     return () => clearTimeout(id)
   }, [auto, step, platform])
@@ -253,6 +241,21 @@ export function InstallGuide({ onInstalled }: { onInstalled?: () => void }) {
   }
 
   const steps = STEPS[platform]
+  if (plain) {
+    return (
+      <ol className="flex flex-col gap-4">
+        {steps.map((s, i) => (
+          <li key={s.title} className="flex gap-4">
+            <span className="w-4 shrink-0 text-white text-[16px] font-semibold leading-snug tabular-nums">{i + 1}</span>
+            <span className="min-w-0">
+              <span className="block text-white text-[15px] font-semibold leading-snug">{s.title}</span>
+              <span className="block text-secondary text-[14px] leading-snug mt-0.5">{s.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    )
+  }
   return (
     <div>
       <Scene platform={platform} step={step} />

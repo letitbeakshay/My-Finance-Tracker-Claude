@@ -267,7 +267,7 @@ function Glance({ tone, icon, label, value, status, onClick }: { tone: keyof typ
       style={{ background: `linear-gradient(165deg, #FFFFFF 0%, ${c.tint} 100%)`, boxShadow: '0 1px 3px rgba(31,45,39,0.05)' }}
     >
       <span className="flex items-center justify-between gap-3">
-        <span className="w-9 h-9 rounded-full flex items-center justify-center text-white" style={{ background: c.ink }}>
+        <span className="w-9 h-9 rounded-full flex items-center justify-center text-onfill" style={{ background: c.ink }}>
           {icon}
         </span>
         <ChevronRight size={18} strokeWidth={1.75} className="text-secondary" />

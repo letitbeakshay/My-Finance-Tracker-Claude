@@ -1,13 +1,15 @@
+import { useState } from 'react'
 import { Screen } from '@/components/ui'
 import { BackHeader } from '@/components/kit'
-import { CategoryManager } from '@/components/sections/Categories'
+import { AddCategoryButton, CategoryManager } from '@/components/sections/Categories'
 
-/** Categories on their own page (also shown inside Settings, as on the web). */
+/** Settings › Categories: the V2 grouped list. */
 export default function CategoriesScreen() {
+  const [adding, setAdding] = useState(false)
   return (
-    <Screen maxWidth={760}>
-      <BackHeader title="Categories" />
-      <CategoryManager />
+    <Screen maxWidth={560}>
+      <BackHeader title="Categories" right={<AddCategoryButton onPress={() => setAdding(true)} />} compact />
+      <CategoryManager adding={adding} onAddClose={() => setAdding(false)} />
     </Screen>
   )
 }

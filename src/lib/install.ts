@@ -37,20 +37,7 @@ export function isStandalone(): boolean {
   return installed || nav.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true
 }
 
-export type InstallPlatform = 'ios' | 'android' | 'mac-safari' | 'desktop' | 'other'
-
-/** Which set of steps to show. iPads report themselves as Macs, so touch support tells them apart. */
-export function installPlatform(): InstallPlatform {
-  if (typeof navigator === 'undefined') return 'other'
-  const ua = navigator.userAgent
-  const touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1
-  if (/iPhone|iPad|iPod/.test(ua) || touchMac) return 'ios'
-  if (/Android/.test(ua)) return 'android'
-  const safari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\/|OPR\//.test(ua)
-  if (/Macintosh/.test(ua) && safari) return 'mac-safari'
-  if (/Chrome\/|Edg\//.test(ua)) return 'desktop'
-  return 'other'
-}
+export { installPlatform, type InstallPlatform } from './installSteps'
 
 /** Shows the browser's install dialog when it offered one. Resolves to whether the person said yes. */
 export async function promptInstall(): Promise<boolean> {

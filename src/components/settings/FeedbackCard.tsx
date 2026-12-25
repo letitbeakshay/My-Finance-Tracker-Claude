@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
-import clsx from 'clsx'
 import { Check, MessageSquareHeart } from 'lucide-react'
-import { Card } from '../ui/card'
+import { SettingsRow } from './AccountCard'
 import { Button } from '../ui/button'
 import { BottomSheet } from '../ui/BottomSheet'
 import { feedbackRepo } from '../../db/repository'
@@ -44,39 +43,30 @@ export function FeedbackCard() {
   }
 
   return (
-    <div className="mb-8">
-      <h3 className="text-secondary text-[13px] font-medium mb-2.5 px-1">Help us improve</h3>
-      <Card className="flex items-center gap-4">
-        <span className="w-11 h-11 rounded-full bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
-          <MessageSquareHeart size={20} />
-        </span>
-        <p className="flex-1 text-secondary text-[14px] leading-snug">Found a problem, or want something added? Tell us.</p>
-        <Button className="!w-auto px-5 !h-11 !text-[15px]" onClick={() => setOpen(true)}>
-          Send feedback
-        </Button>
-      </Card>
+    <>
+      <SettingsRow icon={MessageSquareHeart} label="Send feedback" onClick={() => setOpen(true)} />
 
-      <BottomSheet open={open} onClose={close}>
+      <BottomSheet open={open} onClose={close} label="Send feedback">
         {sent ? (
           <>
-            <div className="w-14 h-14 rounded-full bg-accent-soft border-2 border-accent flex items-center justify-center text-accent-ink mb-4">
-              <Check size={28} strokeWidth={3} />
+            <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-onfill mb-4">
+              <Check size={28} strokeWidth={2.6} />
             </div>
-            <h2 className="text-white text-[20px] font-bold mb-1">Thank you</h2>
+            <h2 className="text-white text-[22px] font-semibold mb-1">Thank you</h2>
             <p className="text-secondary text-[15px] mb-5">We read every note.</p>
             <Button onClick={close}>Done</Button>
           </>
         ) : (
           <>
-            <h2 className="text-white text-[20px] font-bold mb-4">Send feedback</h2>
-            <div className="flex flex-wrap gap-2 mb-3">
+            <h2 className="text-white text-[22px] font-semibold tracking-[-0.015em] mb-[18px]">Send feedback</h2>
+            <div className="flex flex-wrap gap-2 mb-[18px]">
               {KINDS.map((k) => (
                 <button
                   key={k.value}
                   type="button"
                   onClick={() => setKind(k.value)}
                   aria-pressed={kind === k.value}
-                  className={clsx('h-10 px-4 rounded-full border text-[14px] font-medium', kind === k.value ? 'bg-accent-soft border-accent text-accent-ink' : 'bg-surface border-border text-white')}
+                  className={`h-11 px-4 rounded-full text-[14px] font-medium transition-colors duration-[var(--duration-quick)] ${kind === k.value ? 'bg-primary text-onfill' : 'bg-card text-white'}`}
                 >
                   {k.label}
                 </button>
@@ -88,17 +78,17 @@ export function FeedbackCard() {
               maxLength={4000}
               rows={5}
               placeholder="What would you like us to know?"
-              className="w-full bg-card border border-border rounded-2xl px-4 py-3 text-white text-[16px] placeholder:text-tertiary focus:border-accent outline-none resize-none"
+              className="w-full min-h-[150px] bg-card border-0 rounded-[22px] px-[18px] py-4 text-white text-[16px] placeholder:text-tertiary outline-none resize-none"
             />
             {error && <p className="text-danger text-[14px] mt-2">{error}</p>}
-            <div className="mt-4">
-              <Button onClick={send} disabled={!text.trim() || busy}>
+            <div className="mt-[22px]">
+              <Button onClick={send} disabled={!text.trim() || busy} className="disabled:opacity-100 disabled:bg-[#d6e2da] disabled:text-secondary">
                 {busy ? 'Sending…' : 'Send'}
               </Button>
             </div>
           </>
         )}
       </BottomSheet>
-    </div>
+    </>
   )
 }

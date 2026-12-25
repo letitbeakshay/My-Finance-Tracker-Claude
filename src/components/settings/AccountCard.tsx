@@ -1,32 +1,69 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { format } from 'date-fns'
-import { Check, Eye, EyeOff } from 'lucide-react'
-import { Card } from '../ui/card'
+import { Check, ChevronRight, Eye, EyeOff, FileText, KeyRound, LogOut, type LucideIcon } from 'lucide-react'
 import { Button } from '../ui/button'
 import { BottomSheet } from '../ui/BottomSheet'
 import { useAuth, changePassword, deleteMyAccount, friendlyAuthError, passwordProblem, signOut } from '../../lib/accounts'
-import { SUPPORT_EMAIL } from '../../lib/config'
 import { dataRepo } from '../../db/repository'
 import { downloadFile } from '../../lib/download'
 
 const FIELD = 'w-full h-14 bg-card border border-border rounded-2xl px-4 text-white text-[16px] placeholder:text-tertiary focus:border-accent outline-none'
 
-/** Who is signed in, and the account actions: change password, sign out, delete the account. */
-export function AccountCard({ onSignedOut }: { onSignedOut: () => void }) {
+/** A V2 Settings row: line icon, label, and a chevron, 54px tall. A link when `href` is given. */
+export function SettingsRow({ icon: Icon, label, value, href, onClick }: { icon: LucideIcon; label: string; value?: ReactNode; href?: string; onClick?: () => void }) {
+  const inner = (
+    <>
+      <Icon size={20} strokeWidth={1.7} className="shrink-0 text-white" />
+      <span className="flex-1 min-w-0 text-white text-[16px] font-[550] leading-snug">{label}</span>
+      {value != null && <span className="text-secondary text-[14px] shrink-0">{value}</span>}
+      <ChevronRight size={18} strokeWidth={1.7} className="shrink-0 text-secondary" />
+    </>
+  )
+  const cls = 'w-full flex items-center gap-3.5 min-h-[54px] text-left transition-opacity duration-[var(--duration-quick)] active:opacity-60'
+  return href ? (
+    <a href={href} className={cls}>{inner}</a>
+  ) : (
+    <button type="button" onClick={onClick} className={cls}>{inner}</button>
+  )
+}
+
+/** The white card that holds Settings rows. */
+export function RowCard({ children }: { children: ReactNode }) {
+  return <div className="fp-glass rounded-[22px] px-[18px] py-1 flex flex-col">{children}</div>
+}
+
+/** A small muted section label above a card. */
+export function SectionLabel({ children }: { children: ReactNode }) {
+  return <h3 className="text-secondary text-[14px] font-medium mb-2.5">{children}</h3>
+}
+
+/** The person signed in: a green initial, their name and email. */
+export function ProfileHeader() {
   const { user } = useAuth()
+  const name = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : ''
+  return (
+    <div className="flex items-center gap-4 mb-7">
+      <span className="w-16 h-16 rounded-full bg-primary text-onfill text-[24px] font-semibold flex items-center justify-center shrink-0">
+        {(name || user?.email || '?').trim()[0]?.toUpperCase()}
+      </span>
+      <div className="min-w-0">
+        {name && <p className="text-white text-[22px] font-semibold leading-tight tracking-[-0.015em] [overflow-wrap:anywhere]">{name}</p>}
+        <p className="text-secondary text-[15px] [overflow-wrap:anywhere]">{user?.email}</p>
+      </div>
+    </div>
+  )
+}
+
+/** Settings › Account: change password, the legal pages, and sign out. */
+export function AccountCard({ onSignedOut }: { onSignedOut: () => void }) {
   const [pwOpen, setPwOpen] = useState(false)
-  const [delOpen, setDelOpen] = useState(false)
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [pwError, setPwError] = useState('')
   const [pwDone, setPwDone] = useState(false)
-  const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
-  const [delError, setDelError] = useState('')
-
-  const name = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : ''
   const base = import.meta.env.BASE_URL
 
   function closePw() {
@@ -58,62 +95,28 @@ export function AccountCard({ onSignedOut }: { onSignedOut: () => void }) {
     await signOut()
   }
 
-  async function handleDelete() {
-    setBusy(true)
-    setDelError('')
-    try {
-      // A copy of everything is saved to this device first, so nothing is lost by accident.
-      const json = await dataRepo.exportJSON()
-      downloadFile(json, `my-data-before-deleting-account-${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json')
-      await deleteMyAccount()
-      onSignedOut()
-    } catch {
-      setDelError('Something went wrong, so your account was not deleted. Please try again.')
-      setBusy(false)
-    }
-  }
-
   return (
-    <div className="mb-8">
-      <h3 className="text-secondary text-[13px] font-medium mb-2.5 px-1">Account</h3>
-      <Card className="flex flex-col gap-4">
-        <div className="flex flex-col items-center text-center pt-2">
-          <span className="w-20 h-20 rounded-full fp-gradient text-onfill text-[30px] font-medium flex items-center justify-center shadow-[0_14px_30px_-14px_rgba(20,20,30,.6)] ring-4 ring-[rgba(255,255,255,0.75)] dark:ring-[rgba(255,255,255,0.1)]">
-            {(name || user?.email || '?').trim()[0]?.toUpperCase()}
-          </span>
-          {name && <p className="mt-3 text-white text-[20px] font-medium tracking-[-0.02em]">{name}</p>}
-          <p className="text-tertiary text-[13px] break-all">{user?.email}</p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="secondary" onClick={() => setPwOpen(true)}>
-            Change password
-          </Button>
-          <Button variant="secondary" onClick={handleSignOut}>
-            Sign out
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
-          <a href={`${base}?page=privacy`} className="text-accent-ink underline">Privacy Policy</a>
-          <a href={`${base}?page=terms`} className="text-accent-ink underline">Terms of Use</a>
-          {SUPPORT_EMAIL && <a href={`mailto:${SUPPORT_EMAIL}`} className="text-accent-ink underline">Contact us</a>}
-        </div>
-        <button type="button" onClick={() => setDelOpen(true)} className="text-danger text-[14px] font-medium text-left h-9">
-          Delete my account
-        </button>
-      </Card>
+    <div className="mb-6">
+      <SectionLabel>Account</SectionLabel>
+      <RowCard>
+        <SettingsRow icon={KeyRound} label="Change password" onClick={() => setPwOpen(true)} />
+        <SettingsRow icon={FileText} label="Privacy Policy" href={`${base}?page=privacy`} />
+        <SettingsRow icon={FileText} label="Terms of Use" href={`${base}?page=terms`} />
+        <SettingsRow icon={LogOut} label="Sign out" onClick={handleSignOut} />
+      </RowCard>
 
-      <BottomSheet open={pwOpen} onClose={closePw}>
+      <BottomSheet open={pwOpen} onClose={closePw} label="Change password">
         {pwDone ? (
           <>
-            <div className="w-14 h-14 rounded-full bg-accent-soft border-2 border-accent flex items-center justify-center text-accent-ink mb-4">
-              <Check size={28} strokeWidth={3} />
+            <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-onfill mb-4">
+              <Check size={28} strokeWidth={2.6} />
             </div>
-            <h2 className="text-white text-[20px] font-bold mb-5">Password changed</h2>
+            <h2 className="text-white text-[22px] font-semibold mb-5">Password changed</h2>
             <Button onClick={closePw}>Done</Button>
           </>
         ) : (
           <>
-            <h2 className="text-white text-[20px] font-bold mb-4">Change password</h2>
+            <h2 className="text-white text-[22px] font-semibold tracking-[-0.015em] mb-4">Change password</h2>
             <div className="flex flex-col gap-3 mb-4">
               <div className="relative">
                 <Input
@@ -137,43 +140,58 @@ export function AccountCard({ onSignedOut }: { onSignedOut: () => void }) {
           </>
         )}
       </BottomSheet>
+    </div>
+  )
+}
 
-      <BottomSheet
-        open={delOpen}
-        onClose={() => {
-          setDelOpen(false)
-          setTyped('')
-          setDelError('')
-        }}
-      >
-        <h2 className="text-white text-[20px] font-bold mb-2">Delete your account?</h2>
+/** Settings › Data: delete the account, after typing DELETE. A copy of the data is downloaded first. */
+export function DeleteAccountButton({ onSignedOut, className }: { onSignedOut: () => void; className?: string }) {
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  function close() {
+    setOpen(false)
+    setTyped('')
+    setError('')
+  }
+
+  async function handleDelete() {
+    setBusy(true)
+    setError('')
+    try {
+      // A copy of everything is saved to this device first, so nothing is lost by accident.
+      const json = await dataRepo.exportJSON()
+      downloadFile(json, `my-data-before-deleting-account-${format(new Date(), 'yyyy-MM-dd')}.json`, 'application/json')
+      await deleteMyAccount()
+      onSignedOut()
+    } catch {
+      setError('Something went wrong, so your account was not deleted. Please try again.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={className}>
+        Delete my account
+      </button>
+      <BottomSheet open={open} onClose={close} label="Delete your account">
+        <h2 className="text-white text-[22px] font-semibold tracking-[-0.015em] mb-2">Delete your account?</h2>
         <p className="text-secondary text-[14px] mb-4 leading-relaxed">
           This permanently deletes your account and every expense, income, loan, budget, category and savings plan. It cannot be undone. A copy of your data is saved to this device first. To continue, type{' '}
           <span className="text-white font-semibold">DELETE</span>.
         </p>
-        <Input
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder="Type DELETE"
-          autoCapitalize="characters"
-          className={`${FIELD} mb-4`}
-        />
-        {delError && <p className="text-danger text-[14px] mb-3">{delError}</p>}
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type DELETE" autoCapitalize="characters" className={`${FIELD} mb-4`} />
+        {error && <p className="text-danger text-[14px] mb-3">{error}</p>}
         <div className="flex gap-3">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setDelOpen(false)
-              setTyped('')
-            }}
-          >
-            Cancel
-          </Button>
+          <Button variant="secondary" onClick={close}>Cancel</Button>
           <Button onClick={handleDelete} disabled={busy || typed.trim() !== 'DELETE'} className="bg-danger! text-onfill!">
             Delete my account
           </Button>
         </div>
       </BottomSheet>
-    </div>
+    </>
   )
 }

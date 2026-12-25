@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { BottomSheet } from '../ui/BottomSheet'
 import { Button } from '../ui/button'
-import { Chip } from '../ui/Chip'
 import { categoryRepo } from '../../db/repository'
 import type { Category } from '../../types'
-import { EmojiIcon } from '../ui/EmojiIcon'
 import { PICKABLE_ICONS } from '../../lib/emojiIcons'
 
 interface NewCategorySheetProps {
@@ -44,44 +42,44 @@ export function NewCategorySheet({ open, onClose, onCreated, initial, parents, d
     setParentId(null)
   }
 
+  const pill = (on: boolean) =>
+    `h-10 px-4 rounded-full text-[14px] font-medium transition-colors duration-[var(--duration-quick)] ${on ? 'bg-primary text-onfill' : 'bg-card text-white'}`
+
   return (
-    <BottomSheet open={open} onClose={onClose}>
-      <h2 className="text-white text-[20px] font-bold mb-5">
+    <BottomSheet open={open} onClose={onClose} label={initial ? 'Edit category' : 'New category'}>
+      <h2 className="text-white text-[22px] font-semibold leading-tight tracking-[-0.015em] mb-[18px]">
         {initial ? 'Edit category' : 'New category'}
       </h2>
 
-      <div className="flex items-center gap-3 mb-5">
-        <div className="w-14 h-14 rounded-full bg-card border border-border flex items-center justify-center text-secondary shrink-0">
-          <EmojiIcon emoji={icon} name={name} size={26} />
-        </div>
-        <Input
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Category name"
-          className="flex-1 h-14 bg-card border border-border rounded-2xl px-4 text-white text-[16px]"
-        />
-      </div>
+      <Input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        aria-label="Category name"
+        placeholder="Category name"
+        className="w-full h-[58px] bg-card border-0 rounded-[18px] px-[18px] text-white text-[17px] font-[550] shadow-[inset_0_0_0_2px_#317352] mb-[18px]"
+      />
 
       {parents && parents.length > 0 && (
-        <div className="mb-5">
-          <p className="text-secondary text-[13px] font-medium mb-2.5">Place it under</p>
+        <div className="mb-[18px]">
+          <p className="text-secondary text-[14px] font-medium mb-2.5">Place it under</p>
           <div className="flex flex-wrap gap-2">
-            <Chip selected={parentId === null} onClick={() => setParentId(null)} className="h-9 px-3 text-[14px]">
-              Top level
-            </Chip>
+            <button type="button" aria-pressed={parentId === null} onClick={() => setParentId(null)} className={pill(parentId === null)}>
+              Its own group
+            </button>
             {parents
               .filter((p) => p.id !== initial?.id)
               .map((p) => (
-                <Chip key={p.id} selected={parentId === p.id} onClick={() => setParentId(p.id)} className="h-9 px-3 text-[14px]">
+                <button key={p.id} type="button" aria-pressed={parentId === p.id} onClick={() => setParentId(p.id)} className={pill(parentId === p.id)}>
                   {p.name}
-                </Chip>
+                </button>
               ))}
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-6 gap-2 mb-6 max-h-[28dvh] overflow-y-auto">
+      <p className="text-secondary text-[14px] font-medium mb-2.5">Pick an icon</p>
+      <div className="grid grid-cols-6 gap-2 mb-[22px] max-h-[30dvh] overflow-y-auto">
         {Object.entries(PICKABLE_ICONS).map(([key, Icon]) => {
           const value = `i:${key}`
           const on = icon === value
@@ -92,20 +90,15 @@ export function NewCategorySheet({ open, onClose, onCreated, initial, parents, d
               aria-label={key}
               aria-pressed={on}
               onClick={() => setIcon(value)}
-              className="aspect-square rounded-2xl flex items-center justify-center border transition-colors"
-              style={{
-                borderColor: on ? 'var(--color-accent)' : 'var(--color-border)',
-                background: on ? 'var(--color-accent-soft)' : 'var(--color-surface)',
-                color: on ? 'var(--color-accent-ink)' : 'var(--color-secondary)',
-              }}
+              className={`h-[50px] rounded-2xl flex items-center justify-center transition-colors duration-[var(--duration-quick)] ${on ? 'bg-primary text-onfill' : 'bg-card text-white'}`}
             >
-              <Icon size={22} />
+              <Icon size={22} strokeWidth={1.8} />
             </button>
           )
         })}
       </div>
 
-      <Button onClick={handleSave} disabled={!name.trim()}>
+      <Button onClick={handleSave} disabled={!name.trim()} className="disabled:opacity-100 disabled:bg-[#d6e2da] disabled:text-secondary">
         {initial ? 'Save changes' : 'Create category'}
       </Button>
     </BottomSheet>

@@ -167,8 +167,9 @@ function SignedInApp({ name }: { name?: string }) {
           </motion.div>
         )}
         {route === 'settings' && (
-          <motion.div key="settings" variants={tabSwap} initial="initial" animate="animate" exit="exit" className={tabPage}>
-            <div className={column}>
+          <motion.div key="settings" variants={tabSwap} initial="initial" animate="animate" exit="exit" className="flex-1 min-h-0 relative">
+            {/* Settings scrolls inside each of its pages, so it can slide between Settings, Categories and accounts. */}
+            <div className={`${column} h-full`}>
               <SettingsScreen
                 onBack={() => setRoute('home')}
                 onSignedOut={() => setRoute('home')}

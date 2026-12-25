@@ -1,37 +1,39 @@
-import { useState } from 'react'
-import { Linking, Pressable, View } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Linking, Platform, Pressable, TextInput, View } from 'react-native'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { format } from 'date-fns'
-import { LockKeyhole, ChevronDown, MessageSquareHeart } from 'lucide-react-native'
-import { dataRepo, feedbackRepo, paymentAccountRepo, settingsRepo } from '@shared/db/repository'
+import { ChevronDown, ChevronRight, CreditCard, FileText, KeyRound, LayoutGrid, Lock, LogOut, MessageSquareHeart, type LucideIcon } from 'lucide-react-native'
+import { dataRepo, feedbackRepo, settingsRepo } from '@shared/db/repository'
 import { ensureSeeded, resetSeeding } from '@shared/db/seed'
 import { usePaymentAccounts } from '@shared/hooks/useLiveData'
 import { changePassword, deleteMyAccount, friendlyAuthError, passwordProblem, signOut } from '@shared/lib/accounts'
-import { APP_NAME, SUPPORT_EMAIL } from '@shared/lib/config'
+import { APP_NAME } from '@shared/lib/config'
 import { CURRENCIES, getCurrency, setCurrency } from '@shared/lib/currency'
-import type { PaymentAccount } from '@shared/types'
-import { Button, Card, PageHeader, Screen, Txt } from '@/components/ui'
-import { Choice, ChoiceRow, Input, Segmented, Sheet, confirm, notify } from '@/components/kit'
-import { CategoryBadgeIcon } from '@/components/home'
+import { buildTree } from '@shared/lib/categoryTree'
+import { INSTALL_STEPS, installPlatform } from '@shared/lib/installSteps'
+import { Button, NO_OUTLINE, PageHeader, Screen, Txt } from '@/components/ui'
+import { Choice, ChoiceRow, Input, Sheet, notify } from '@/components/kit'
 import { Field } from '@/components/SignInScreen'
 import { SharingCards } from '@/components/sections/Sharing'
-import { CategoryManager } from '@/components/sections/Categories'
-import { AccountForm } from '@/components/sections/Accounts'
 import { exportFile } from '@/lib/exportFile'
 import { useAuth } from '@/lib/auth'
 import { useMonth } from '@/lib/month'
-import { setScheme, useTheme } from '@/theme'
+import { FONT, useTheme } from '@/theme'
 
 const WEB = 'https://faithfulportion.site/app/'
 
 export default function SettingsScreen() {
   const t = useTheme()
   const { user, name } = useAuth()
-  useMonth() // keeps the currency in step with the account
+  const m = useMonth() // keeps the currency in step with the account
+  const accounts = usePaymentAccounts()
   const [sheet, setSheet] = useState<'currency' | 'feedback' | 'password' | 'deleteAccount' | 'deleteAll' | null>(null)
   const [exporting, setExporting] = useState<'csv' | 'json' | null>(null)
-  const label = (text: string) => <Txt weight="medium" size={13} color={t.secondary} style={{ marginBottom: 10, paddingHorizontal: 4 }}>{text}</Txt>
+  const groups = buildTree(m.categories.filter((c) => !c.archived)).length
+  const accountCount = (accounts ?? []).filter((a) => !a.archived).length
+  const platform = Platform.OS === 'web' ? installPlatform() : 'other'
+  const install = platform === 'other' ? undefined : INSTALL_STEPS[platform]
 
   async function exportAs(kind: 'csv' | 'json') {
     setExporting(kind)
@@ -47,85 +49,86 @@ export default function SettingsScreen() {
   }
 
   return (
-    <Screen maxWidth={720}>
+    <Screen maxWidth={560}>
       <PageHeader title="Settings" onBack={() => router.navigate('/')} />
 
-      {/* Account */}
-      {label('Account')}
-      <Card style={{ marginBottom: 32 }}>
-        <View style={{ alignItems: 'center', paddingTop: 8 }}>
-          <View style={{ width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: t.action, borderWidth: 4, borderColor: t.scheme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.75)' }}>
-            <Txt weight="medium" size={30} color={t.onPrimary}>{(name || user?.email || '?').trim()[0]?.toUpperCase()}</Txt>
-          </View>
-          {name ? <Txt weight="medium" size={20} style={{ marginTop: 12, letterSpacing: -0.4 }}>{name}</Txt> : null}
-          <Txt size={13} color={t.tertiary}>{user?.email}</Txt>
+      {/* Profile */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: -8, marginBottom: 28 }}>
+        <View style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: t.primary }}>
+          <Txt weight="semibold" size={24} color={t.onPrimary}>{(name || user?.email || '?').trim()[0]?.toUpperCase()}</Txt>
         </View>
-        <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-          <Button variant="secondary" title="Change password" onPress={() => setSheet('password')} style={{ flex: 1 }} />
-          <Button variant="secondary" title="Sign out" onPress={() => signOut()} style={{ flex: 1 }} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {name ? <Txt weight="semibold" size={22} style={{ letterSpacing: -0.3 }}>{name}</Txt> : null}
+          <Txt size={15} color={t.secondary}>{user?.email}</Txt>
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 4, marginTop: 16 }}>
-          <LinkText label="Privacy Policy" onPress={() => Linking.openURL(`${WEB}?page=privacy`)} />
-          <LinkText label="Terms of Use" onPress={() => Linking.openURL(`${WEB}?page=terms`)} />
-          {SUPPORT_EMAIL ? <LinkText label="Contact us" onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} /> : null}
-        </View>
-        <Pressable onPress={() => setSheet('deleteAccount')} accessibilityRole="button" style={{ height: 36, justifyContent: 'center', marginTop: 12 }}>
-          <Txt weight="medium" size={14} color={t.danger}>Delete my account</Txt>
-        </Pressable>
-      </Card>
+      </View>
 
-      {/* Privacy */}
-      {label('Privacy')}
-      <Card style={{ marginBottom: 32, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
-          <LockKeyhole size={19} color={t.text} />
-        </View>
-        <Txt size={14} color={t.secondary} style={{ flex: 1, lineHeight: 19 }}>Your amounts, names and notes are encrypted before they are saved. Our database shows only scrambled text.</Txt>
-      </Card>
+      <Label>Account</Label>
+      <Rows>
+        <Row icon={KeyRound} label="Change password" onPress={() => setSheet('password')} />
+        <Row icon={FileText} label="Privacy Policy" onPress={() => Linking.openURL(`${WEB}?page=privacy`)} />
+        <Row icon={FileText} label="Terms of Use" onPress={() => Linking.openURL(`${WEB}?page=terms`)} />
+        <Row icon={LogOut} label="Sign out" onPress={() => signOut()} />
+      </Rows>
 
-      {/* Sharing */}
-      {label('Sharing')}
+      {/* How the records are kept */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 24, marginBottom: 28 }}>
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E3EFE8', alignItems: 'center', justifyContent: 'center' }}>
+          <Lock size={18} color="#317352" strokeWidth={1.8} />
+        </View>
+        <Txt size={14} color={t.secondary} style={{ flex: 1, lineHeight: 20 }}>Your amounts, names and notes are encrypted before they are saved. Our database shows only scrambled text.</Txt>
+      </View>
+
+      <Label>Sharing</Label>
       <View style={{ marginBottom: 16 }}><SharingCards /></View>
 
-      <CategoryManager />
-      <AccountManager />
+      <Label>Your lists</Label>
+      <Rows>
+        <Row icon={LayoutGrid} label="Categories" value={`${groups} group${groups === 1 ? '' : 's'}`} onPress={() => router.push('/categories')} />
+        <Row icon={CreditCard} label="Bank accounts & cards" value={accounts ? String(accountCount) : undefined} onPress={() => router.push('/payment-accounts')} />
+      </Rows>
 
-      {/* Data */}
-      {label('Data')}
-      <Card style={{ marginBottom: 32, gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <Txt size={14} color={t.secondary}>Currency</Txt>
-          <Pressable onPress={() => setSheet('currency')} accessibilityRole="button" style={{ width: 230, height: 44, borderRadius: 14, paddingHorizontal: 14, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Txt size={15} numberOfLines={1} style={{ flex: 1 }}>{getCurrency().symbol.trim()} {getCurrency().name}</Txt>
-            <ChevronDown size={16} color={t.tertiary} />
-          </Pressable>
+      <View style={{ height: 24 }} />
+      <Label>App</Label>
+      <Pressable onPress={() => setSheet('currency')} accessibilityRole="button" accessibilityLabel={`Currency, ${getCurrency().code}`} style={({ pressed }) => ({ minHeight: 58, borderRadius: 22, backgroundColor: t.card, boxShadow: t.shadow, paddingLeft: 18, paddingRight: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, opacity: pressed ? 0.8 : 1 })}>
+        <Txt size={15} color={t.secondary}>Currency</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Txt weight="medium" size={15}>{getCurrency().symbol.trim()} {getCurrency().code}</Txt>
+          <ChevronDown size={16} color={t.secondary} strokeWidth={1.7} />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <Txt size={14} color={t.secondary}>Theme</Txt>
-          <View style={{ width: 190 }}>
-            <Segmented value={t.scheme} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} onChange={setScheme} />
+      </Pressable>
+      <Rows>
+        <Row icon={MessageSquareHeart} label="Send feedback" onPress={() => setSheet('feedback')} />
+      </Rows>
+
+      {install && (
+        <View style={{ backgroundColor: t.card, borderRadius: 22, padding: 18, marginTop: 24, boxShadow: t.shadow }}>
+          <Txt weight="semibold" size={19} style={{ letterSpacing: -0.3, marginBottom: 16 }}>Install the app</Txt>
+          <View style={{ gap: 16 }}>
+            {install.map((s, i) => (
+              <View key={s.title} style={{ flexDirection: 'row', gap: 16 }}>
+                <Txt weight="semibold" size={16} style={{ width: 16 }}>{i + 1}</Txt>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Txt weight="semibold" size={15}>{s.title}</Txt>
+                  <Txt size={14} color={t.secondary} style={{ marginTop: 2, lineHeight: 20 }}>{s.text}</Txt>
+                </View>
+              </View>
+            ))}
           </View>
         </View>
-        <View style={{ flexDirection: 'row', gap: 12, paddingTop: 4 }}>
-          <Button variant="secondary" title="Export CSV" onPress={() => exportAs('csv')} loading={exporting === 'csv'} style={{ flex: 1 }} />
-          <Button variant="secondary" title="Export JSON" onPress={() => exportAs('json')} loading={exporting === 'json'} style={{ flex: 1 }} />
-        </View>
-      </Card>
+      )}
 
-      {/* Help us improve */}
-      {label('Help us improve')}
-      <Card style={{ marginBottom: 32 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <MessageSquareHeart size={20} color={t.accentInk} />
-          </View>
-          <Txt size={14} color={t.secondary} style={{ flex: 1, lineHeight: 19 }}>Found a problem, or want something added? Tell us.</Txt>
+      <View style={{ height: 28 }} />
+      <Label>Data</Label>
+      <View style={{ gap: 10, marginBottom: 28 }}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button variant="secondary" title="Export CSV" onPress={() => exportAs('csv')} loading={exporting === 'csv'} style={{ flex: 1, height: 50 }} />
+          <Button variant="secondary" title="Export JSON" onPress={() => exportAs('json')} loading={exporting === 'json'} style={{ flex: 1, height: 50 }} />
         </View>
-        <Button title="Send feedback" onPress={() => setSheet('feedback')} style={{ marginTop: 14, height: 46 }} />
-      </Card>
-
-      <Button variant="secondary" title="Delete All Data" onPress={() => setSheet('deleteAll')} style={{ marginBottom: 32 }} textColor={t.danger} />
-      <Txt size={12} color={t.tertiary} style={{ textAlign: 'center' }}>{APP_NAME} · v{Constants.expoConfig?.version ?? '1.0'}</Txt>
+        <Button variant="secondary" title="Delete all data" onPress={() => setSheet('deleteAll')} textColor={t.danger} style={{ height: 50 }} />
+        <Button variant="secondary" title="Delete my account" onPress={() => setSheet('deleteAccount')} textColor={t.danger} style={{ height: 50 }} />
+      </View>
+      <Txt size={13} color={t.secondary} style={{ textAlign: 'center' }}>{APP_NAME} v{(Constants.expoConfig?.version ?? '1.0').split('.').slice(0, 2).join('.')}</Txt>
 
       <Sheet open={sheet === 'currency'} onClose={() => setSheet(null)} title="Currency">
         <ChoiceRow>
@@ -156,60 +159,27 @@ export default function SettingsScreen() {
   )
 }
 
-function LinkText({ label, onPress }: { label: string; onPress: () => void }) {
+function Label({ children }: { children: string }) {
   const t = useTheme()
-  return (
-    <Pressable onPress={onPress} accessibilityRole="link">
-      <Txt size={13} color={t.accentInk} style={{ textDecorationLine: 'underline' }}>{label}</Txt>
-    </Pressable>
-  )
+  return <Txt weight="medium" size={14} color={t.secondary} style={{ marginBottom: 10 }}>{children}</Txt>
 }
 
-/** The web's "Bank Accounts & Cards" list in Settings: each with Edit and Delete. */
-function AccountManager() {
+/** The white card that holds Settings rows. */
+function Rows({ children }: { children: ReactNode }) {
   const t = useTheme()
-  const accounts = usePaymentAccounts()
-  const [editing, setEditing] = useState<PaymentAccount | 'new' | null>(null)
-  const active = (accounts ?? []).filter((a) => !a.archived)
-  async function remove(a: PaymentAccount) {
-    if (!(await confirm(`Delete ${a.label}?`, 'Expenses already paid from it keep their record; it is just hidden from the list.'))) return
-    try {
-      await paymentAccountRepo.remove(a.id)
-    } catch {
-      notify('Could not delete', 'Check your internet and try again.')
-    }
-  }
+  return <View style={{ backgroundColor: t.card, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 4, boxShadow: t.shadow }}>{children}</View>
+}
+
+/** A V2 Settings row: line icon, label, optional value, chevron. */
+function Row({ icon: Icon, label, value, onPress }: { icon: LucideIcon; label: string; value?: string; onPress: () => void }) {
+  const t = useTheme()
   return (
-    <View style={{ marginBottom: 32 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <Txt weight="medium" size={13} color={t.secondary} style={{ paddingHorizontal: 4 }}>Bank Accounts &amp; Cards</Txt>
-        <Pressable onPress={() => setEditing('new')} accessibilityRole="button" hitSlop={8}>
-          <Txt weight="semibold" size={14} color={t.accentInk}>+ Add</Txt>
-        </Pressable>
-      </View>
-      {active.length === 0 ? (
-        <Txt size={14} color={t.secondary}>Add your bank accounts or credit cards to pick a specific one when logging an expense.</Txt>
-      ) : (
-        <View style={{ gap: 8 }}>
-          {active.map((a) => (
-            <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, paddingHorizontal: 16, borderRadius: 16, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border }}>
-              <CategoryBadgeIcon category={{ id: a.id, name: a.label, icon: a.icon, createdAt: 0 }} color={t.secondary} size={20} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt size={15} numberOfLines={1}>{a.label}</Txt>
-                {a.bankName || a.last4 ? <Txt size={12} color={t.tertiary} numberOfLines={1}>{[a.bankName, a.last4 ? `•••• ${a.last4}` : null].filter(Boolean).join(' · ')}</Txt> : null}
-              </View>
-              <Pressable onPress={() => setEditing(a)} accessibilityRole="button" accessibilityLabel={`Edit ${a.label}`} hitSlop={6} style={{ paddingHorizontal: 8 }}>
-                <Txt weight="medium" size={13} color={t.secondary}>Edit</Txt>
-              </Pressable>
-              <Pressable onPress={() => remove(a)} accessibilityRole="button" accessibilityLabel={`Delete ${a.label}`} hitSlop={6} style={{ paddingHorizontal: 8 }}>
-                <Txt weight="medium" size={13} color={t.danger}>Delete</Txt>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      )}
-      {editing && <AccountForm key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
-    </View>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.6 : 1 })}>
+      <Icon size={20} color={t.text} strokeWidth={1.7} />
+      <Txt weight="medium" size={16} style={{ flex: 1 }}>{label}</Txt>
+      {value ? <Txt size={14} color={t.secondary}>{value}</Txt> : null}
+      <ChevronRight size={18} color={t.secondary} strokeWidth={1.7} />
+    </Pressable>
   )
 }
 
@@ -314,7 +284,7 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
     }
   }
   return (
-    <Sheet open onClose={onClose} title={sent ? 'Thank you' : 'Send an idea or a problem'}>
+    <Sheet open onClose={onClose} title={sent ? 'Thank you' : 'Send feedback'}>
       {sent ? (
         <>
           <Txt size={15} color={t.secondary}>We read every message.</Txt>
@@ -322,13 +292,26 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
         </>
       ) : (
         <>
-          <ChoiceRow>
-            <Choice label="An idea" active={kind === 'idea'} onPress={() => setKind('idea')} />
-            <Choice label="A problem" active={kind === 'problem'} onPress={() => setKind('problem')} />
-            <Choice label="Something else" active={kind === 'other'} onPress={() => setKind('other')} />
-          </ChoiceRow>
-          <Input value={message} onChangeText={setMessage} multiline placeholder="Tell us what you think" autoFocus />
-          <Button variant="gradient" title="Send" onPress={send} loading={busy} disabled={!message.trim()} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {([['idea', 'An idea'], ['problem', 'A problem'], ['other', 'Something else']] as const).map(([value, label]) => {
+              const on = kind === value
+              return (
+                <Pressable key={value} onPress={() => setKind(value)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: on ? t.primary : t.card }}>
+                  <Txt weight="medium" size={14} color={on ? t.onPrimary : t.text}>{label}</Txt>
+                </Pressable>
+              )
+            })}
+          </View>
+          <TextInput
+            value={message}
+            onChangeText={setMessage}
+            multiline
+            placeholder="What would you like us to know?"
+            placeholderTextColor={t.tertiary}
+            autoFocus
+            style={[{ minHeight: 150, borderRadius: 22, backgroundColor: t.card, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 16, fontFamily: FONT.regular, fontSize: 16, color: t.text, textAlignVertical: 'top' }, NO_OUTLINE]}
+          />
+          <Button title="Send" onPress={send} loading={busy} disabled={!message.trim()} style={{ height: 56 }} />
         </>
       )}
     </Sheet>

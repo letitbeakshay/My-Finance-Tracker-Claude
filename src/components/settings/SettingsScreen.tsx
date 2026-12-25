@@ -1,18 +1,16 @@
 import { useState } from 'react'
+import { format } from 'date-fns'
+import { CreditCard, LayoutGrid } from 'lucide-react'
 import { PageHeader } from '../ui/PageHeader'
 import { Input } from '@/components/ui/input'
-import { format } from 'date-fns'
-import { CategoryManager } from './CategoryManager'
+import { AccountCard, DeleteAccountButton, ProfileHeader, RowCard, SectionLabel, SettingsRow } from './AccountCard'
+import { CategoriesPage } from './CategoriesPage'
 import { PaymentAccountManager } from './PaymentAccountManager'
-import { AccountCard } from './AccountCard'
 import { FeedbackCard } from './FeedbackCard'
 import { PrivacyCard } from './PrivacyCard'
 import { SharingCard } from './SharingCard'
 import { TourCard } from '../tour/TourCard'
 import { InstallGuide } from '../onboarding/InstallGuide'
-import { Card } from '../ui/card'
-import { SegmentedControl } from '../ui/SegmentedControl'
-import { useTheme, type Theme } from '../../lib/theme'
 import { Button } from '../ui/button'
 import { CurrencySelect } from '../ui/CurrencySelect'
 import { getCurrency, setCurrency } from '../../lib/currency'
@@ -21,6 +19,8 @@ import { dataRepo, settingsRepo } from '../../db/repository'
 import { ensureSeeded, resetSeeding } from '../../db/seed'
 import { downloadFile } from '../../lib/download'
 import { APP_NAME } from '../../lib/config'
+import { useAllCategories, useAllPaymentAccounts } from '../../hooks/useLiveData'
+import { buildTree } from '../../lib/categoryTree'
 
 interface SettingsScreenProps {
   onBack: () => void
@@ -29,11 +29,20 @@ interface SettingsScreenProps {
   onViewShared: (person: { id: string; name: string }) => void
 }
 
+/** Which page is showing: Settings itself, Categories, or Bank accounts & cards (transitions.dev page slide). */
+type Page = 1 | 2 | 3
+
+const PILL = 'h-[50px] rounded-[25px] bg-card text-[15px] font-semibold flex items-center justify-center px-4 transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-[0.98]'
+
 export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsScreenProps) {
-  const { theme, set: setTheme } = useTheme()
+  const [page, setPage] = useState<Page>(1)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [typed, setTyped] = useState('')
   const [deleteError, setDeleteError] = useState('')
+  const categories = useAllCategories()
+  const accounts = useAllPaymentAccounts()
+  const groups = buildTree((categories ?? []).filter((c) => !c.archived)).length
+  const accountCount = (accounts ?? []).filter((a) => !a.archived).length
 
   async function handleExportCSV() {
     const csv = await dataRepo.exportCSV()
@@ -63,36 +72,42 @@ export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsSc
     }
   }
 
+  function go(next: Page) {
+    setPage(next)
+    // Each page starts at its top.
+    requestAnimationFrame(() => document.querySelector(`[data-settings-page="${next}"]`)?.scrollTo({ top: 0 }))
+  }
+
   return (
-    <div className="px-6 pt-3 pb-10 overflow-y-auto h-full">
-      <PageHeader title="Settings" onBack={onBack} />
+    <div className="t-page-slide h-full" data-page={page}>
+      <section className="t-page overflow-y-auto" data-page-id="1" data-settings-page="1" aria-hidden={page !== 1} inert={page !== 1}>
+        <div className="px-5 pt-3 pb-32 md:pb-12">
+          <PageHeader title="Settings" onBack={onBack} className="mb-5" />
 
-      <AccountCard onSignedOut={onSignedOut} />
+          <ProfileHeader />
 
-      <PrivacyCard />
+          <AccountCard onSignedOut={onSignedOut} />
 
-      <SharingCard onView={onViewShared} />
+          <PrivacyCard />
 
-      <CategoryManager />
+          <SharingCard onView={onViewShared} />
 
-      <PaymentAccountManager />
+          <div className="mb-6">
+            <SectionLabel>Your lists</SectionLabel>
+            <RowCard>
+              <SettingsRow icon={LayoutGrid} label="Categories" value={categories ? `${groups} group${groups === 1 ? '' : 's'}` : undefined} onClick={() => go(2)} />
+              <SettingsRow icon={CreditCard} label="Bank accounts & cards" value={accounts ? accountCount : undefined} onClick={() => go(3)} />
+            </RowCard>
+          </div>
 
-      <div className="mb-8">
-        <h3 className="text-secondary text-[13px] font-medium mb-2.5 px-1">Install the app</h3>
-        <Card>
-          <InstallGuide />
-        </Card>
-      </div>
-
-      <div className="mb-8">
-        <h3 className="text-secondary text-[13px] font-medium mb-2.5 px-1">Data</h3>
-        <Card className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-secondary text-[14px]">Currency</span>
-            <div className="w-[230px]">
+          <div className="mb-6 flex flex-col gap-3">
+            <SectionLabel>App</SectionLabel>
+            <div className="fp-glass rounded-[22px] pl-[18px] pr-2 min-h-[58px] flex items-center justify-between gap-3 -mt-2.5">
+              <span className="text-secondary text-[15px]">Currency</span>
               <CurrencySelect
+                short
                 value={getCurrency().code}
-                className="h-11 text-[15px]"
+                className="h-11 w-auto border-0 bg-transparent shadow-none px-3 gap-2 text-white text-[15px] font-[550] focus-visible:ring-0"
                 onChange={async (code) => {
                   await settingsRepo.setCurrency(code)
                   setCurrency(code)
@@ -101,52 +116,51 @@ export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsSc
                 }}
               />
             </div>
+            <RowCard>
+              <TourCard />
+              <FeedbackCard />
+            </RowCard>
           </div>
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-secondary text-[14px]">Theme</span>
-            <div className="w-[190px]">
-              <SegmentedControl<Theme>
-                options={[
-                  { value: 'light', label: 'Light' },
-                  { value: 'dark', label: 'Dark' },
-                ]}
-                value={theme}
-                onChange={setTheme}
-              />
+
+          <div className="fp-glass rounded-[22px] p-[18px] mb-7">
+            <h2 className="text-white text-[19px] font-semibold tracking-[-0.015em] mb-4">Install the app</h2>
+            <InstallGuide plain />
+          </div>
+
+          <div className="mb-7">
+            <SectionLabel>Data</SectionLabel>
+            <div className="flex flex-col gap-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <button type="button" onClick={handleExportCSV} className={`${PILL} text-white`}>Export CSV</button>
+                <button type="button" onClick={handleExportJSON} className={`${PILL} text-white`}>Export JSON</button>
+              </div>
+              <button type="button" onClick={() => setConfirmDelete(true)} className={`${PILL} text-danger`}>Delete all data</button>
+              <DeleteAccountButton onSignedOut={onSignedOut} className={`${PILL} text-danger`} />
             </div>
           </div>
-          <div className="flex gap-3 pt-1">
-            <Button variant="secondary" onClick={handleExportCSV}>
-              Export CSV
-            </Button>
-            <Button variant="secondary" onClick={handleExportJSON}>
-              Export JSON
-            </Button>
-          </div>
-        </Card>
-      </div>
 
-      <TourCard />
+          <p className="text-secondary text-[13px] text-center">{APP_NAME} v1.0</p>
+        </div>
+      </section>
 
-      <FeedbackCard />
+      <section className="t-page overflow-y-auto" data-page-id="2" data-settings-page="2" aria-hidden={page !== 2} inert={page !== 2}>
+        <CategoriesPage onBack={() => go(1)} />
+      </section>
 
-      <div className="mb-8">
-        <Button variant="secondary" onClick={() => setConfirmDelete(true)} className="text-danger!">
-          Delete All Data
-        </Button>
-      </div>
-
-      <p className="text-tertiary text-[12px] text-center">{APP_NAME} · v1.0</p>
+      <section className="t-page overflow-y-auto" data-page-id="3" data-settings-page="3" aria-hidden={page !== 3} inert={page !== 3}>
+        <PaymentAccountManager onBack={() => go(1)} />
+      </section>
 
       <BottomSheet
         open={confirmDelete}
+        label="Delete all data"
         onClose={() => {
           setConfirmDelete(false)
           setTyped('')
           setDeleteError('')
         }}
       >
-        <h2 className="text-white text-[20px] font-bold mb-2">Delete all data?</h2>
+        <h2 className="text-white text-[22px] font-semibold tracking-[-0.015em] mb-2">Delete all data?</h2>
         <p className="text-secondary text-[14px] mb-4">
           This deletes every expense, income, loan, budget, category and account. A backup file is
           downloaded first. To continue, type <span className="text-white font-semibold">DELETE</span>.

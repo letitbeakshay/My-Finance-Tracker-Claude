@@ -7,13 +7,17 @@ import { BottomSheet } from '../ui/BottomSheet'
 import { DEMO } from '../../lib/accounts'
 import { KIND_LABEL, sharing, type Share, type ShareKind } from '../../lib/sharing'
 
-const ABOUT: Record<ShareKind, { title: string; text: string; icon: typeof Users }> = {
+const ABOUT: Record<ShareKind, { title: string; text: string; icon: typeof Users; ink: string; tint: string }> = {
   couple: {
+    ink: '#4263B5',
+    tint: '#E8EDFA',
     title: 'Your spouse or partner',
     text: 'You both see each other’s money, read-only: expenses, plan, loans and savings. Neither of you can change the other’s data.',
     icon: Users,
   },
   accountability: {
+    ink: '#5E4FB0',
+    tint: '#E9E6F7',
     title: 'Accountability partner',
     text: 'A trusted friend sees all your money, read-only, so they can encourage you. They cannot change anything, and you do not see theirs.',
     icon: HeartHandshake,
@@ -112,7 +116,7 @@ export function SharingCard({ onView }: Props) {
 
   return (
     <div className="mb-8">
-      <h3 className="text-secondary text-[13px] font-medium mb-2.5 px-1">Sharing</h3>
+      <h3 className="text-secondary text-[14px] font-medium mb-2.5">Sharing</h3>
       <div className="flex flex-col gap-3">
         {invites.map((s) => (
           <Card key={s.id} className="flex flex-col gap-3 border-accent/60">
@@ -162,10 +166,10 @@ export function SharingCard({ onView }: Props) {
           const Icon = about.icon
           const list = mine(kind)
           return (
-            <Card key={kind} className="flex flex-col gap-3">
-              <div className="flex items-start gap-3">
-                <span className="w-11 h-11 rounded-full bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
-                  <Icon size={20} />
+            <Card key={kind} padded={false} className="flex flex-col gap-3.5 p-[18px]">
+              <div className="flex items-start gap-3.5">
+                <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: about.tint, color: about.ink }}>
+                  <Icon size={20} strokeWidth={1.7} />
                 </span>
                 <div className="flex-1">
                   <p className="text-[16px] font-semibold">{about.title}</p>
@@ -189,7 +193,7 @@ export function SharingCard({ onView }: Props) {
                 </div>
               ))}
               {!(kind === 'couple' && coupleActive) && (
-                <Button variant="secondary" className="!h-11 !text-[15px]" onClick={() => openInvite(kind)}>
+                <Button variant="secondary" className="!h-12 !rounded-[24px] !bg-[#edf3ef] !border-0 !text-[15px] font-semibold" onClick={() => openInvite(kind)}>
                   {kind === 'couple' ? 'Invite your spouse or partner' : 'Invite an accountability partner'}
                 </Button>
               )}

@@ -16,7 +16,7 @@ import {
 } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft } from 'lucide-react-native'
+import { ArrowLeft } from 'lucide-react-native'
 import { ACTION_GRADIENT, BAND, FONT, HERO_GRADIENT, RADIUS, WIDE, useTheme } from '@/theme'
 
 /* ------------------------------------------------------------------ Text */
@@ -178,14 +178,14 @@ export function GradientCircle({ size = 56, width, children }: { size?: number; 
 /* ------------------------------------------------------------------ Header */
 
 /** Full-screen page header: round white back button, centred 17 px semibold title, optional right button. */
-export function PageHeader({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
+export function PageHeader({ title, onBack, right, compact }: { title: string; onBack?: () => void; right?: ReactNode; /** A tighter gap below, for lists that start right away. */ compact?: boolean }) {
   const t = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 28, gap: 8, height: 48 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: compact ? 10 : 28, gap: 8, height: 48 }}>
       <View style={{ width: 44 }}>
         {onBack && (
           <IconChip label="Back" onPress={onBack}>
-            <ChevronLeft size={20} color={t.text} strokeWidth={1.8} />
+            <ArrowLeft size={20} color={t.text} strokeWidth={1.8} />
           </IconChip>
         )}
       </View>
