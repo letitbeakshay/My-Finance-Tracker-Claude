@@ -28,6 +28,8 @@ let dataKey: Uint8Array | null = null
 /** Opened rows, by their locked text: several screens load the same rows, and opening is the slow part. */
 const opened = new Map<string, Row>()
 
+export const getDataKey = () => dataKey
+
 export function setDataKey(key: Uint8Array | null) {
   dataKey = key
   opened.clear()

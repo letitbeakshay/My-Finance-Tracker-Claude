@@ -9,8 +9,9 @@
 import { useSyncExternalStore } from 'react'
 import { supabase } from './supabaseClient'
 import { IS_DEMO } from './env'
-import { PRIVATE_FIELDS, RAW_HEADER, lockRow, openFields, setDataKey } from './vaultFetch'
+import { PRIVATE_FIELDS, RAW_HEADER, getDataKey, lockRow, openFields, setDataKey } from './vaultFetch'
 import { fromBase64 } from './vaultCrypto'
+import { cacheGet, cacheSet, cacheClear } from './localCache'
 
 export interface VaultState {
   /** sealing: older records are being encrypted, once per person. */
@@ -35,22 +36,61 @@ export const useVault = () => useSyncExternalStore(subscribe, () => state, () =>
 
 let userId: string | null = null
 let opening: Promise<void> | null = null
+const closedListeners = new Set<() => void>()
+
+/** Who the open key belongs to (null while nothing is open). */
+export const vaultUser = () => (state.status === 'open' ? userId : null)
+
+/** Runs when the key is put away (someone signed out), so screens can drop what they hold in memory. */
+export function onVaultClosed(fn: () => void) {
+  closedListeners.add(fn)
+  return () => {
+    closedListeners.delete(fn)
+  }
+}
+
+const keyName = (uid: string) => `key:${uid}`
+const sameBytes = (a: Uint8Array | null, b: Uint8Array) => !!a && a.length === b.length && a.every((v, i) => v === b[i])
+
+/**
+ * Opens at once with the key this device kept from last time, so the app shows without waiting for the network.
+ * Safe to call while rendering: it changes nothing anyone is listening to yet. True when the key is ready.
+ */
+export function primeVault(uid: string) {
+  if (IS_DEMO) return true
+  if (userId === uid && state.status === 'open') return true
+  const text = cacheGet(keyName(uid))
+  if (!text) return false
+  try {
+    const key = fromBase64(text)
+    if (key.length !== 32) return false
+    userId = uid
+    setDataKey(key)
+    state = { status: 'open', progress: 0 }
+    return true
+  } catch {
+    return false
+  }
+}
 
 /** Gets the person's key and starts using it. Safe to call twice; the second call joins the first. */
 export function openVault(uid: string) {
   if (IS_DEMO) return Promise.resolve()
   if (opening && userId === uid) return opening
-  setDataKey(null)
-  userId = uid
-  set({ status: 'opening', progress: 0 })
-  const run = open(uid).finally(() => {
+  const primed = primeVault(uid)
+  if (!primed) {
+    setDataKey(null)
+    userId = uid
+    set({ status: 'opening', progress: 0 })
+  }
+  const run = open(uid, primed).finally(() => {
     if (opening === run) opening = null
   })
   opening = run
   return run
 }
 
-async function open(uid: string) {
+async function open(uid: string, primed: boolean) {
   try {
     const { data, error } = await supabase.rpc('vault_open')
     if (error) throw error
@@ -62,9 +102,16 @@ async function open(uid: string) {
       await sealEverything(key)
     }
     if (userId !== uid) return
-    setDataKey(key)
+    if (!sameBytes(getDataKey(), key)) {
+      // A different key from the one kept here: the copies made with the old one are no use.
+      cacheClear()
+      setDataKey(key)
+    }
+    cacheSet(keyName(uid), text)
     set({ status: 'open' })
   } catch (err) {
+    // Opened from this device's copy: keep going (offline, or the server is slow); it is checked again next time.
+    if (primed && userId === uid && state.status === 'open') return console.warn('Could not check the key with the server', err)
     console.error('Could not open the encrypted records', err)
     if (userId === uid) set({ status: 'error' })
   }
@@ -73,10 +120,12 @@ async function open(uid: string) {
 /** Nobody is signed in: nothing stays open in memory. */
 export function closeVault() {
   if (IS_DEMO) return
+  const was = userId
   userId = null
   opening = null
   setDataKey(null)
   set({ status: 'opening', progress: 0 })
+  if (was) closedListeners.forEach((l) => l())
 }
 
 const raw = <T extends { setHeader: (n: string, v: string) => T }>(q: T) => q.setHeader(RAW_HEADER, '1')

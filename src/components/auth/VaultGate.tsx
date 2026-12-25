@@ -1,11 +1,13 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { signOut } from '../../lib/accounts'
-import { openVault, useVault } from '../../lib/vault'
+import { openVault, primeVault, useVault } from '../../lib/vault'
 import { Button } from '../ui/button'
 
 /** Shows the app once the person's encrypted records can be opened. Normally that takes a moment, with nothing to do. */
 export function VaultGate({ userId, children }: { userId: string; children: ReactNode }) {
+  // With the key this device kept, open on the first frame instead of showing a loader.
+  useState(() => primeVault(userId))
   const { status, progress } = useVault()
   useEffect(() => {
     openVault(userId)

@@ -23,7 +23,7 @@ import { PartnerScreen } from './components/sharing/PartnerScreen'
 import type { Section } from './components/data/SectionNav'
 
 type View = 'enter' | 'data'
-import { ensureSeeded, resetSeeding } from './db/seed'
+import { ensureSeededFor, resetSeeding, seededBefore } from './db/seed'
 import { VaultGate } from './components/auth/VaultGate'
 import { closeVault } from './lib/vault'
 import { categoryRepo } from './db/repository'
@@ -244,13 +244,14 @@ function SignedInApp({ name }: { name?: string }) {
  * with the welcome steps on top until a new person has finished them.
  */
 function Authed({ userId, name }: { userId: string; name?: string }) {
-  const [ready, setReady] = useState(DEMO)
+  // An account already set up on this device opens at once; the check still runs in the background.
+  const [ready, setReady] = useState(() => DEMO || seededBefore(userId))
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     if (DEMO) return
     let live = true
-    ensureSeeded()
+    ensureSeededFor(userId)
       .catch((err) => {
         console.error('Could not set up the account', err)
         if (live) setFailed(true)

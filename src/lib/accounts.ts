@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { Session, User } from '@supabase/supabase-js'
+import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js'
+import { cacheClear } from './localCache'
 import { supabase } from './supabaseClient'
 import { DEMO_FLAVOUR, IS_DEMO, appUrl } from './env'
 
@@ -16,21 +17,39 @@ export interface AuthState {
 
 const DEMO_USER = { id: 'demo', email: 'demo@example.com', user_metadata: { name: DEMO_FLAVOUR === 'global' ? 'Grace' : 'Demo' } } as unknown as User
 
+/** The session Supabase keeps on this device, read straight away (without waiting to refresh it). */
+function storedSession(): Session | null {
+  try {
+    const key = (supabase.auth as unknown as { storageKey?: string }).storageKey
+    const text = key ? globalThis.localStorage?.getItem(key) : null
+    if (!text) return null
+    const s = JSON.parse(text) as Session
+    return s?.user?.id && s.refresh_token ? s : null
+  } catch {
+    return null
+  }
+}
+
 /** Who is signed in, kept up to date as people sign in, out or come back from a password-reset email. */
 export function useAuth(): AuthState & { clearRecovery: () => void } {
-  const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(!DEMO)
+  // Someone signed in before on this device: show the app at once. Supabase refreshes the session meanwhile,
+  // requests wait for that, and if it fails the person is signed out as usual.
+  const [session, setSession] = useState<Session | null>(() => (DEMO ? null : storedSession()))
+  const [loading, setLoading] = useState(() => !DEMO && !session)
   const [recovering, setRecovering] = useState(false)
 
   useEffect(() => {
     if (DEMO) return
     let live = true
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
       if (!live) return
-      setSession(data.session)
+      // Offline: keep the session this device has; it is refreshed once the network is back.
+      if (data.session || !(error && isAuthRetryableFetchError(error))) setSession(data.session)
       setLoading(false)
     })
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      // Signed out (here or because the session ended): nothing of theirs stays on the device.
+      if (event === 'SIGNED_OUT') cacheClear()
       setSession(next)
       setLoading(false)
       if (event === 'PASSWORD_RECOVERY') setRecovering(true)

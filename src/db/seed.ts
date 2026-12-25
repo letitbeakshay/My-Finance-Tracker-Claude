@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabaseClient'
 import { DEFAULT_PLAN } from '../lib/categoryPlan'
 import { categoryPlanRepo } from './repository'
 import { guessCurrency, setCurrency } from '../lib/currency'
+import { cacheGet, cacheSet } from '../lib/localCache'
 
 let seedPromise: Promise<void> | null = null
 
@@ -17,6 +18,14 @@ export function ensureSeeded() {
     })
   }
   return seedPromise
+}
+
+/** This account was set up on this device before, so the app need not wait for the check (it still runs). */
+export const seededBefore = (uid: string) => cacheGet(`seeded:${uid}`) === '1'
+
+/** Checks the account is set up, and remembers on this device that it is. */
+export function ensureSeededFor(uid: string) {
+  return ensureSeeded().then(() => cacheSet(`seeded:${uid}`, '1'))
 }
 
 /** Forget the cached result, so the next person who signs in on this device is set up fresh. */
