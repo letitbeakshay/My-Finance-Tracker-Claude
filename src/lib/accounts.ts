@@ -56,6 +56,9 @@ export function friendlyAuthError(error: { message?: string; status?: number; co
   const code = error?.code ?? ''
   if (error?.status === 429 || m.includes('rate limit') || code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit')
     return 'Too many tries. Please wait a few minutes and try again.'
+  if (code === 'no_account') return 'There is no account with this email yet.'
+  if (code === 'otp_expired' || m.includes('token has expired') || m.includes('otp has expired') || m.includes('invalid otp'))
+    return 'That code is not right or has expired. Check the newest email, or send a new code.'
   if (m.includes('invalid login') || code === 'invalid_credentials') return 'That email or password is not right.'
   if (m.includes('already registered') || m.includes('already been registered') || code === 'user_already_exists' || code === 'email_exists')
     return 'There is already an account with this email. Try signing in instead.'
@@ -98,6 +101,28 @@ export async function signIn(email: string, password: string) {
   if (error) throw error
 }
 
+/**
+ * Emails a sign-in code (and a link that does the same) to someone who already has an account.
+ * Throws `{ code: 'no_account' }` when there is no account with that email, so the screen can offer to create one.
+ */
+export async function sendLoginCode(email: string) {
+  const { error } = await supabase.auth.signInWithOtp({
+    email: email.trim(),
+    options: { shouldCreateUser: false, emailRedirectTo: appUrl() },
+  })
+  if (!error) return
+  const m = (error.message ?? '').toLowerCase()
+  if (m.includes('signups not allowed') || m.includes('user not found') || error.code === 'otp_disabled' || error.code === 'user_not_found')
+    throw { message: 'no account', code: 'no_account' }
+  throw error
+}
+
+/** Signs in with the code from the email. */
+export async function verifyLoginCode(email: string, code: string) {
+  const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.replace(/\s/g, ''), type: 'email' })
+  if (error) throw error
+}
+
 /** Things remembered on this device for the person who was signed in; the next person must not inherit them. */
 function forgetThisPersonOnThisDevice() {
   try {
@@ -117,6 +142,47 @@ export async function signOut() {
 
 export async function sendPasswordReset(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: appUrl() })
+  if (error) throw error
+}
+
+/** An emailed link that carries its one-time code in the address (?token_hash=…&type=…). */
+export interface EmailLink {
+  tokenHash: string
+  type: 'recovery' | 'signup' | 'email' | 'invite' | 'magiclink' | 'email_change'
+}
+
+const LINK_TYPES = ['recovery', 'signup', 'email', 'invite', 'magiclink', 'email_change'] as const
+
+/** Reads an emailed link from the address, if the page was opened from one. */
+export function emailLinkFromUrl(): EmailLink | null {
+  if (typeof location === 'undefined') return null
+  const q = new URLSearchParams(location.search)
+  const tokenHash = q.get('token_hash')
+  const type = q.get('type') as EmailLink['type'] | null
+  if (!tokenHash || !type || !(LINK_TYPES as readonly string[]).includes(type)) return null
+  return { tokenHash, type }
+}
+
+/** Removes the one-time code from the address so it is not reused or shared by accident. */
+export function clearEmailLinkFromUrl() {
+  try {
+    const q = new URLSearchParams(location.search)
+    q.delete('token_hash')
+    q.delete('type')
+    const rest = q.toString()
+    history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : ''))
+  } catch {
+    // Not important if the address cannot be tidied.
+  }
+}
+
+/**
+ * Uses the one-time code only when the person taps Continue. Email apps (Gmail among them) open links in the
+ * background to check them; doing the work on a tap means that check cannot use the code up first.
+ * A recovery code fires PASSWORD_RECOVERY, which shows "Choose a new password".
+ */
+export async function openEmailLink(link: EmailLink) {
+  const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type })
   if (error) throw error
 }
 

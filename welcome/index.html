@@ -2,6 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // A sign-in email link (password reset, email confirmation) that lands here belongs to the app: pass it on
+      // with its code or error intact, before the page draws. Ordinary visits are not affected.
+      ;(function () {
+        var h = location.hash, q = location.search
+        if (/(^#|&)(access_token|error_code|error_description)=/.test(h) || /[?&](token_hash|code)=/.test(q)) location.replace('/app/' + q + h)
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Faithful Portion</title>
     <meta name="description" content="A simple way to track what you spend, one intentional entry at a time. Join the wait list." />

@@ -7,7 +7,7 @@ import { HomeScreen } from './components/home/HomeScreen'
 import { InsightsScreen } from './components/insights/InsightsScreen'
 import { AddExpenseScreen } from './components/add/AddExpenseScreen'
 import { SettingsScreen } from './components/settings/SettingsScreen'
-import { AuthScreen, RecoveryScreen } from './components/auth/AuthScreen'
+import { AuthScreen, EmailLinkScreen, RecoveryScreen } from './components/auth/AuthScreen'
 import { LegalPage, legalPageFromUrl } from './components/auth/LegalPage'
 import { Onboarding } from './components/onboarding/Onboarding'
 import { UndoBar } from './components/ui/UndoBar'
@@ -27,7 +27,7 @@ import { ensureSeeded, resetSeeding } from './db/seed'
 import { VaultGate } from './components/auth/VaultGate'
 import { closeVault } from './lib/vault'
 import { categoryRepo } from './db/repository'
-import { DEMO, useAuth } from './lib/accounts'
+import { DEMO, emailLinkFromUrl, useAuth } from './lib/accounts'
 import { useSettings } from './hooks/useLiveData'
 import { keepSessionFresh, writeSession } from './lib/session'
 
@@ -298,6 +298,7 @@ function App() {
   const legal = legalPageFromUrl()
   const [invited] = useState(() => !DEMO && !!takeInviteToken())
   const { loading, user, recovering, clearRecovery } = useAuth()
+  const [emailLink, setEmailLink] = useState(() => (DEMO ? null : emailLinkFromUrl()))
   const userId = user?.id
 
   // Someone new on a shared device must be set up from scratch, not see the last person's cached setup.
@@ -309,6 +310,7 @@ function App() {
 
   if (legal) return <LegalPage kind={legal} />
   if (loading) return <div className="fixed inset-0 fp-page" aria-busy="true" />
+  if (emailLink) return <EmailLinkScreen link={emailLink} onDone={() => setEmailLink(null)} />
   if (!user) return <AuthScreen invited={invited} />
   if (recovering) return <RecoveryScreen onDone={clearRecovery} />
 

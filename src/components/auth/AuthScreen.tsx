@@ -1,47 +1,59 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
-import { motion } from 'framer-motion'
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Button } from '../ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Label as FieldLabel } from '@/components/ui/label'
 import {
   EMAIL_RE,
+  type EmailLink,
   changePassword,
+  clearEmailLinkFromUrl,
+  openEmailLink,
   friendlyAuthError,
   passwordProblem,
   resendConfirmation,
+  sendLoginCode,
   sendPasswordReset,
   signIn,
   signUp,
+  verifyLoginCode,
 } from '../../lib/accounts'
 import { APP_NAME } from '../../lib/config'
 import { VERSES } from '../../lib/scripture'
 
-type Mode = 'signin' | 'signup' | 'forgot'
+/** email → code (or password) to sign in; signup and forgot are their own steps. */
+type Step = 'email' | 'code' | 'password' | 'signup' | 'forgot'
 
 const FIELD =
-  'w-full h-14 bg-card border border-border rounded-2xl px-4 text-white text-[16px] placeholder:text-tertiary focus:border-accent outline-none transition-colors'
+  'w-full h-14 bg-[#fff] border-0 rounded-[18px] px-4 text-white text-[16px] font-[550] placeholder:text-tertiary placeholder:font-normal outline-none shadow-[0_1px_3px_rgba(31,45,39,0.05)] focus-visible:ring-0 focus:shadow-[inset_0_0_0_2px_#317352] transition-shadow'
+const LINK = 'text-white text-[14px] font-semibold h-11 px-1'
+const RESEND_WAIT = 60
 
 function Shell({ children }: { children: ReactNode }) {
+  const base = import.meta.env.BASE_URL
   return (
     <div className="fixed inset-0 fp-page z-[100] overflow-y-auto">
-      <div className="min-h-full flex flex-col items-center justify-center px-6 py-10">
+      <div className="min-h-full flex flex-col items-center justify-center px-5 py-8">
         <div className="w-full max-w-[420px]">
-          <div className="flex flex-col items-center text-center mb-7">
+          <div className="rounded-[32px] px-6 py-7 mb-7 bg-[linear-gradient(165deg,#ffffff_0%,#d6ebdf_100%)] shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
             <img
-              src={`${import.meta.env.BASE_URL}icon-192.png`}
+              src={`${base}icon-192.png`}
               alt=""
-              width={64}
-              height={64}
-              className="w-16 h-16 rounded-[18px] border border-border mb-4"
+              width={60}
+              height={60}
+              className="w-[60px] h-[60px] rounded-[18px] mb-5"
             />
-            <h1 className="text-white text-[26px] font-bold leading-tight">{APP_NAME}</h1>
-            <p className="text-secondary text-[15px] mt-1.5">Manage your money wisely, with a grateful heart.</p>
+            <h1 className="text-white text-[32px] font-semibold leading-tight tracking-[-0.03em]">{APP_NAME}</h1>
+            <p className="text-secondary text-[16px] mt-1.5">Manage your money wisely, with a grateful heart.</p>
           </div>
           {children}
-          <p className="text-tertiary text-[12px] italic text-center mt-7 leading-relaxed px-2">
+          <p className="text-secondary text-[13px] text-center mt-8 leading-relaxed px-2">
             “{VERSES.lords.text}” — {VERSES.lords.ref}
+          </p>
+          <p className="text-[14px] text-center mt-3 flex justify-center gap-5">
+            <a href={`${base}?page=privacy`} className="text-white font-medium">Privacy</a>
+            <a href={`${base}?page=terms`} className="text-white font-medium">Terms</a>
           </p>
         </div>
       </div>
@@ -51,9 +63,18 @@ function Shell({ children }: { children: ReactNode }) {
 
 function Label({ children, htmlFor }: { children: ReactNode; htmlFor: string }) {
   return (
-    <FieldLabel htmlFor={htmlFor} className="text-tertiary text-[13px] font-medium pl-1 mb-1.5 block">
+    <FieldLabel htmlFor={htmlFor} className="text-white text-[14px] font-semibold mb-2 block">
       {children}
     </FieldLabel>
+  )
+}
+
+function Heading({ title, sub }: { title: string; sub?: ReactNode }) {
+  return (
+    <div className="mb-5">
+      <h2 className="text-white text-[22px] font-semibold leading-tight">{title}</h2>
+      {sub && <p className="text-secondary text-[15px] mt-1.5 leading-snug">{sub}</p>}
+    </div>
   )
 }
 
@@ -62,7 +83,7 @@ function Notice({ tone, children }: { tone: 'error' | 'ok'; children: ReactNode 
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className="flex items-start gap-2.5 rounded-2xl px-4 py-3 text-[14px] leading-snug"
+      className="flex items-start gap-2.5 rounded-[18px] px-4 py-3 text-[14px] leading-snug"
       style={{
         color: tone === 'error' ? 'var(--color-danger)' : 'var(--color-positive)',
         background: `color-mix(in srgb, ${tone === 'error' ? 'var(--color-danger)' : 'var(--color-positive)'} 12%, transparent)`,
@@ -70,6 +91,27 @@ function Notice({ tone, children }: { tone: 'error' | 'ok'; children: ReactNode 
     >
       <Icon size={18} className="shrink-0 mt-0.5" />
       <span>{children}</span>
+    </div>
+  )
+}
+
+function EmailField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div>
+      <Label htmlFor="email">Email</Label>
+      <Input
+        id="email"
+        type="email"
+        inputMode="email"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        placeholder="you@example.com"
+        className={FIELD}
+      />
     </div>
   )
 }
@@ -116,7 +158,7 @@ function PasswordField({
 
 function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
-    <Button type="submit" disabled={busy}>
+    <Button type="submit" disabled={busy} className="fp-gradient mt-1">
       {busy ? (
         <>
           <Loader2 size={18} className="animate-spin" /> Please wait…
@@ -125,6 +167,18 @@ function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
         children
       )}
     </Button>
+  )
+}
+
+/** The email being used, with a way to change it. */
+function EmailChip({ email, onChange }: { email: string; onChange: () => void }) {
+  return (
+    <div className="flex items-center gap-3 bg-[#fff] rounded-[18px] h-14 pl-4 pr-1.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
+      <span className="flex-1 min-w-0 truncate text-white text-[16px] font-[550]">{email.trim()}</span>
+      <button type="button" onClick={onChange} className="text-primary text-[14px] font-semibold h-11 px-3 shrink-0">
+        Change
+      </button>
+    </div>
   )
 }
 
@@ -148,55 +202,57 @@ function linkProblemFromUrl() {
   return 'That link did not work. Enter your email to get a new one.'
 }
 
-/** Sign in, create an account, or ask for a password-reset link. */
-/** `invited`: they opened a sharing invite link; it is accepted once they are signed in. */
+/** Seconds left before another code may be sent. */
+function useCountdown(sentAt: number | null) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (sentAt === null) return
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [sentAt])
+  if (sentAt === null) return 0
+  return Math.max(0, RESEND_WAIT - Math.floor((now - sentAt) / 1000))
+}
+
+/**
+ * Sign in with the email first: we email a code, and the password is there for anyone who prefers it.
+ * `invited`: they opened a sharing invite link; it is accepted once they are signed in.
+ */
 export function AuthScreen({ invited = false }: { invited?: boolean }) {
   const [linkProblem] = useState(linkProblemFromUrl)
-  const [mode, setMode] = useState<Mode>(linkProblem ? 'forgot' : 'signin')
+  const [step, setStep] = useState<Step>(linkProblem ? 'forgot' : 'email')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(linkProblem ?? '')
   const [info, setInfo] = useState('')
+  const [noAccount, setNoAccount] = useState(false)
   const [needsConfirm, setNeedsConfirm] = useState(false)
+  const [sentAt, setSentAt] = useState<number | null>(null)
+  const wait = useCountdown(sentAt)
+  const reduce = useReducedMotion()
 
-  function switchTo(next: Mode) {
-    setMode(next)
+  function go(next: Step) {
+    setStep(next)
     setError('')
     setInfo('')
+    setNoAccount(false)
     setNeedsConfirm(false)
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
+  async function run(work: () => Promise<void>) {
     if (busy) return
     setError('')
     setInfo('')
-    if (!EMAIL_RE.test(email.trim())) return setError('Please enter a valid email address.')
-    if (mode !== 'forgot' && !password) return setError('Please enter your password.')
-    if (mode === 'signup') {
-      const problem = passwordProblem(password)
-      if (problem) return setError(problem)
-    }
     setBusy(true)
     try {
-      if (mode === 'signin') {
-        await signIn(email, password)
-      } else if (mode === 'signup') {
-        const { signedIn } = await signUp({ email, password, name })
-        if (!signedIn) {
-          // The project asks people to confirm their email first.
-          setNeedsConfirm(true)
-          setInfo(`We sent a confirmation link to ${email.trim()}. Open it, then come back and sign in.`)
-          setMode('signin')
-        }
-      } else {
-        await sendPasswordReset(email)
-        setInfo('If there is an account with that email, we have sent a link to choose a new password. Check your inbox and spam folder.')
-      }
+      await work()
     } catch (err) {
-      const friendly = friendlyAuthError(err as { message?: string })
+      const e = err as { message?: string; code?: string }
+      if (e.code === 'no_account') setNoAccount(true)
+      const friendly = friendlyAuthError(e)
       setError(friendly)
       if (friendly.startsWith('Please confirm your email')) setNeedsConfirm(true)
     } finally {
@@ -204,123 +260,229 @@ export function AuthScreen({ invited = false }: { invited?: boolean }) {
     }
   }
 
-  async function resend() {
-    setBusy(true)
-    try {
-      await resendConfirmation(email)
-      setInfo(`We sent the confirmation link to ${email.trim()} again.`)
-      setError('')
-    } catch (err) {
-      setError(friendlyAuthError(err as { message?: string }))
-    } finally {
-      setBusy(false)
-    }
+  const emailOk = () => {
+    if (EMAIL_RE.test(email.trim())) return true
+    setError('Please enter a valid email address.')
+    return false
   }
 
-  const base = import.meta.env.BASE_URL
+  async function sendCode(thenGoToCode: boolean) {
+    await sendLoginCode(email)
+    setSentAt(Date.now())
+    setCode('')
+    if (thenGoToCode) go('code')
+    else setInfo(`We sent a new code to ${email.trim()}.`)
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    setNoAccount(false)
+    if (step === 'email') {
+      if (!emailOk()) return
+      // A code sent moments ago is still good: go straight to it instead of sending another.
+      if (wait > 0) return go('code')
+      return run(() => sendCode(true))
+    }
+    if (step === 'code') {
+      const clean = code.replace(/\s/g, '')
+      if (!/^\d{6,10}$/.test(clean)) return setError('Enter the code from the email.')
+      return run(() => verifyLoginCode(email, clean))
+    }
+    if (step === 'password') {
+      if (!password) return setError('Please enter your password.')
+      return run(() => signIn(email, password))
+    }
+    if (!emailOk()) return
+    if (step === 'signup') {
+      const problem = passwordProblem(password)
+      if (problem) return setError(problem)
+      return run(async () => {
+        const { signedIn } = await signUp({ email, password, name })
+        if (!signedIn) {
+          // The project asks people to confirm their email first.
+          go('email')
+          setNeedsConfirm(true)
+          setInfo(`We sent a confirmation link to ${email.trim()}. Open it, then come back and sign in.`)
+        }
+      })
+    }
+    return run(async () => {
+      await sendPasswordReset(email)
+      setInfo('If there is an account with that email, we have sent a link to choose a new password. Only the newest link works. Check your inbox and spam folder.')
+    })
+  }
+
+  const resend = () =>
+    run(async () => {
+      await resendConfirmation(email)
+      setInfo(`We sent the confirmation link to ${email.trim()} again.`)
+    })
+
+  const notices = (
+    <>
+      {error && <Notice tone="error">{error}</Notice>}
+      {noAccount && (
+        <Button type="button" variant="outline" onClick={() => go('signup')} className="!bg-[#fff]">
+          Create an account with this email
+        </Button>
+      )}
+      {info && <Notice tone="ok">{info}</Notice>}
+      {needsConfirm && (
+        <button type="button" onClick={resend} disabled={busy} className={`${LINK} self-start`}>
+          Send the confirmation email again
+        </button>
+      )}
+    </>
+  )
 
   return (
     <Shell>
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-        {invited && (
-          <p className="mb-4 rounded-2xl bg-accent-soft text-accent-ink px-4 py-3 text-[14px] leading-snug">
-            You have been invited to share. Sign in or create an account with the email the invite was sent to, and you can accept it straight after.
-          </p>
-        )}
-        {mode !== 'forgot' && (
-          <Tabs value={mode} onValueChange={(v) => switchTo(v as Mode)} className="mb-5">
-            <TabsList className="w-full h-14">
-              <TabsTrigger value="signin" className="text-[15px]">Sign in</TabsTrigger>
-              <TabsTrigger value="signup" className="text-[15px]">Create account</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        )}
+      {invited && (
+        <p className="mb-5 rounded-[18px] bg-accent-soft text-accent-ink px-4 py-3 text-[14px] leading-snug">
+          You have been invited to share. Sign in or create an account with the email the invite was sent to, and you can accept it straight after.
+        </p>
+      )}
+      <motion.div
+        key={step}
+        initial={reduce ? false : { opacity: 0, x: step === 'email' ? -8 : 8, filter: 'blur(3px)' }}
+        animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {step === 'signup' || step === 'forgot' || step === 'code' || step === 'password' ? (
+          <button
+            type="button"
+            onClick={() => go('email')}
+            aria-label="Back"
+            className="-ml-2 mb-3 w-11 h-11 rounded-full flex items-center justify-center text-white"
+          >
+            <ArrowLeft size={22} />
+          </button>
+        ) : null}
 
-        {mode === 'forgot' && (
-          <div className="mb-5">
-            <h2 className="text-white text-[20px] font-bold">Reset your password</h2>
-            <p className="text-secondary text-[14px] mt-1">Enter your email and we will send you a link to choose a new one.</p>
-          </div>
+        {step === 'email' && <Heading title="Welcome back" sub="Enter your email. We will send you a code to sign in." />}
+        {step === 'code' && (
+          <Heading
+            title="Check your email"
+            sub={
+              <>
+                We sent a code to <span className="text-white font-semibold break-all">{email.trim()}</span>. Enter it below, or tap the link in the email.
+              </>
+            }
+          />
         )}
+        {step === 'password' && <Heading title="Enter your password" />}
+        {step === 'signup' && <Heading title="Create your account" sub="Start giving, saving and spending with a plan." />}
+        {step === 'forgot' && <Heading title="Reset your password" sub="Enter your email and we will send you a link to choose a new one. Your records stay as they are." />}
 
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-          {mode === 'signup' && (
+          {step === 'signup' && (
             <div>
               <Label htmlFor="name">Your name (optional)</Label>
+              <Input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="e.g. Priya" className={FIELD} />
+            </div>
+          )}
+          {(step === 'email' || step === 'signup' || step === 'forgot') && <EmailField value={email} onChange={setEmail} />}
+          {step === 'password' && <EmailChip email={email} onChange={() => go('email')} />}
+
+          {step === 'code' && (
+            <div>
+              <Label htmlFor="code">Code</Label>
               <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-                placeholder="e.g. Priya"
-                className={FIELD}
+                id="code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/[^\d\s]/g, '').slice(0, 12))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                placeholder="123456"
+                className={`${FIELD} text-[22px] tracking-[0.3em] text-center placeholder:tracking-[0.3em]`}
               />
             </div>
           )}
-          <div>
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              inputMode="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="you@example.com"
-              className={FIELD}
-            />
-          </div>
-          {mode !== 'forgot' && (
+
+          {(step === 'password' || step === 'signup') && (
             <div>
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{step === 'signup' ? 'Choose a password' : 'Password'}</Label>
               <PasswordField
                 id="password"
                 value={password}
                 onChange={setPassword}
-                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                placeholder={mode === 'signup' ? 'At least 8 characters, letters and numbers' : 'Your password'}
+                autoComplete={step === 'signup' ? 'new-password' : 'current-password'}
+                placeholder={step === 'signup' ? '8+ characters, letters and numbers' : 'Your password'}
               />
-              {mode === 'signin' && (
-                <button type="button" onClick={() => switchTo('forgot')} className="text-accent-ink text-[14px] font-medium mt-2.5 pl-1 h-9">
-                  Forgot password?
-                </button>
+              {step === 'password' && (
+                <div className="flex justify-end mt-1">
+                  <button type="button" onClick={() => go('forgot')} className={LINK}>
+                    Forgot password?
+                  </button>
+                </div>
               )}
             </div>
           )}
 
-          {error && <Notice tone="error">{error}</Notice>}
-          {info && <Notice tone="ok">{info}</Notice>}
-          {needsConfirm && (
-            <button type="button" onClick={resend} disabled={busy} className="text-accent-ink text-[14px] font-medium h-9 self-start pl-1">
-              Send the confirmation email again
-            </button>
-          )}
+          {notices}
 
           <Submit busy={busy}>
-            {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create my account' : 'Send reset link'}
+            {step === 'email' ? 'Continue' : step === 'signup' ? 'Create account' : step === 'forgot' ? 'Send reset link' : 'Sign in'}
           </Submit>
         </form>
 
-        {mode === 'forgot' && (
-          <button type="button" onClick={() => switchTo('signin')} className="w-full text-secondary text-[14px] font-medium h-11 mt-2">
-            Back to sign in
-          </button>
+        {step === 'code' && (
+          <div className="flex flex-col items-center mt-3">
+            <button type="button" onClick={() => go('password')} className={LINK}>
+              Log in with password
+            </button>
+            <button
+              type="button"
+              onClick={() => run(() => sendCode(false))}
+              disabled={busy || wait > 0}
+              className={`${LINK} disabled:text-tertiary disabled:font-medium`}
+            >
+              {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
+            </button>
+            <button type="button" onClick={() => go('email')} className="text-secondary text-[14px] font-medium h-11 px-1">
+              Use a different email
+            </button>
+          </div>
         )}
 
-        {mode === 'signup' && (
-          <p className="text-tertiary text-[12px] text-center mt-4 leading-relaxed">
-            By creating an account you agree to the{' '}
-            <a href={`${base}?page=terms`} className="text-accent-ink underline">Terms</a> and the{' '}
-            <a href={`${base}?page=privacy`} className="text-accent-ink underline">Privacy Policy</a>.
+        {step === 'password' && (
+          <div className="flex justify-center mt-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (wait > 0) return go('code')
+                run(() => sendCode(true))
+              }}
+              disabled={busy}
+              className={LINK}
+            >
+              Email me a code instead
+            </button>
+          </div>
+        )}
+
+        {step === 'email' && (
+          <p className="text-secondary text-[15px] text-center mt-5">
+            New here?{' '}
+            <button type="button" onClick={() => go('signup')} className="text-white font-semibold h-11 px-1">
+              Create account
+            </button>
           </p>
         )}
-        {mode === 'signin' && (
-          <p className="text-tertiary text-[12px] text-center mt-4">
-            <a href={`${base}?page=privacy`} className="underline">Privacy</a> · <a href={`${base}?page=terms`} className="underline">Terms</a>
-          </p>
+
+        {step === 'signup' && (
+          <>
+            <p className="text-secondary text-[13px] text-center mt-4 leading-relaxed">
+              By creating an account you agree to the Terms and the Privacy Policy. You must be at least 13.
+            </p>
+            <p className="text-secondary text-[15px] text-center mt-3">
+              Already have an account?{' '}
+              <button type="button" onClick={() => go('email')} className="text-white font-semibold h-11 px-1">
+                Sign in
+              </button>
+            </p>
+          </>
         )}
       </motion.div>
     </Shell>
@@ -354,8 +516,7 @@ export function RecoveryScreen({ onDone }: { onDone: () => void }) {
 
   return (
     <Shell>
-      <h2 className="text-white text-[20px] font-bold">Choose a new password</h2>
-      <p className="text-secondary text-[14px] mt-1 mb-5">Then you will be signed in.</p>
+      <Heading title="Choose a new password" sub="Then you will be signed in." />
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <div>
           <Label htmlFor="np">New password</Label>
@@ -367,6 +528,59 @@ export function RecoveryScreen({ onDone }: { onDone: () => void }) {
         </div>
         {error && <Notice tone="error">{error}</Notice>}
         <Submit busy={busy}>Save and continue</Submit>
+      </form>
+    </Shell>
+  )
+}
+
+/** Opened from an emailed link: one tap uses its code, then the usual screens take over. */
+export function EmailLinkScreen({ link, onDone }: { link: EmailLink; onDone: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const reset = link.type === 'recovery'
+
+  async function go() {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await openEmailLink(link)
+      clearEmailLinkFromUrl()
+      onDone()
+    } catch {
+      setError(reset ? 'That link has expired or was already used. Go back and ask for a new one; only the newest link works.' : 'That link has expired or was already used. Please sign in, or ask for a new link.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Shell>
+      <Heading
+        title={reset ? 'Reset your password' : link.type === 'magiclink' || link.type === 'email' ? 'Sign in' : 'Confirm your email'}
+        sub={reset ? 'Tap Continue, then choose a new password. Your records stay as they are.' : 'Tap Continue to finish and sign in.'}
+      />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          go()
+        }}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        {error && <Notice tone="error">{error}</Notice>}
+        <Submit busy={busy}>Continue</Submit>
+        {error && (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              clearEmailLinkFromUrl()
+              onDone()
+            }}
+          >
+            Back to sign in
+          </Button>
+        )}
       </form>
     </Shell>
   )
