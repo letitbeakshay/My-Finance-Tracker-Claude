@@ -22,7 +22,7 @@ export function BottomSheet({ open, onClose, children, label = 'Details' }: Bott
             <X size={16} strokeWidth={1.8} />
           </button>
         </div>
-        <div className="overflow-y-auto overscroll-contain px-6 pb-8 pt-0">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-6 pt-0 pb-[max(32px,calc(env(safe-area-inset-bottom)+16px))]">{children}</div>
       </DrawerContent>
     </Drawer>
   )

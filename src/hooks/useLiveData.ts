@@ -26,6 +26,8 @@ import {
   type PaymentAccountRow,
 } from '../db/schema'
 
+import { loadDemoTables } from '../dev/loadDemo'
+
 /** Dev server only: `?demo` swaps in sample data (see src/dev/demoData.ts). */
 const SHOW_DEMO = IS_DEMO
 
@@ -49,7 +51,7 @@ function useSupabaseTable<Row, T>(
 
     async function load() {
       if (SHOW_DEMO) {
-        const { DEMO_TABLES } = await import('../dev/demoData')
+        const DEMO_TABLES = await loadDemoTables()
         if (!cancelled && DEMO_TABLES[table]) setData((DEMO_TABLES[table] as Row[]).map(mapRow))
         return
       }

@@ -1,8 +1,7 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import { format } from 'date-fns'
 import { router } from 'expo-router'
-import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg'
 import { ArrowRight, Check, HandHeart, Repeat, Target } from 'lucide-react-native'
 import { expenseRepo } from '@shared/db/repository'
 import { useBudgetItems, useEffectiveBudgets, useSavingsPlans } from '@shared/hooks/useLiveData'
@@ -163,22 +162,9 @@ export function QuickRepeat({ expenses, categories, byId, onSaved, style }: { ex
 
 /* ------------------------------------------------------------------ Striped bars */
 
-/** Fine diagonal stripes filling their box (the reference apps' unpicked bars). */
+/** The fill of bars that are not picked: plain pale green, as on the web app. */
 export function Hatch() {
-  const t = useTheme()
-  const id = 'h' + useId().replace(/[^a-zA-Z0-9]/g, '')
-  const dark = t.scheme === 'dark'
-  return (
-    <Svg width="100%" height="100%" style={{ position: 'absolute', inset: 0 }} pointerEvents="none">
-      <Defs>
-        <Pattern id={id} patternUnits="userSpaceOnUse" width={6} height={6} patternTransform="rotate(45)">
-          <Line x1={0} y1={0} x2={0} y2={6} stroke={dark ? 'rgba(255,255,255,0.14)' : 'rgba(20,20,22,0.14)'} strokeWidth={3} />
-        </Pattern>
-      </Defs>
-      <Rect x={0} y={0} width="100%" height="100%" fill={dark ? '#232327' : '#e9e9ed'} />
-      <Rect x={0} y={0} width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
-  )
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#DCE8E1' }} />
 }
 
 export interface StripeBar { label: string; value: number }

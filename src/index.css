@@ -5,59 +5,65 @@
 @custom-variant dark (&:is([data-theme='dark'] *));
 
 @theme {
-  --font-sans: "Instrument Sans", -apple-system, system-ui, "Segoe UI", sans-serif;
-  --font-display: "Instrument Sans", -apple-system, system-ui, sans-serif;
-  /* Totals are set in a monospace face, like a receipt. */
-  --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* V2: Geist for everything, numbers included (tabular figures). */
+  --font-sans: "Geist Variable", "Geist", -apple-system, system-ui, "Segoe UI", sans-serif;
+  --font-display: "Geist Variable", "Geist", -apple-system, system-ui, sans-serif;
+  --font-mono: "Geist Variable", "Geist", -apple-system, system-ui, sans-serif;
 
-  /* Sage theme: a calm off-white page, white cards, deep-green hero panels, and near-black for actions. */
-  --color-bg: #f2f2f4;
-  --color-surface: #ebebee;
+  /* V2 palette: a pale sage ground with a mint glow at the top, white cards, and green for anything you can act on. */
+  --color-bg: #f3f4f1;
+  --color-surface: #edf0ee;
   --color-card: #ffffff;
-  --color-border: #e4e4e8;
+  --color-border: #e2e8e4;
 
-  /* Primary actions are near-black; green is the accent. */
-  --color-primary: #141416;
-  --color-primary-dim: #000000;
+  /* Buttons, the selected option and money in are green. */
+  --color-primary: #317352;
+  --color-primary-dim: #2b6748;
   --color-on-primary: #ffffff;
-  --color-accent: #141416;
-  --color-accent-dim: #2a2a2e;
-  --color-accent-soft: #e8e7f3;
-  --color-accent-ink: #141416;
-  /* Good news: income, a positive net, a debt-free balance. */
-  --color-positive: #2f8a5b;
+  --color-accent: #317352;
+  --color-accent-dim: #2b6748;
+  --color-accent-soft: #dcece2;
+  --color-accent-ink: #317352;
+  --color-positive: #317352;
 
-  --color-need: #6d64c4;
-  --color-need-soft: rgba(109, 100, 196, 0.13);
-  --color-want: #d9824f;
-  --color-want-soft: rgba(217, 130, 79, 0.14);
-  --color-savings: #3a8f86;
-  --color-savings-soft: rgba(58, 143, 134, 0.13);
-  --color-giving: #b88a2e;
-  --color-giving-soft: rgba(184, 138, 46, 0.14);
-  --color-danger: #cc4452;
-  --color-warning: #b9741c;
-  --color-secondary: #5c5c66;
-  --color-tertiary: #8b8b94;
+  /* Each kind of spending has its own soft colour (ink on a pale fill). */
+  --color-need: #4263b5;
+  --color-need-soft: #e8edfa;
+  --color-want: #9a5018;
+  --color-want-soft: #f8eadb;
+  --color-savings: #317352;
+  --color-savings-soft: #e3efe8;
+  --color-giving: #5e4fb0;
+  --color-giving-soft: #e9e6f7;
+  --color-shopping: #a3445a;
+  --color-shopping-soft: #f6e6e9;
+  --color-record: #8a6414;
+  --color-record-soft: #f5eedd;
+  /* Red is for over a limit and delete; amber for close to a limit. */
+  --color-danger: #b9432f;
+  --color-amber: #d09a3e;
+  --color-warning: #8a6414;
+  --color-secondary: #5b655f;
+  --color-tertiary: #6f7a73;
 
   /* Main text. Named "white" because the app's text-white class means "main text";
-     here that is a deep green-black ink. Use text-onfill on coloured fills. */
-  --color-white: #111113;
+     here that is the V2 ink. Use text-onfill on coloured fills. */
+  --color-white: #1f2d27;
   --color-onfill: #ffffff;
   --color-on-type: #ffffff;
 
-  /* Chart colours (green-led, readable on white). */
-  --chart-1: #141416;
-  --chart-2: #8b80d8;
-  --chart-3: #eea47c;
-  --chart-4: #6d9bd1;
-  --chart-5: #e2b45c;
-  --chart-6: #3a8f86;
-  --chart-7: #c48ab8;
-  --chart-8: #9a9aa3;
-  --chart-other: #dedee3;
+  /* Chart colours: the kind colours, readable on white. */
+  --chart-1: #317352;
+  --chart-2: #5e7bc9;
+  --chart-3: #d18a4a;
+  --chart-4: #8a78d0;
+  --chart-5: #c2667a;
+  --chart-6: #d09a3e;
+  --chart-7: #3f9a8e;
+  --chart-8: #9aa39d;
+  --chart-other: #e2e8e4;
 
-  --radius-card: 28px;
+  --radius-card: 22px;
   --radius-chip: 999px;
   --radius-sheet: 32px;
   --radius-xl: 14px;
@@ -111,16 +117,14 @@
   }
 }
 
-/* The headline panel: plain near-black, no sheen or glow (white-on-black in light mode, lifted grey in dark). */
+/* The headline panel: deep green with a soft light in the top right corner. */
 .hero {
   position: relative;
   overflow: hidden;
   color: #fff;
-  background: #141416;
-}
-:root[data-theme='dark'] .hero {
-  background: #1f1f23;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(140, 205, 168, 0.45) 0%, rgba(140, 205, 168, 0) 55%),
+    linear-gradient(155deg, #3b8a62 0%, #275542 55%, #1b3e30 100%);
 }
 .hero,
 .hero p,
@@ -149,14 +153,14 @@
 
 :root {
   color-scheme: light;
-  /* Space above full-screen overlays. Phones have no top bar (the Expense/Dashboard
-     switch is in the bottom menu), so this is just the safe area; desktop clears the toggle bar. */
+  /* Space above full-screen overlays. Phones have no top bar, so this is just the safe area
+     (a little more on wide screens). */
   --topbar-h: calc(8px + env(safe-area-inset-top));
 }
 
-@media (min-width: 768px) {
+@media (width >= 48em) {
   :root {
-    --topbar-h: calc(60px + env(safe-area-inset-top));
+    --topbar-h: calc(20px + env(safe-area-inset-top));
   }
 }
 
@@ -171,21 +175,12 @@ body,
   overflow-x: clip;
   background: var(--color-bg);
 }
-/* A plain grey page with one soft peach-to-lavender band behind the header, which scrolls away with it. */
+/* Every screen starts with a soft mint glow that fades into the ground, and scrolls away with the page. */
 body {
-  background:
-    linear-gradient(180deg, transparent 0, var(--color-bg) 300px),
-    linear-gradient(100deg, #f6dccb 0%, #ece4f3 55%, #dcd8f5 100%) top / 100% 300px no-repeat,
-    var(--color-bg) !important;
+  background: radial-gradient(120% 300px at 50% -40px, #cfefdd 0%, rgba(214, 240, 225, 0.65) 45%, rgba(243, 244, 241, 0) 100%) top / 100% 300px no-repeat, var(--color-bg) !important;
 }
 #root {
   background: transparent !important;
-}
-:root[data-theme='dark'] body {
-  background:
-    linear-gradient(180deg, transparent 0, var(--color-bg) 300px),
-    linear-gradient(100deg, #2a221f 0%, #232129 55%, #201f2c 100%) top / 100% 300px no-repeat,
-    var(--color-bg) !important;
 }
 
 body {
@@ -208,9 +203,13 @@ body {
   flex-direction: column;
 }
 
-/* All data is a dashboard — give it the full desktop width. */
-html[data-view='data'] #root {
-  max-width: none;
+/* Wide screens: the menu is a sidebar on the left and each page is a column in the space beside it. */
+@media (width >= 48em) {
+  #root {
+    max-width: none;
+    margin: 0;
+    padding-left: 232px;
+  }
 }
 
 input,
@@ -278,60 +277,12 @@ body {
 
 /* iPhone Safari zooms the whole page in when you tap any input below 16px, and then it
    drifts left and right. Keep every input at 16px or more on phones (the big amount keeps its own size). */
-@media (max-width: 767px) {
+@media (width < 48em) {
   input:not([aria-label='Amount']):not([type='checkbox']):not([type='radio']),
   textarea,
   select {
     font-size: 16px !important;
   }
-}
-
-/* Dark theme: the same monochrome palette on near-black, with the peach and lavender glow dimmed. */
-:root[data-theme='dark'] {
-  color-scheme: dark;
-
-  --color-bg: #0d0d0f;
-  --color-surface: #1b1b1f;
-  --color-card: #161619;
-  --color-border: #26262b;
-
-  --color-primary: #f2f2f4;
-  --color-primary-dim: #dcdce0;
-  --color-on-primary: #0d0d0f;
-  --color-accent: #f2f2f4;
-  --color-accent-dim: #dcdce0;
-  --color-accent-soft: rgba(180, 170, 255, 0.14);
-  --color-accent-ink: #f2f2f4;
-  --color-positive: #6fca97;
-
-  --color-need: #aaa2f0;
-  --color-need-soft: rgba(170, 162, 240, 0.16);
-  --color-want: #f0a77c;
-  --color-want-soft: rgba(240, 167, 124, 0.16);
-  --color-savings: #62bdb3;
-  --color-savings-soft: rgba(98, 189, 179, 0.16);
-  --color-giving: #e0bb62;
-  --color-giving-soft: rgba(224, 187, 98, 0.16);
-  --color-danger: #f0707a;
-  --color-warning: #e8a95a;
-  --color-secondary: #b4b4bd;
-  --color-tertiary: #85858f;
-
-  --color-white: #f2f2f4;
-  --color-on-type: #0d0d0f;
-
-  --chart-1: #f2f2f4;
-  --chart-2: #aaa2f0;
-  --chart-3: #f0a77c;
-  --chart-4: #8fb6e6;
-  --chart-5: #e8c470;
-  --chart-6: #62bdb3;
-  --chart-7: #d6a3cb;
-  --chart-8: #8b8b94;
-  --chart-other: #34343a;
-
-  --shadow-card: none;
-  --color-onfill: #0d0d0f;
 }
 
 /* The month report is only visible when printing or saving as a PDF. */
@@ -359,25 +310,24 @@ svg.lucide {
   stroke-linejoin: round;
 }
 
-/* ---------------- Dashboard: white cards on a soft peach and lavender glow ---------------- */
+/* ---------------- V2 parts ---------------- */
 .fp-gradient {
-  /* Main actions are one solid black pill (white in dark mode). */
-  background-color: var(--color-primary);
+  /* Main actions: a green pill with a soft light along the top edge. */
+  background: linear-gradient(180deg, #3d8a60 0%, #2b6748 100%);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(214, 245, 190, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 12px rgba(39, 85, 66, 0.2);
 }
 .fp-card {
-  /* A bank card: flat near-black, like the phone app's. */
-  background-color: #141416;
+  /* A bank card: deep green. */
+  background: linear-gradient(155deg, #2d6b4d 0%, #1f4837 100%);
   color: #fff;
-}
-:root[data-theme='dark'] .fp-card {
-  background-color: #1f1f23;
 }
 .fp-dash {
   position: relative;
   isolation: isolate;
 }
 
-/* Payno-inspired details: round frosted icon chips, a striped highlight bar, a card chip, a misty card. */
+/* Round soft icon chips. */
 .fp-chip {
   display: inline-flex;
   align-items: center;
@@ -386,13 +336,9 @@ svg.lucide {
   background: var(--color-surface);
   color: var(--color-secondary);
 }
-:root[data-theme='dark'] .fp-chip {
-  background: var(--color-surface);
-}
+/* The current bar: solid green. */
 .fp-stripes {
-  background-image:
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 0 3px, transparent 3px 7px),
-    linear-gradient(180deg, #141416 0%, #141416 100%);
+  background: linear-gradient(180deg, #3d8a60 0%, #2b6748 100%);
 }
 .fp-cardchip {
   width: 34px;
@@ -405,71 +351,50 @@ svg.lucide {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
 }
 
-/* Bottom sheets: a frosted light panel. */
+/* Bottom sheets: a white panel. */
 .fp-sheet {
   background: var(--color-card) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-:root[data-theme='dark'] .fp-sheet {
-  background: #161619 !important;
 }
 /* Full-screen pages that cover the app: an opaque page with the same glow. */
 .fp-page {
-  background:
-    linear-gradient(180deg, transparent 0, var(--color-bg) 300px),
-    linear-gradient(100deg, #f6dccb 0%, #ece4f3 55%, #dcd8f5 100%) top / 100% 300px no-repeat,
-    var(--color-bg);
-}
-:root[data-theme='dark'] .fp-page {
-  background:
-    linear-gradient(180deg, transparent 0, var(--color-bg) 300px),
-    linear-gradient(100deg, #2a221f 0%, #232129 55%, #201f2c 100%) top / 100% 300px no-repeat,
-    var(--color-bg);
+  background: radial-gradient(120% 300px at 50% -40px, #cfefdd 0%, rgba(214, 240, 225, 0.65) 45%, rgba(243, 244, 241, 0) 100%) top / 100% 300px no-repeat, var(--color-bg);
 }
 
-/* On wide screens these pages are a centred column, so the page behind shows through instead of a second colour band. */
-@media (min-width: 768px) {
-  .fp-page.fp-column,
-  :root[data-theme='dark'] .fp-page.fp-column {
+/* On wide screens these pages are a centred column, so the page behind shows through instead of a second glow. */
+@media (width >= 48em) {
+  .fp-page.fp-column {
     background: transparent;
   }
 }
 
-/* Cards are flat white sheets: no blur, no shadow, no outline (a hairline in dark mode). */
+/* Cards are white with the faintest shadow. */
 @layer components {
   .fp-glass {
     background: var(--color-card);
-  }
-  :root[data-theme='dark'] .fp-glass {
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    box-shadow: 0 1px 3px rgba(31, 45, 39, 0.05);
   }
 }
 
-/* Legend swatches that follow the theme (EvilCharts colours are set per theme). */
+/* Legend swatches. */
 .fp-legend {
   background: var(--l);
 }
-:root[data-theme='dark'] .fp-legend {
-  background: var(--d);
-}
 
-/* Big money figures: monospace, tight, like a statement. */
+/* Big money figures: Geist semibold, tight, with even-width digits. */
 .fp-amount {
-  font-family: var(--font-mono);
-  font-weight: 500;
+  font-family: var(--font-sans);
+  font-weight: 600;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 
-/* Unpicked bars: fine diagonal hatching on a pale fill, as in the reference designs. */
+/* Bars that are not the current one: plain pale green. */
 .fp-hatch {
-  background:
-    repeating-linear-gradient(-45deg, rgba(20, 20, 22, 0.14) 0 1.5px, transparent 1.5px 6px),
-    #e9e9ed;
+  background: #dce8e1;
 }
-:root[data-theme='dark'] .fp-hatch {
-  background:
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.14) 0 1.5px, transparent 1.5px 6px),
-    #232327;
+
+/* Soft tinted tiles (Home's at-a-glance cards): white fading into the kind's colour. */
+.fp-tint {
+  background: linear-gradient(165deg, #ffffff 0%, var(--tint, #e3efe8) 100%);
+  box-shadow: 0 1px 3px rgba(31, 45, 39, 0.05);
 }

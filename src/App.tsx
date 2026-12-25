@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { panelReveal, tabSwap } from './lib/motion'
-import { BottomNav, type Tab } from './components/layout/BottomNav'
+import { AppNav, type Tab } from './components/layout/AppNav'
 import { HomeScreen } from './components/home/HomeScreen'
 import { InsightsScreen } from './components/insights/InsightsScreen'
 import { AddExpenseScreen } from './components/add/AddExpenseScreen'
@@ -19,39 +19,36 @@ import { InviteAccept } from './components/sharing/InviteAccept'
 import { takeInviteToken } from './lib/sharing'
 import type { AddExpensePreset } from './components/add/AddExpenseScreen'
 import { AllDataScreen } from './components/data/AllDataScreen'
-import { ViewToggle, type View } from './components/layout/ViewToggle'
-import { MobileNav, type MobileDestination } from './components/layout/MobileNav'
+import { PartnerScreen } from './components/sharing/PartnerScreen'
+import type { Section } from './components/data/SectionNav'
+
+type View = 'enter' | 'data'
 import { ensureSeeded, resetSeeding } from './db/seed'
 import { VaultGate } from './components/auth/VaultGate'
 import { closeVault } from './lib/vault'
 import { categoryRepo } from './db/repository'
 import { DEMO, useAuth } from './lib/accounts'
 import { useSettings } from './hooks/useLiveData'
-import { keepSessionFresh, readSession, writeSession } from './lib/session'
+import { keepSessionFresh, writeSession } from './lib/session'
 
-type Route = Tab | 'add' | 'settings' | 'stewardship' | 'budgets' | 'shared'
+type Route = Tab | 'add' | 'stewardship' | 'budgets' | 'shared'
 
-/**
- * A fresh open starts on Expense, ready to type an amount. If you were on the Dashboard a moment ago
- * (and the phone just reloaded the app), you land back there. `?view=data` always opens the Dashboard.
- */
-function initialView(): View {
-  if (new URLSearchParams(location.search).get('view') === 'data') return 'data'
-  return readSession()?.view === 'data' ? 'data' : 'enter'
-}
-
-/** Coming back after this long, from the Expense screens, starts a fresh expense. The Dashboard is left alone. */
+/** Coming back after this long, from Home or Analytics, starts again on Home. The other pages are left alone. */
 const AWAY_MS = 20_000
 
 /** Signed-in app: the screens below. Everything here can assume a person is signed in. */
 function SignedInApp({ name }: { name?: string }) {
-  const [route, setRoute] = useState<Route>('add')
+  const startOnAdd = new URLSearchParams(location.search).has('action')
+  const [route, setRoute] = useState<Route>(startOnAdd ? 'add' : 'home')
   const [entryMode, setEntryMode] = useState<'expense' | 'income'>(() => (new URLSearchParams(location.search).get('action') === 'income' ? 'income' : 'expense'))
   const [launchKey, setLaunchKey] = useState(0)
-  const [view, setView] = useState<View>(initialView)
+  // The old Dashboard pages, opened from Home's tiles until each has its own V2 page.
+  const [view, setView] = useState<View>(() => (new URLSearchParams(location.search).get('view') === 'data' ? 'data' : 'enter'))
+  const [dataKey, setDataKey] = useState(0)
   const [addPreset, setAddPreset] = useState<AddExpensePreset | null>(null)
   // Someone else's money, read-only (a couple partner or someone you are accountability partner for).
   const [shared, setShared] = useState<{ id: string; name: string } | null>(null)
+  const [sharedFrom, setSharedFrom] = useState<Tab>('partner')
   // An invite link opened now, or before signing in.
   const [invite, setInvite] = useState<string | null>(() => (DEMO ? null : takeInviteToken()))
 
@@ -80,13 +77,8 @@ function SignedInApp({ name }: { name?: string }) {
       }
       if (!hiddenAt || Date.now() - hiddenAt < AWAY_MS) return
       hiddenAt = 0
-      // Only the Expense home and Insights jump back to a fresh amount screen. The Dashboard, Settings,
-      // Budgets, Stewardship and a half-typed expense stay exactly where you left them.
-      if (view !== 'enter' || (route !== 'home' && route !== 'insights')) return
-      setAddPreset(null)
-      setView('enter')
-      setRoute('add')
-      setLaunchKey((k) => k + 1)
+      if (view !== 'enter' || route !== 'insights') return
+      setRoute('home')
     }
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
@@ -104,81 +96,93 @@ function SignedInApp({ name }: { name?: string }) {
     setRoute('add')
   }
 
-  const mobileActive: MobileDestination =
-    view === 'data' ? 'dashboard' : route === 'insights' ? 'insights' : 'expense'
+  function openAdd(mode: 'expense' | 'income' = 'expense') {
+    setAddPreset(null)
+    setEntryMode(mode)
+    setLaunchKey((k) => k + 1)
+    setView('enter')
+    setRoute('add')
+  }
 
-  const tab: Tab = route === 'insights' ? 'insights' : 'home'
+  function openTab(tab: Tab) {
+    setView('enter')
+    setRoute(tab)
+  }
+
+  /** Opens one part of the old Dashboard (transactions, income, loans, accounts…). */
+  function openSection(section: Section) {
+    writeSession({ section })
+    setDataKey((k) => k + 1)
+    setView('data')
+  }
+
+  const isTab = route === 'home' || route === 'partner' || route === 'insights' || route === 'settings'
+  const navActive: Tab | null = view === 'data' ? 'home' : isTab ? route : null
+  const showNav = view === 'data' || isTab
+  const overlay = 'flex-1 overflow-y-auto fixed inset-x-0 md:left-[232px] bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50'
+  const tabPage = 'flex-1 overflow-y-auto pb-32 md:pb-12'
+  const column = 'w-full max-w-[560px] mx-auto'
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <ViewToggle value={view} onChange={setView} />
-      {/* Phones have no top bar; keep content clear of the status bar. */}
-      <div className="md:hidden shrink-0" style={{ height: 'var(--topbar-h)' }} />
+      <div className="shrink-0" style={{ height: 'var(--topbar-h)' }} />
 
       {view === 'data' && (
-        <AllDataScreen
-          name={name}
-          onAddExpense={() => {
-            setAddPreset(null)
-            setView('enter')
-            setRoute('add')
-          }}
-        />
+        <AllDataScreen key={dataKey} name={name} onAddExpense={() => openAdd('expense')} />
       )}
 
       {view === 'enter' && (
-      <>
       <AnimatePresence mode="wait">
         {route === 'home' && (
-          <motion.div
-            key="home"
-            variants={tabSwap}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            className="flex-1 overflow-y-auto pb-32"
-          >
+          <motion.div key="home" variants={tabSwap} initial="initial" animate="animate" exit="exit" className={tabPage}>
             <HomeScreen
               name={name}
-              onOpenSettings={() => setRoute('settings')}
-              onOpenStewardship={() => setRoute('stewardship')}
               onOpenBudgets={() => setRoute('budgets')}
-              onAddExpense={() => {
-                setEntryMode('expense')
-                setLaunchKey((k) => k + 1)
-                setRoute('add')
-              }}
-              onAddIncome={() => {
-                setEntryMode('income')
-                setLaunchKey((k) => k + 1)
-                setRoute('add')
-              }}
-              onOpenDashboard={() => setView('data')}
-              onGive={handleGive}
+              onOpenStewardship={() => setRoute('stewardship')}
+              onOpenSection={openSection}
+              onOpenSettings={() => setRoute('settings')}
+              onAddExpense={() => openAdd('expense')}
+              onAddIncome={() => openAdd('income')}
             />
           </motion.div>
         )}
+        {route === 'partner' && (
+          <motion.div key="partner" variants={tabSwap} initial="initial" animate="animate" exit="exit" className={tabPage}>
+            <div className={column}>
+              <PartnerScreen
+                onView={(person) => {
+                  setShared(person)
+                  setSharedFrom('partner')
+                  setRoute('shared')
+                }}
+              />
+            </div>
+          </motion.div>
+        )}
         {route === 'insights' && (
-          <motion.div
-            key="insights"
-            variants={tabSwap}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            className="flex-1 overflow-y-auto pb-32"
-          >
-            <InsightsScreen onOpenSettings={() => setRoute('settings')} />
+          <motion.div key="insights" variants={tabSwap} initial="initial" animate="animate" exit="exit" className={tabPage}>
+            <div className={column}>
+              <InsightsScreen onOpenSettings={() => setRoute('settings')} />
+            </div>
+          </motion.div>
+        )}
+        {route === 'settings' && (
+          <motion.div key="settings" variants={tabSwap} initial="initial" animate="animate" exit="exit" className={tabPage}>
+            <div className={column}>
+              <SettingsScreen
+                onBack={() => setRoute('home')}
+                onSignedOut={() => setRoute('home')}
+                onViewShared={(person) => {
+                  setShared(person)
+                  setSharedFrom('settings')
+                  setRoute('shared')
+                }}
+              />
+            </div>
           </motion.div>
         )}
         {route === 'add' && (
-          <motion.div
-            key="add"
-            variants={panelReveal}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
-          >
+          <motion.div key="add" variants={panelReveal} initial="initial" animate="animate" exit="exit" className={overlay}>
             <AddExpenseScreen
               key={launchKey}
               preset={addPreset ?? undefined}
@@ -195,69 +199,22 @@ function SignedInApp({ name }: { name?: string }) {
             />
           </motion.div>
         )}
-        {route === 'settings' && (
-          <motion.div
-            key="settings"
-            variants={panelReveal}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
-          >
-            <SettingsScreen
-              onBack={() => setRoute('home')}
-              onSignedOut={() => setRoute('home')}
-              onViewShared={(person) => {
-                setShared(person)
-                setRoute('shared')
-              }}
-            />
-          </motion.div>
-        )}
         {route === 'stewardship' && (
-          <motion.div
-            key="stewardship"
-            variants={panelReveal}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
-          >
+          <motion.div key="stewardship" variants={panelReveal} initial="initial" animate="animate" exit="exit" className={overlay}>
             <StewardshipScreen onBack={() => setRoute('home')} onGive={handleGive} />
           </motion.div>
         )}
         {route === 'shared' && shared && (
-          <motion.div
-            key="shared"
-            variants={panelReveal}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
-          >
-            <SharedViewScreen person={shared} onBack={() => setRoute('settings')} />
+          <motion.div key="shared" variants={panelReveal} initial="initial" animate="animate" exit="exit" className={overlay}>
+            <SharedViewScreen person={shared} onBack={() => setRoute(sharedFrom)} />
           </motion.div>
         )}
         {route === 'budgets' && (
-          <motion.div
-            key="budgets"
-            variants={panelReveal}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            className="flex-1 overflow-y-auto fixed inset-x-0 bottom-0 top-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50"
-          >
+          <motion.div key="budgets" variants={panelReveal} initial="initial" animate="animate" exit="exit" className={overlay}>
             <BudgetsScreen onBack={() => setRoute('home')} />
           </motion.div>
         )}
       </AnimatePresence>
-
-      {route !== 'add' && route !== 'settings' && route !== 'stewardship' && route !== 'budgets' && route !== 'shared' && (
-        <div className="hidden md:block">
-          <BottomNav active={tab} onChange={setRoute} onAdd={() => setRoute('add')} />
-        </div>
-      )}
-      </>
       )}
 
       {invite && (
@@ -268,34 +225,14 @@ function SignedInApp({ name }: { name?: string }) {
             if (opened) {
               setView('enter')
               setShared(opened)
+              setSharedFrom('partner')
               setRoute('shared')
             }
           }}
         />
       )}
 
-      {(view === 'data' || route === 'home' || route === 'insights') && (
-        <MobileNav
-          active={mobileActive}
-          onExpense={() => {
-            setView('enter')
-            setRoute('home')
-          }}
-          onInsights={() => {
-            setView('enter')
-            setRoute('insights')
-          }}
-          onAdd={() => {
-            setView('enter')
-            setRoute('add')
-          }}
-          onDashboard={() => setView('data')}
-          onSettings={() => {
-            setView('enter')
-            setRoute('settings')
-          }}
-        />
-      )}
+      {showNav && <AppNav active={navActive} onChange={openTab} onAdd={() => openAdd('expense')} />}
     </div>
   )
 }

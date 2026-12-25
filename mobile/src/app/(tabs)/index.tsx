@@ -1,164 +1,215 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
-import { format, isSameDay, isSameMonth, parseISO, subDays, subMonths } from 'date-fns'
-import { ArrowDownLeft, ArrowDownRight, ArrowRight, ArrowUpRight, HandHeart, LayoutGrid, Plus, Settings, Target } from 'lucide-react-native'
-import { todaySpending } from '@shared/lib/analytics'
-import { formatCurrency, getCurrency } from '@shared/lib/currency'
-import { monthPlan } from '@shared/lib/stewardship'
-import { Card, Screen, Txt, useIsWide } from '@/components/ui'
-import { ActionTiles, BudgetSummaryCard, FirstFruitsCard, Money, PillTabs, QuickRepeat, StripeBars } from '@/components/home'
-import { TransactionRow, type Txn } from '@/components/rows'
-import { greeting, useMonth } from '@/lib/month'
-import { useAuth } from '@/lib/auth'
-import { useTheme } from '@/theme'
+import { LinearGradient } from 'expo-linear-gradient'
+import { format, parseISO } from 'date-fns'
+import { ArrowDownLeft, Bell, CalendarDays, ChevronRight, CreditCard, FileText, HandHeart, PiggyBank, Plus, ReceiptText, Target } from 'lucide-react-native'
+import { formatCurrency, setCurrency } from '@shared/lib/currency'
+import { resolveIcon } from '@shared/lib/emojiIcons'
+import { ACTION_COLOR, GLANCE_COLOR, KIND_COLOR, greeting } from '@shared/lib/kinds'
+import { useHomeSummary, type Change, type RecentRow } from '@shared/hooks/useHomeSummary'
+import { useSettings } from '@shared/hooks/useLiveData'
+import { HeroFill, Screen, Txt, useIsWide } from '@/components/ui'
+import { notify } from '@/components/kit'
 import { openSection } from '@/components/section'
+import { useAuth } from '@/lib/auth'
+import { FONT, useTheme } from '@/theme'
 
-/** Home: the same page as the web app's: greeting, the month's total, action tiles, striped spending bars, recent. */
+const money = (n: number) => formatCurrency(n)
+const SHADOW = '0px 1px 3px rgba(31,45,39,0.05)'
+
+/** V2 Home, the same page as the web app's: greeting, spent against the budget, quick actions, recent money, a glance at the rest. */
 export default function HomeScreen() {
   const t = useTheme()
   const wide = useIsWide()
-  const m = useMonth()
   const { name } = useAuth()
-  const today = useMemo(() => new Date(), [])
-  const own = m.ownExpenses
-  const [range, setRange] = useState<'week' | 'months'>('week')
+  const home = useHomeSummary()
+  const settings = useSettings()
+  const now = useMemo(() => new Date(), [])
 
-  // The same point last month, so the change is fair early in the month.
-  const lastMonthSoFar = useMemo(() => {
-    const last = subMonths(today, 1)
-    return own.filter((e) => { const d = parseISO(e.date); return isSameMonth(d, last) && d.getDate() <= today.getDate() }).reduce((s, e) => s + e.amount, 0)
-  }, [own, today])
-  const change = lastMonthSoFar > 0 ? ((m.spent - lastMonthSoFar) / lastMonthSoFar) * 100 : null
+  // The money format follows the account's setting, as on the web.
+  useEffect(() => {
+    if (settings?.currency) setCurrency(settings.currency)
+  }, [settings?.currency])
 
-  const bars = useMemo(() => {
-    if (range === 'week') {
-      return Array.from({ length: 7 }, (_, k) => {
-        const d = subDays(today, 6 - k)
-        return { label: format(d, 'EEE'), value: own.filter((e) => isSameDay(parseISO(e.date), d)).reduce((s, e) => s + e.amount, 0) }
-      })
-    }
-    return Array.from({ length: 6 }, (_, k) => {
-      const mo = subMonths(today, 5 - k)
-      return { label: format(mo, 'MMM'), value: own.filter((e) => isSameMonth(parseISO(e.date), mo)).reduce((s, e) => s + e.amount, 0) }
-    })
-  }, [own, today, range])
-  const barsTotal = bars.reduce((s, b) => s + b.value, 0)
+  const first = name?.trim().split(/\s+/)[0]
+  const b = home?.budget
 
-  const plan = m.settings ? monthPlan(own, m.allIncomes, today, m.settings) : null
-  const recent: Txn[] = useMemo(
-    () =>
-      [...m.expenses.map((row) => ({ kind: 'expense' as const, row })), ...m.allIncomes.map((row) => ({ kind: 'income' as const, row }))]
-        .sort((a, b) => b.row.date.localeCompare(a.row.date) || b.row.createdAt - a.row.createdAt)
-        .slice(0, 6),
-    [m.expenses, m.allIncomes],
-  )
-  const up = (change ?? 0) > 0
-
-  return (
-    <Screen maxWidth={wide ? 980 : undefined}>
-      {/* Who you are on the left, a few round buttons on the right. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 28, marginTop: 4 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt weight="semibold" size={17} color={t.onPrimary}>{(name?.trim()[0] ?? 'Y').toUpperCase()}</Txt>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt size={13} color={t.secondary}>{greeting(today)}</Txt>
-          <Txt weight="semibold" size={17} numberOfLines={1}>{name?.split(' ')[0] || 'Welcome'}</Txt>
-        </View>
-        {[
-          { label: 'Budgets', Icon: Target, onPress: () => openSection('budgets') },
-          { label: 'Stewardship', Icon: HandHeart, onPress: () => openSection('stewardship') },
-          { label: 'Settings', Icon: Settings, onPress: () => router.push('/settings') },
-        ].map(({ label, Icon, onPress }) => (
-          <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', borderWidth: t.scheme === 'dark' ? 1 : 0, borderColor: t.border, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-            <Icon size={19} color={t.text} strokeWidth={1.8} />
-          </Pressable>
-        ))}
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, marginBottom: 28 }}>
+      <Pressable onPress={() => router.navigate('/settings')} accessibilityRole="button" accessibilityLabel="Your profile" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt weight="semibold" size={17} color={t.onPrimary}>{(name?.trim()[0] ?? 'Y').toUpperCase()}</Txt>
+      </Pressable>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt size={13} color={t.secondary}>{greeting(now)}</Txt>
+        <Txt weight="semibold" size={17} numberOfLines={1}>{first || 'Welcome'}</Txt>
       </View>
+      <Pressable onPress={() => notify('Notifications', 'You are all caught up. Notes from your partner will show here.')} accessibilityRole="button" accessibilityLabel="Notifications" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+        <Bell size={20} color={t.text} strokeWidth={1.75} />
+      </Pressable>
+    </View>
+  )
 
-      {/* The month's total, large and plain. */}
-      <View style={{ marginBottom: 28 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Txt size={14} color={t.secondary}>Spent in {format(today, 'MMMM')}</Txt>
-          <View style={{ paddingHorizontal: 8, height: 20, borderRadius: 6, backgroundColor: t.card, justifyContent: 'center' }}>
-            <Txt weight="semibold" size={11} color={t.secondary}>{getCurrency().code}</Txt>
+  if (!home) {
+    return (
+      <Screen maxWidth={wide ? 1080 : undefined}>
+        {header}
+        <Txt size={14} color={t.secondary} style={{ textAlign: 'center', paddingVertical: 40 }}>Loading…</Txt>
+      </Screen>
+    )
+  }
+
+  const left = (
+    <View style={{ gap: 28, flex: wide ? 1 : undefined, minWidth: 0 }}>
+      {/* The month's spending against the budget. The whole card opens Budgets. */}
+      <Pressable onPress={() => openSection('budgets')} accessibilityRole="button" style={({ pressed }) => [{ borderRadius: 28, overflow: 'hidden' }, pressed && { transform: [{ scale: 0.99 }] }]}>
+        <HeroFill />
+        <View style={{ paddingHorizontal: 22, paddingVertical: 24, gap: 16 }}>
+          <View style={{ gap: 6 }}>
+            <Txt size={15} color="#C4DCD0">Spent in {format(home.month, 'MMMM')}</Txt>
+            <Txt numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: FONT.semibold, fontSize: 56, lineHeight: 60, letterSpacing: -2.5, color: '#fff', fontVariant: ['tabular-nums'] }}>{money(home.spent)}</Txt>
+          </View>
+          <View accessibilityRole="image" accessibilityLabel={b ? `${b.pct} percent of your budget used` : 'No budget set'} style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+            <View style={{ width: `${Math.min(100, b?.pct ?? 0)}%`, height: 6, borderRadius: 3, backgroundColor: '#fff' }} />
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+            {b ? (
+              <>
+                <Txt weight="semibold" size={15} color="#fff" numberOfLines={1} style={{ flexShrink: 1 }}>{b.remaining >= 0 ? `${money(b.remaining)} left` : `${money(-b.remaining)} over`}</Txt>
+                <Txt size={15} color="#C4DCD0" numberOfLines={1} style={{ flexShrink: 1 }}>of {money(b.limit)} budget</Txt>
+              </>
+            ) : (
+              <Txt size={15} color="#C4DCD0">Set a budget to see what is left</Txt>
+            )}
           </View>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, marginTop: 6 }}>
-          <Money value={m.spent} size={46} style={{ flexShrink: 1 }} />
-          {change !== null && (
-            <View style={{ marginBottom: 6, paddingHorizontal: 8, height: 24, borderRadius: 6, flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: up ? t.wantSoft : 'rgba(47,138,91,0.12)' }}>
-              {up ? <ArrowUpRight size={13} color={t.want} /> : <ArrowDownRight size={13} color={t.positive} />}
-              <Txt weight="semibold" size={12} color={up ? t.want : t.positive} style={{ fontVariant: ['tabular-nums'] }}>{Math.abs(change).toFixed(1)}%</Txt>
-            </View>
-          )}
-        </View>
-        <Txt size={13} color={t.tertiary} style={{ marginTop: 6 }}>
-          Today <Txt weight="medium" size={13} style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(todaySpending(m.monthExpenses, today))}</Txt>
-          {change !== null ? ' · vs the same day last month' : ''}
-        </Txt>
+      </Pressable>
+
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <ActionTile label="Expense" tone="expense" icon={(c) => <Plus size={22} color={c} strokeWidth={1.75} />} onPress={() => router.push('/add')} />
+        <ActionTile label="Income" tone="income" icon={(c) => <ArrowDownLeft size={22} color={c} strokeWidth={1.75} />} onPress={() => router.push({ pathname: '/add', params: { kind: 'income' } })} />
+        <ActionTile label="Give" tone="give" icon={(c) => <HandHeart size={22} color={c} strokeWidth={1.75} />} onPress={() => openSection('stewardship')} />
+        <ActionTile label="Report" tone="plain" icon={(c) => <FileText size={20} color={c} strokeWidth={1.75} />} onPress={() => router.push('/report')} />
       </View>
 
-      <ActionTiles
-        items={[
-          { label: 'Expense', icon: (c) => <Plus size={22} color={c} />, onPress: () => router.push('/add'), solid: true },
-          { label: 'Income', icon: (c) => <ArrowDownLeft size={22} color={c} />, onPress: () => router.push({ pathname: '/add', params: { kind: 'income' } }) },
-          { label: 'Give', icon: (c) => <HandHeart size={22} color={c} />, onPress: () => openSection('stewardship') },
-          { label: 'Dashboard', icon: (c) => <LayoutGrid size={22} color={c} />, onPress: () => router.navigate('/dashboard') },
-        ]}
-      />
-
-      <QuickRepeat expenses={m.expenses} categories={m.categories} byId={m.byId} style={{ marginBottom: 32 }} />
-
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, alignItems: wide ? 'flex-start' : 'stretch' }}>
-        <View style={{ flex: wide ? 1 : undefined, gap: 16 }}>
-          {/* Total spending with striped bars. */}
-          <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-              <View style={{ flexShrink: 1 }}>
-                <Txt size={14} color={t.secondary}>Total spending</Txt>
-                <Money value={Math.round(barsTotal)} decimals={false} size={28} style={{ marginTop: 2 }} />
-              </View>
-              <PillTabs value={range} onChange={setRange} options={[{ value: 'week', label: '7 days' }, { value: 'months', label: '6 months' }]} />
-            </View>
-            <StripeBars key={range} bars={bars} style={{ marginTop: 12 }} />
-          </Card>
-
-          {/* Recent transactions, in a plain list. */}
-          <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-              <Txt weight="semibold" size={17}>Recent transactions</Txt>
-              {recent.length > 0 && (
-                <Pressable onPress={() => openSection('transactions')} accessibilityRole="link" hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Txt size={14} color={t.secondary}>See all</Txt>
-                  <ArrowRight size={15} color={t.secondary} />
-                </Pressable>
-              )}
-            </View>
-            {recent.length === 0 ? (
-              <Txt size={14} color={t.secondary} style={{ textAlign: 'center', paddingVertical: 20 }}>
-                {m.loading ? 'Loading…' : 'No expenses yet. Tap Expense to add your first one.'}
-              </Txt>
-            ) : (
-              recent.map((txn) => (
-                <TransactionRow
-                  key={`${txn.kind}-${txn.row.id}`}
-                  txn={txn}
-                  byId={m.byId}
-                  onPress={() => router.push({ pathname: '/add', params: txn.kind === 'income' ? { incomeId: txn.row.id } : { id: txn.row.id } })}
-                />
-              ))
-            )}
-          </Card>
+      <View style={{ gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+          <Txt weight="semibold" size={19} style={{ letterSpacing: -0.3 }}>Recent transactions</Txt>
+          <Pressable onPress={() => openSection('transactions')} accessibilityRole="link" style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            <Txt weight="medium" size={14} color={t.secondary}>See all</Txt>
+            <ChevronRight size={16} color={t.secondary} strokeWidth={1.75} />
+          </Pressable>
         </View>
+        {home.recent.length === 0 ? (
+          <Txt size={14} color={t.secondary} style={{ textAlign: 'center', paddingVertical: 20 }}>No expenses yet. Tap Expense to add your first one.</Txt>
+        ) : (
+          home.recent.map((r) => (
+            <RecentItem key={r.key} row={r} onPress={() => router.push({ pathname: '/add', params: r.income ? { incomeId: r.income.id } : { id: r.expense?.id ?? '' } })} />
+          ))
+        )}
+      </View>
+    </View>
+  )
 
-        <View style={{ flex: wide ? 1 : undefined, gap: 16 }}>
-          {plan && m.settings && <FirstFruitsCard plan={plan} givingPercent={m.settings.givingPercent} />}
-          <BudgetSummaryCard expenses={m.expenses} categories={m.categories} byId={m.byId} />
+  const right = (
+    <View style={{ gap: 28, flex: wide ? 1 : undefined, minWidth: 0 }}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <SumTile label="Income" value={home.income} tint={ACTION_COLOR.income.soft} change={home.incomeChange} goodWhenUp onPress={() => openSection('income')} />
+        <SumTile label="Expenses" value={home.spent} tint={ACTION_COLOR.expense.soft} change={home.expenseChange} goodWhenUp={false} onPress={() => openSection('expenses')} />
+      </View>
+      <View style={{ gap: 12 }}>
+        <Txt weight="semibold" size={19} style={{ letterSpacing: -0.3 }}>At a glance</Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Glance tone="upcoming" icon={(c) => <CalendarDays size={19} color={c} strokeWidth={1.75} />} label="Upcoming payments" value={money(home.upcoming.total)} status={home.upcoming.count === 0 ? 'Nothing due in 2 weeks' : `${home.upcoming.count} due in 2 weeks`} onPress={() => openSection('loans')} />
+          <Glance tone="budgets" icon={(c) => <Target size={19} color={c} strokeWidth={1.75} />} label="Budgets" value={home.budgets.pct === null ? 'Not set' : `${home.budgets.pct}% used`} status={home.budgets.count === 0 ? 'Plan your month' : home.budgets.over === 0 ? 'All within limits' : `${home.budgets.over} over ${home.budgets.over === 1 ? 'its' : 'their'} limit`} onPress={() => openSection('budgets')} />
+          <Glance tone="cards" icon={(c) => <CreditCard size={19} color={c} strokeWidth={1.75} />} label="Credit cards" value={money(home.cards.spent)} status={home.cards.count === 0 ? 'Nothing on cards yet' : `Spent on ${home.cards.count} card${home.cards.count === 1 ? '' : 's'}`} onPress={() => openSection('accounts')} />
+          <Glance tone="giving" icon={(c) => <HandHeart size={19} color={c} strokeWidth={1.75} />} label="First fruits" value={money(home.giving.given)} status={home.giving.target <= 0 ? 'Add income to see your portion' : home.giving.remaining > 0 ? `${money(home.giving.remaining)} still to give` : 'Given in full'} onPress={() => openSection('stewardship')} />
+          <Glance tone="reimbursements" icon={(c) => <ReceiptText size={19} color={c} strokeWidth={1.75} />} label="Reimbursements" value={money(home.reimbursements.total)} status={home.reimbursements.count === 0 ? 'Nothing waiting' : `${home.reimbursements.count} waiting`} onPress={() => openSection('reimbursements')} />
+          <Glance tone="savings" icon={(c) => <PiggyBank size={19} color={c} strokeWidth={1.75} />} label="Savings" value={money(home.savings.saved)} status={home.savings.count === 0 ? 'Start a savings plan' : `In ${home.savings.count} plan${home.savings.count === 1 ? '' : 's'}`} onPress={() => openSection('savings')} />
         </View>
+      </View>
+    </View>
+  )
+
+  return (
+    <Screen maxWidth={wide ? 1080 : undefined}>
+      {header}
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 32 : 28, alignItems: wide ? 'flex-start' : 'stretch' }}>
+        {left}
+        {right}
       </View>
       <View style={{ height: 24 }} />
     </Screen>
+  )
+}
+
+function ActionTile({ label, tone, icon, onPress }: { label: string; tone: keyof typeof ACTION_COLOR; icon: (color: string) => ReactNode; onPress: () => void }) {
+  const t = useTheme()
+  const c = ACTION_COLOR[tone]
+  const plain = tone === 'plain'
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ flex: 1, minWidth: 0, height: 82, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fff', boxShadow: `inset 0px 0px 0px 1px ${c.ring}` }, pressed && { transform: [{ scale: 0.95 }] }]}>
+      {!plain && <LinearGradient colors={['#FFFFFF', c.tint]} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
+      <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: plain ? c.soft : c.ink }}>{icon(plain ? c.ink : '#fff')}</View>
+      <Txt weight="semibold" size={13} color={t.text} numberOfLines={1}>{label}</Txt>
+    </Pressable>
+  )
+}
+
+function RecentItem({ row, onPress }: { row: RecentRow; onPress: () => void }) {
+  const t = useTheme()
+  const c = KIND_COLOR[row.colour]
+  const Icon = (row.category ? resolveIcon(row.category.icon, row.category.name) : ArrowDownLeft) as unknown as typeof ArrowDownLeft
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${row.title}, ${row.kind === 'income' ? 'received' : 'spent'} ${money(row.amount)}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: c.tint }}>
+        <Icon size={19} color={c.ink} strokeWidth={1.75} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt weight="medium" size={15} numberOfLines={1}>{row.title}</Txt>
+        <Txt size={13} color={t.secondary} numberOfLines={1}>{row.subtitle}</Txt>
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Txt weight="semibold" size={15} color={row.kind === 'income' ? t.positive : t.text} style={{ fontVariant: ['tabular-nums'] }}>
+          {row.kind === 'income' ? '+' : '−'}
+          {money(row.amount)}
+        </Txt>
+        <Txt size={13} color={t.secondary}>{format(parseISO(row.date), 'd MMM')}</Txt>
+      </View>
+    </Pressable>
+  )
+}
+
+function SumTile({ label, value, tint, change, goodWhenUp, onPress }: { label: string; value: number; tint: string; change: Change | null; goodWhenUp: boolean; onPress: () => void }) {
+  const t = useTheme()
+  const good = change ? change.up === goodWhenUp : true
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ flex: 1, minWidth: 0, borderRadius: 22, overflow: 'hidden', padding: 16, gap: 4, backgroundColor: '#fff', boxShadow: SHADOW }, pressed && { transform: [{ scale: 0.98 }] }]}>
+      <LinearGradient colors={['#FFFFFF', tint]} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <Txt size={14} color={t.secondary}>{label}</Txt>
+      <Txt weight="semibold" size={23} numberOfLines={1} adjustsFontSizeToFit style={{ letterSpacing: -0.4, fontVariant: ['tabular-nums'] }}>{money(value)}</Txt>
+      <Txt weight="medium" size={13} numberOfLines={2} color={change ? (good ? t.positive : t.danger) : t.secondary}>
+        {change ? `${change.pct.toFixed(1)}% ${change.up ? 'more' : 'less'} than ${change.prevLabel}` : 'This month so far'}
+      </Txt>
+    </Pressable>
+  )
+}
+
+function Glance({ tone, icon, label, value, status, onPress }: { tone: keyof typeof GLANCE_COLOR; icon: (color: string) => ReactNode; label: string; value: string; status: string; onPress: () => void }) {
+  const t = useTheme()
+  const c = GLANCE_COLOR[tone]
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}, ${status}`} style={({ pressed }) => [{ flexBasis: '45%', flexGrow: 1, minWidth: 0, borderRadius: 22, overflow: 'hidden', padding: 16, gap: 10, backgroundColor: '#fff', boxShadow: SHADOW }, pressed && { transform: [{ scale: 0.98 }] }]}>
+      <LinearGradient colors={['#FFFFFF', c.tint]} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ink }}>{icon('#fff')}</View>
+        <ChevronRight size={18} color={t.secondary} strokeWidth={1.75} />
+      </View>
+      <View style={{ gap: 2 }}>
+        <Txt size={14} color={t.secondary} numberOfLines={2}>{label}</Txt>
+        <Txt weight="semibold" size={22} numberOfLines={1} adjustsFontSizeToFit style={{ letterSpacing: -0.45, fontVariant: ['tabular-nums'] }}>{value}</Txt>
+        <Txt weight="medium" size={13} color={c.ink} numberOfLines={2}>{status}</Txt>
+      </View>
+    </Pressable>
   )
 }

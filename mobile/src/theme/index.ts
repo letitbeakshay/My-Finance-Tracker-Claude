@@ -1,84 +1,51 @@
 import { useSyncExternalStore } from 'react'
-import { Platform, useColorScheme } from 'react-native'
+import { Platform } from 'react-native'
 
 /**
- * Faithful Portion's colours, the same as the web app (src/index.css): black and white with a soft peach
- * and lavender glow, turned over for dark mode.
+ * Faithful Portion's V2 colours, the same as the web app (src/index.css): a pale sage ground with a mint glow,
+ * white cards, and green for anything you can act on. Light only.
  */
 const light = {
   scheme: 'light' as 'light' | 'dark',
-  bg: '#f2f2f4',
-  surface: '#ebebee',
-  card: '#ffffff',
-  cardEdge: 'rgba(255,255,255,0.95)',
-  sheet: '#fbfbfc',
-  border: '#e4e4e8',
-  text: '#111113',
-  secondary: '#5c5c66',
-  tertiary: '#8b8b94',
-  primary: '#141416',
-  /** The colour of main actions (Next, Save, the + button): a black pill, white in dark mode. */
-  action: '#141416',
-  onPrimary: '#ffffff',
-  accent: '#141416',
-  accentSoft: '#e8e7f3',
-  accentInk: '#141416',
-  positive: '#2f8a5b',
-  danger: '#cc4452',
-  warning: '#b9741c',
-  need: '#6d64c4',
-  want: '#d9824f',
-  savings: '#3a8f86',
-  giving: '#b88a2e',
-  needSoft: 'rgba(109,100,196,0.13)',
-  wantSoft: 'rgba(217,130,79,0.14)',
-  savingsSoft: 'rgba(58,143,134,0.13)',
-  givingSoft: 'rgba(184,138,46,0.14)',
+  bg: '#F3F4F1',
+  surface: '#EDF0EE',
+  card: '#FFFFFF',
+  cardEdge: '#E2E8E4',
+  sheet: '#FFFFFF',
+  border: '#E2E8E4',
+  text: '#1F2D27',
+  secondary: '#5B655F',
+  tertiary: '#6F7A73',
+  primary: '#317352',
+  /** The colour of main actions (Next, Save, the + button). */
+  action: '#317352',
+  onPrimary: '#FFFFFF',
+  accent: '#317352',
+  accentSoft: '#DCECE2',
+  accentInk: '#317352',
+  positive: '#317352',
+  danger: '#B9432F',
+  warning: '#8A6414',
+  need: '#4263B5',
+  want: '#9A5018',
+  savings: '#317352',
+  giving: '#5E4FB0',
+  needSoft: '#E8EDFA',
+  wantSoft: '#F8EADB',
+  savingsSoft: '#E3EFE8',
+  givingSoft: '#E9E6F7',
   /** Chart colours, the same as the web app's. */
-  chart: ['#141416', '#8b80d8', '#eea47c', '#6d9bd1'] as string[],
-  chartOther: '#dedee3',
-  /** The peach and lavender dawn at the top of every page. */
-  glowA: 'rgba(246,196,160,0.45)',
-  glowB: 'rgba(200,190,245,0.5)',
-  glowBottom: 'rgba(200,190,245,0.18)',
-  shadow: '0px 14px 40px -22px rgba(20,20,30,0.22)',
+  chart: ['#317352', '#5E7BC9', '#D18A4A', '#8A78D0'] as string[],
+  chartOther: '#E2E8E4',
+  /** The mint glow at the top of every page. */
+  glowA: '#CFEFDD',
+  glowB: 'rgba(214,240,225,0.65)',
+  glowBottom: 'rgba(243,244,241,0)',
+  shadow: '0px 1px 3px rgba(31,45,39,0.05)',
 }
 
-const dark: typeof light = {
-  scheme: 'dark',
-  bg: '#0d0d0f',
-  surface: '#1b1b1f',
-  card: '#18181b',
-  cardEdge: 'rgba(255,255,255,0.06)',
-  sheet: '#161619',
-  border: '#26262b',
-  text: '#f2f2f4',
-  secondary: '#b4b4bd',
-  tertiary: '#85858f',
-  primary: '#f2f2f4',
-  action: '#f2f2f4',
-  onPrimary: '#0d0d0f',
-  accent: '#f2f2f4',
-  accentSoft: 'rgba(180,170,255,0.14)',
-  accentInk: '#f2f2f4',
-  positive: '#6fca97',
-  danger: '#f0707a',
-  warning: '#e8a95a',
-  need: '#aaa2f0',
-  want: '#f0a77c',
-  savings: '#62bdb3',
-  giving: '#e0bb62',
-  needSoft: 'rgba(170,162,240,0.16)',
-  wantSoft: 'rgba(240,167,124,0.16)',
-  savingsSoft: 'rgba(98,189,179,0.16)',
-  givingSoft: 'rgba(224,187,98,0.16)',
-  chart: ['#f2f2f4', '#aaa2f0', '#f0a77c', '#8fb6e6'],
-  chartOther: '#34343a',
-  glowA: 'rgba(238,164,124,0.1)',
-  glowB: 'rgba(160,150,240,0.12)',
-  glowBottom: 'rgba(160,150,240,0.08)',
-  shadow: '0px 14px 40px -22px rgba(0,0,0,0.6)',
-}
+/** V2 is light only; the dark set is the same colours so older code that asks for it still looks right. */
+const dark: typeof light = light
 
 export type Theme = typeof light
 
@@ -110,27 +77,31 @@ export function setScheme(next: Scheme) {
 }
 
 export function useTheme(): Theme {
-  const system = useColorScheme()
-  const picked = useSyncExternalStore(subscribe, () => chosen, () => chosen)
-  return (picked ?? system) === 'dark' ? dark : light
+  // Still subscribed so a stored choice cannot crash anything, but V2 always draws the light theme.
+  useSyncExternalStore(subscribe, () => chosen, () => chosen)
+  return light
 }
 
-/** The near-black of hero cards and the credit-card graphic (a peach and lavender sheen is drawn over it). */
-export const HERO_GRADIENT = ['#141416', '#141416', '#1c1c1f'] as const
-export const HERO_GRADIENT_DARK = ['#1f1f23', '#1f1f23', '#26262b'] as const
-/** The soft band behind every page's header, peach to lavender. */
-export const BAND = { light: ['#f6dccb', '#ece4f3', '#dcd8f5'], dark: ['#2a221f', '#232129', '#201f2c'] } as const
+/** Kept for old call sites; there is only one theme now. */
+export const darkTheme = dark
 
-/** Instrument Sans, loaded in the root layout. */
+/** The green panel behind headline cards (a soft light is drawn over its top right corner). */
+export const HERO_GRADIENT = ['#3B8A62', '#275542', '#1B3E30'] as const
+export const HERO_GRADIENT_DARK = HERO_GRADIENT
+/** The green of main buttons, top to bottom. */
+export const ACTION_GRADIENT = ['#3D8A60', '#2B6748'] as const
+/** The mint glow behind every page's header, top to bottom. */
+export const BAND = { light: ['#CFEFDD', 'rgba(214,240,225,0.65)', 'rgba(243,244,241,0)'], dark: ['#CFEFDD', 'rgba(214,240,225,0.65)', 'rgba(243,244,241,0)'] } as const
+
+/** Geist, loaded in the root layout. Big totals use the semibold with even-width digits. */
 export const FONT = {
-  regular: 'InstrumentSans_400Regular',
-  medium: 'InstrumentSans_500Medium',
-  semibold: 'InstrumentSans_600SemiBold',
-  bold: 'InstrumentSans_700Bold',
-  /** DM Mono, for big totals (like a receipt). */
-  mono: 'DMMono_500Medium',
+  regular: 'Geist_400Regular',
+  medium: 'Geist_500Medium',
+  semibold: 'Geist_600SemiBold',
+  bold: 'Geist_700Bold',
+  mono: 'Geist_600SemiBold',
 } as const
 
 /** Screens wider than this get the desktop layout (sidebar instead of the bottom tab bar). */
 export const WIDE = 1024
-export const RADIUS = { card: 28, sheet: 32, pill: 999 } as const
+export const RADIUS = { card: 22, hero: 28, sheet: 32, pill: 999 } as const

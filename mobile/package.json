@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/dm-mono": "^0.4.2",
+    "@expo-google-fonts/geist": "^0.4.2",
     "@expo-google-fonts/instrument-sans": "^0.4.2",
     "@expo/ui": "~58.1.2",
     "@noble/ciphers": "^2.5.0",

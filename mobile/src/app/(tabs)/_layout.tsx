@@ -1,49 +1,65 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { Tabs, TabList, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui'
 import { router, usePathname } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BlurView } from 'expo-blur'
-import { ChartColumn, House, LayoutDashboard, Plus, Receipt, Settings, type LucideIcon } from 'lucide-react-native'
-import { ColumnProvider, COLUMN, GradientCircle, Txt, useIsWide } from '@/components/ui'
-import { ThemeToggle } from '@/components/section'
+import { ChartColumn, House, Plus, Settings, Users, type LucideIcon } from 'lucide-react-native'
+import { GradientCircle, Txt, useIsWide } from '@/components/ui'
 import { useTheme } from '@/theme'
 
 const openAdd = () => router.push('/add')
 
+/** Width of the sidebar on wide screens (the same as the web app's). */
+const SIDEBAR = 232
+
+type Place = 'home' | 'partner' | 'insights' | 'settings'
+
+/** Which menu item is lit: the money pages opened from Home's tiles count as Home. */
+function placeOf(path: string): Place {
+  if (path.startsWith('/partner')) return 'partner'
+  if (path.startsWith('/insights')) return 'insights'
+  if (path.startsWith('/settings')) return 'settings'
+  return 'home'
+}
+
 /**
- * One set of tabs: a floating pill bar with a big + on phones, a sidebar on wide screens.
+ * The main menu, as on the web app. Phones: a white bar along the bottom with Home, Partner, a green +,
+ * Analytics and Settings. Wide screens: the same places down a sidebar on the left.
  * The TabList and TabTriggers are written right here because Expo Router reads them from this JSX.
  */
 export default function TabsLayout() {
   const t = useTheme()
   const wide = useIsWide()
   const insets = useSafeAreaInsets()
-  const dark = t.scheme === 'dark'
-  const path = usePathname()
+  const place = placeOf(usePathname())
 
   if (wide) {
-    const onDashboard = path.startsWith('/dashboard')
-    const showBar = path === '/' || path === '/insights'
     return (
-      <Tabs style={{ flex: 1, backgroundColor: t.bg }}>
-        {/* Top bar as on the web app's desktop: the Expense | Dashboard switch in the middle, the theme button on the right. */}
-        <TabList style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingTop: insets.top + 10, paddingBottom: 10 }}>
-          <View style={{ width: 74 }} />
-          <View style={{ width: 380, height: 48, borderRadius: 24, padding: 4, flexDirection: 'row', backgroundColor: dark ? 'rgba(255,255,255,0.07)' : 'rgba(20,20,30,0.06)', borderWidth: 1, borderColor: t.border }}>
-            <SwitchButton label="Expense" on={!onDashboard} onPress={() => router.navigate('/')} />
-            <SwitchButton label="Dashboard" on={onDashboard} onPress={() => router.navigate('/dashboard')} />
+      <Tabs style={{ flex: 1, backgroundColor: t.bg, flexDirection: 'row' }}>
+        <TabList style={{ width: SIDEBAR, flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', gap: 4, paddingHorizontal: 16, paddingTop: insets.top + 24 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, marginBottom: 24 }}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <Txt weight="semibold" size={15} color={t.onPrimary}>F</Txt>
+            </View>
+            <Txt weight="semibold" size={16}>Faithful Portion</Txt>
           </View>
-          <View style={{ width: 74, alignItems: 'flex-end' }}><ThemeToggle /></View>
-          {/* Expo Router only registers pages through triggers placed directly in the TabList; these are invisible. */}
-          <TabTrigger name="index" href="/" asChild><Hidden /></TabTrigger>
-          <TabTrigger name="insights" href="/insights" asChild><Hidden /></TabTrigger>
+          <Pressable onPress={openAdd} accessibilityRole="button" style={({ pressed }) => [{ marginBottom: 16 }, pressed && { transform: [{ scale: 0.97 }] }]}>
+            <GradientCircle size={48} width={SIDEBAR - 32}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Plus size={20} color="#fff" strokeWidth={2} />
+                <Txt weight="semibold" size={15} color="#fff">Add expense</Txt>
+              </View>
+            </GradientCircle>
+          </Pressable>
+          <TabTrigger name="index" href="/" asChild><SideItem icon={House} label="Home" on={place === 'home'} /></TabTrigger>
+          <TabTrigger name="partner" href="/partner" asChild><SideItem icon={Users} label="Partner" on={place === 'partner'} /></TabTrigger>
+          <TabTrigger name="insights" href="/insights" asChild><SideItem icon={ChartColumn} label="Analytics" on={place === 'insights'} /></TabTrigger>
+          <TabTrigger name="settings" href="/settings" asChild><SideItem icon={Settings} label="Settings" on={place === 'settings'} /></TabTrigger>
+          {/* Expo Router only registers pages through triggers placed directly in the TabList; this one is invisible. */}
           <TabTrigger name="dashboard" href="/dashboard" asChild><Hidden /></TabTrigger>
-          <TabTrigger name="settings" href="/settings" asChild><Hidden /></TabTrigger>
         </TabList>
-        <ColumnProvider on={!onDashboard}>
+        <View style={{ flex: 1 }}>
           <TabSlot style={{ flex: 1 }} />
-        </ColumnProvider>
-        {showBar && <ColumnBar insights={path === '/insights'} />}
+        </View>
       </Tabs>
     )
   }
@@ -51,39 +67,59 @@ export default function TabsLayout() {
   return (
     <Tabs style={{ flex: 1 }}>
       <TabSlot style={{ flex: 1 }} />
-      <TabList style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12), height: 68, borderRadius: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8, boxShadow: '0px 12px 32px -14px rgba(20,20,30,0.35)', borderWidth: 1, borderColor: t.cardEdge, backgroundColor: dark ? 'rgba(24,24,28,0.92)' : 'rgba(255,255,255,0.9)' }}>
-        <BlurView intensity={40} tint={dark ? 'dark' : 'light'} style={[StyleSheet.absoluteFill, { borderRadius: 34, overflow: 'hidden' }]} />
-        <TabTrigger name="index" href="/" asChild><BarButton icon={Receipt} label="Expense" /></TabTrigger>
-        <TabTrigger name="insights" href="/insights" asChild><BarButton icon={ChartColumn} label="Insights" /></TabTrigger>
-        <Pressable onPress={openAdd} accessibilityRole="button" accessibilityLabel="Add expense" style={({ pressed }) => [{ marginTop: -30 }, pressed && { transform: [{ scale: 0.95 }] }]}>
-          <GradientCircle size={60}>
-            <Plus size={28} color={t.onPrimary} strokeWidth={2} />
+      <TabList
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 12,
+          paddingTop: 10,
+          paddingBottom: Math.max(insets.bottom, 10) + 10,
+          backgroundColor: t.card,
+          boxShadow: `0px -1px 0px ${t.border}`,
+        }}
+      >
+        <TabTrigger name="index" href="/" asChild><BarItem icon={House} label="Home" on={place === 'home'} /></TabTrigger>
+        <TabTrigger name="partner" href="/partner" asChild><BarItem icon={Users} label="Partner" on={place === 'partner'} /></TabTrigger>
+        <Pressable onPress={openAdd} accessibilityRole="button" accessibilityLabel="Add expense" style={({ pressed }) => [pressed && { transform: [{ scale: 0.94 }] }]}>
+          <GradientCircle size={46} width={62}>
+            <Plus size={24} color="#fff" strokeWidth={2} />
           </GradientCircle>
         </Pressable>
-        <TabTrigger name="dashboard" href="/dashboard" asChild><BarButton icon={LayoutDashboard} label="Dashboard" /></TabTrigger>
-        <TabTrigger name="settings" href="/settings" asChild><BarButton icon={Settings} label="Settings" /></TabTrigger>
+        <TabTrigger name="insights" href="/insights" asChild><BarItem icon={ChartColumn} label="Analytics" on={place === 'insights'} /></TabTrigger>
+        <TabTrigger name="settings" href="/settings" asChild><BarItem icon={Settings} label="Settings" on={place === 'settings'} /></TabTrigger>
+        <TabTrigger name="dashboard" href="/dashboard" asChild><Hidden /></TabTrigger>
       </TabList>
     </Tabs>
   )
 }
 
-function BarButton({ icon: Icon, label, isFocused, ref: _ref, ...props }: TabTriggerSlotProps & { icon: LucideIcon; label: string }) {
+function BarItem({ icon: Icon, label, on, isFocused: _f, ref: _ref, ...props }: TabTriggerSlotProps & { icon: LucideIcon; label: string; on: boolean }) {
   void _ref
+  void _f
   const t = useTheme()
   return (
-    <Pressable {...props} accessibilityLabel={label} style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: isFocused ? t.primary : 'transparent' }}>
-        <Icon size={21} color={isFocused ? t.onPrimary : t.secondary} strokeWidth={1.7} />
+    <Pressable {...props} accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ flex: 1, minWidth: 0, height: 60, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+      <View style={{ width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.accentSoft : 'transparent' }}>
+        <Icon size={22} color={on ? t.primary : t.secondary} strokeWidth={1.75} />
       </View>
+      <Txt weight={on ? 'semibold' : 'medium'} size={11} color={on ? t.primary : t.secondary}>{label}</Txt>
     </Pressable>
   )
 }
 
-function SwitchButton({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+function SideItem({ icon: Icon, label, on, isFocused: _f, ref: _ref, ...props }: TabTriggerSlotProps & { icon: LucideIcon; label: string; on: boolean }) {
+  void _ref
+  void _f
   const t = useTheme()
   return (
-    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.primary : 'transparent' }}>
-      <Txt weight={on ? 'semibold' : 'medium'} size={15} color={on ? t.onPrimary : t.secondary}>{label}</Txt>
+    <Pressable {...props} accessibilityLabel={label} accessibilityState={{ selected: on }} style={({ hovered }) => ({ height: 44, borderRadius: 16, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: on ? t.accentSoft : hovered ? t.card : 'transparent' })}>
+      <Icon size={20} color={on ? t.primary : t.secondary} strokeWidth={1.75} />
+      <Txt weight={on ? 'semibold' : 'medium'} size={15} color={on ? t.primary : t.secondary}>{label}</Txt>
     </Pressable>
   )
 }
@@ -93,28 +129,4 @@ function Hidden({ isFocused: _f, ref: _r }: TabTriggerSlotProps) {
   void _f
   void _r
   return <View style={{ display: 'none' }} />
-}
-
-/** The web app's desktop bar under the Expense column: Home, a big +, Insights. */
-function ColumnBar({ insights }: { insights: boolean }) {
-  const t = useTheme()
-  const item = (label: string, Icon: LucideIcon, on: boolean, href: '/' | '/insights') => (
-    <Pressable onPress={() => router.navigate(href)} accessibilityRole="link" accessibilityLabel={label} style={{ width: 64, alignItems: 'center', gap: 4 }}>
-      <Icon size={24} color={on ? t.accentInk : t.tertiary} strokeWidth={2} />
-      <Txt weight="medium" size={11} color={on ? t.accentInk : t.tertiary}>{label}</Txt>
-    </Pressable>
-  )
-  return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' }}>
-      <View style={{ width: '100%', maxWidth: COLUMN, paddingHorizontal: 24, paddingBottom: 24, paddingTop: 8 }}>
-        <View style={{ height: 76, borderRadius: 28, paddingHorizontal: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: t.border, backgroundColor: t.scheme === 'dark' ? 'rgba(24,24,28,0.95)' : 'rgba(255,255,255,0.95)', boxShadow: '0px 8px 24px rgba(60,58,59,0.12)' }}>
-          {item('Home', House, !insights, '/')}
-          <Pressable onPress={openAdd} accessibilityRole="button" accessibilityLabel="Add expense" style={({ pressed }) => [{ width: 64, height: 64, borderRadius: 32, marginTop: -32, alignItems: 'center', justifyContent: 'center', backgroundColor: t.primary, boxShadow: '0px 6px 16px rgba(60,58,59,0.25)' }, pressed && { transform: [{ scale: 0.9 }] }]}>
-            <Plus size={28} color={t.onPrimary} strokeWidth={2.75} />
-          </Pressable>
-          {item('Insights', ChartColumn, insights, '/insights')}
-        </View>
-      </View>
-    </View>
-  )
 }

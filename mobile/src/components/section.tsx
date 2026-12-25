@@ -4,12 +4,12 @@ import { router } from 'expo-router'
 import { addMonths, format, isSameMonth, subMonths } from 'date-fns'
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, CreditCard, HandHeart, Landmark,
-  LayoutDashboard, Moon, PiggyBank, ReceiptText, Share2, Sun, Target, type LucideIcon,
+  LayoutDashboard, PiggyBank, ReceiptText, Share2, Target, type LucideIcon,
 } from 'lucide-react-native'
 import { HeroCard, Pill, Txt, useIsWide } from '@/components/ui'
 import { Money } from '@/components/home'
 import { greeting } from '@/lib/month'
-import { setScheme, useTheme } from '@/theme'
+import { useTheme } from '@/theme'
 
 /** The Dashboard's sections, in the web app's order and with its icons. */
 export type Section = 'overview' | 'budgets' | 'stewardship' | 'reimbursements' | 'transactions' | 'income' | 'expenses' | 'savings' | 'loans' | 'accounts'
@@ -34,20 +34,9 @@ export function openSection(section: Section) {
   router.navigate({ pathname: '/dashboard', params: { section } })
 }
 
-/** The round Sun / Moon button, as on the web. */
+/** V2 is light only, so the old Sun / Moon button no longer shows. */
 export function ThemeToggle() {
-  const t = useTheme()
-  const toDark = t.scheme === 'light'
-  return (
-    <Pressable
-      onPress={() => setScheme(toDark ? 'dark' : 'light')}
-      accessibilityRole="button"
-      accessibilityLabel={toDark ? 'Switch to dark theme' : 'Switch to light theme'}
-      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.75 : 1 })}
-    >
-      {toDark ? <Moon size={18} color={t.text} /> : <Sun size={18} color={t.text} />}
-    </Pressable>
-  )
+  return null
 }
 
 /** "‹ December 2026 ›": bold month title with quiet arrows. Future months only where planning ahead (Budgets). */
