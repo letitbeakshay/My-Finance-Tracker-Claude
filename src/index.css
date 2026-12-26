@@ -186,7 +186,8 @@ body {
 }
 /* Every screen starts with a soft mint glow that fades into the ground, and scrolls away with the page. */
 body {
-  background: radial-gradient(120% 300px at 50% -40px, #cfefdd 0%, rgba(214, 240, 225, 0.65) 45%, rgba(243, 244, 241, 0) 100%) top / 100% 300px no-repeat, var(--color-bg) !important;
+  background: radial-gradient(120% 300px at 50% -40px, #cfefdd 0%, rgba(214, 240, 225, 0.65) 45%, rgba(243, 244, 241, 0) 100%) top / 100% 300px no-repeat, linear-gradient(var(--color-bg), var(--color-bg)) !important;
+  background-color: var(--top-tint, #ddf1e5) !important;
 }
 #root {
   background: transparent !important;
@@ -365,9 +366,12 @@ svg.lucide {
   /* V2 sheets: a pale mint top fading into the page colour, so white fields and tiles stand out. */
   background: linear-gradient(180deg, #e6f4ec 0px, #f3f4f1 150px) !important;
 }
-/* Full-screen pages that cover the app: an opaque page with the same glow. */
+/* Full-screen pages that cover the app: an opaque page with the same glow. The ground is a layer over a mint
+   background colour: iPhone Safari (iOS 26) paints the strip above the page with a pinned panel's background
+   colour (it ignores the layers), so that strip is mint like the glow, never off-white. */
 .fp-page {
-  background: radial-gradient(120% 300px at 50% -40px, #cfefdd 0%, rgba(214, 240, 225, 0.65) 45%, rgba(243, 244, 241, 0) 100%) top / 100% 300px no-repeat, var(--color-bg);
+  background: radial-gradient(120% 300px at 50% -40px, #cfefdd 0%, rgba(214, 240, 225, 0.65) 45%, rgba(243, 244, 241, 0) 100%) top / 100% 300px no-repeat, linear-gradient(var(--color-bg), var(--color-bg));
+  background-color: var(--top-tint, #ddf1e5);
 }
 
 /* On wide screens these pages are a centred column, so the page behind shows through instead of a second glow. */

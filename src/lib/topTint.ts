@@ -8,6 +8,8 @@ function setTint(color: string) {
   // iPhone Safari (iOS 26 on) ignores theme-color and paints the strip above the page, and any
   // pull-down overscroll, with the page's own background: give that the same colour as the glow.
   document.documentElement.style.backgroundColor = color
+  // Full-screen panels use it as their background colour, which Safari also paints that strip with (index.css).
+  document.documentElement.style.setProperty('--top-tint', color)
   let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (!meta) {
     meta = document.createElement('meta')
