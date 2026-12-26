@@ -21,6 +21,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Registered in src/lib/appUpdate.ts, which also keeps a Home Screen app up to date.
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Faithful Portion',
@@ -45,6 +47,10 @@ export default defineConfig({
         // Let the landing page load as itself instead of the app's offline page.
         navigateFallbackDenylist: [/\/welcome(\/|$)/],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        // A new version takes over at once and old copies are cleared away.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
       },
     }),
   ],

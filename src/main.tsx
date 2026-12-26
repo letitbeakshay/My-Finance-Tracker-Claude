@@ -6,11 +6,13 @@ import './index.css'
 import App from './App.tsx'
 import { requestPersistentStorage } from './lib/persistStorage'
 import { applyTheme, readTheme } from './lib/theme'
+import { keepAppFresh } from './lib/appUpdate'
 // Listen for the browser's install offer from the start, so the welcome steps can use it later.
 import './lib/install'
 
 applyTheme(readTheme())
 requestPersistentStorage()
+keepAppFresh()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
