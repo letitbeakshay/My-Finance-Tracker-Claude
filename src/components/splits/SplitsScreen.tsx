@@ -11,6 +11,7 @@ import { PAYMENT_METHOD_LABELS, type Category, type Expense } from '../../types'
 import {
   computeShares,
   deleteSplit,
+  cleanPhone,
   friendBalances,
   inSentence,
   methodLabel,
@@ -23,6 +24,7 @@ import {
   recordReceived,
   saveSplit,
   shareMessage,
+  showPhone,
   splitLink,
   splitProblem,
   summarize,
@@ -468,7 +470,7 @@ function AddPeople({ past, current, onBack, onDone }: { past: ReturnType<typeof 
     try {
       const got = await nav.contacts!.select(['name', 'tel'], { multiple: true })
       const people = got
-        .map((c) => ({ id: newPersonId(), name: (c.name?.[0] ?? '').trim(), phone: c.tel?.[0]?.replace(/[^\d+]/g, '') }))
+        .map((c) => ({ id: newPersonId(), name: (c.name?.[0] ?? '').trim(), phone: cleanPhone(c.tel?.[0], getCurrency().code) }))
         .filter((p) => p.name)
       setFromPhone([...fromPhone, ...people])
       const next = new Map(picked)
@@ -526,22 +528,63 @@ function AddPeople({ past, current, onBack, onDone }: { past: ReturnType<typeof 
         </>
       )}
 
-      {contacts.length > 0 && (
-        <>
-          <p className="text-[14px] font-medium" style={{ color: MUTED }}>From your contacts</p>
-          <Card gap={0} className="py-1!">{contacts.map((p) => row(p, p.phone ?? ''))}</Card>
-        </>
-      )}
-
+      <p className="text-[14px] font-medium" style={{ color: MUTED }}>From your contacts</p>
+      {contacts.length > 0 && <Card gap={0} className="py-1!">{contacts.map((p) => row(p, showPhone(p.phone)))}</Card>}
       {nav.contacts?.select && (
         <Btn tone="white" size="lg" onClick={chooseContacts}><Users size={18} /> Choose from contacts</Btn>
       )}
+      <ContactForm
+        taken={known}
+        onAdd={(p) => {
+          setFromPhone([...fromPhone, p])
+          setPicked(new Map(picked).set(key(p), p))
+        }}
+      />
 
       <p className="text-[13px] leading-[1.45]" style={{ color: MUTED }}>People who are not on Faithful Portion still get a link. They can see the split without signing in.</p>
       <Btn size="lg" disabled={picked.size === 0} onClick={() => onDone([...picked.values()])}>
         {picked.size === 0 ? 'Add people' : `Add ${picked.size} ${picked.size === 1 ? 'person' : 'people'}`}
       </Btn>
     </div>
+  )
+}
+
+/**
+ * Add someone from your contacts. Websites cannot read your contacts, but iPhone (and Android) can fill these two
+ * boxes from a contact you pick: tap Name, then AutoFill › Contact (or the contact suggestion above the keyboard).
+ */
+function ContactForm({ taken, onAdd }: { taken: Set<string>; onAdd: (p: SplitPerson) => void }) {
+  const [name, setName] = useState('')
+  const [tel, setTel] = useState('')
+  const [error, setError] = useState('')
+  const field = 'h-12 w-full min-w-0 rounded-[14px] bg-[#F3F4F1] px-3.5 text-[16px] outline-none focus:ring-2 focus:ring-[#317352]/40'
+  function add() {
+    const n = name.trim()
+    if (!n) return setError('Enter a name, or pick a contact.')
+    if (taken.has(n.toLowerCase())) return setError(`${n} is already in the list.`)
+    const phone = cleanPhone(tel, getCurrency().code)
+    if (tel.trim() && !phone) return setError('That phone number does not look right.')
+    onAdd({ id: newPersonId(), name: n, phone })
+    setName('')
+    setTel('')
+    setError('')
+  }
+  return (
+    <form
+      className="rounded-[22px] bg-[#fff] p-[18px] flex flex-col gap-2.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]"
+      onSubmit={(e) => {
+        e.preventDefault()
+        add()
+      }}
+    >
+      <p className="text-[13px] leading-[1.45]" style={{ color: MUTED }}>Tap Name and choose <span className="font-semibold" style={{ color: INK }}>AutoFill › Contact</span> to fill it from your contacts, or type it in.</p>
+      <input name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" aria-label="Name" maxLength={60} className={field} style={{ color: INK }} />
+      <input name="tel" type="tel" autoComplete="tel" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="Phone, for WhatsApp (optional)" aria-label="Phone number" maxLength={24} className={field} style={{ color: INK }} />
+      {error && <p role="alert" className="text-[13px] text-[#B9432F]">{error}</p>}
+      <button type="submit" className="h-11 rounded-[22px] bg-[#EDF3EF] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ color: INK }}>
+        <Plus size={16} strokeWidth={2} /> Add this person
+      </button>
+    </form>
   )
 }
 

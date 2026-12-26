@@ -250,6 +250,29 @@ export function shareMessage(split: Split, person: SplitPerson, share: number, m
   )
 }
 
+/**
+ * A phone number as WhatsApp wants it: digits with the country code. A 10-digit Indian number gets 91 in front
+ * (when you use rupees); one starting with + or 00 keeps its own code. Undefined when it is not a phone number.
+ */
+export function cleanPhone(raw: string | undefined, currencyCode = 'INR') {
+  if (!raw) return undefined
+  const plus = raw.trim().startsWith('+') || raw.trim().startsWith('00')
+  let d = raw.replace(/\D/g, '')
+  if (raw.trim().startsWith('00')) d = d.slice(2)
+  if (!plus && currencyCode === 'INR') {
+    if (d.length === 11 && d.startsWith('0')) d = d.slice(1)
+    if (d.length === 10) d = '91' + d
+  }
+  return d.length >= 8 && d.length <= 15 ? d : undefined
+}
+
+/** "+91 98123 45210" for showing a saved number. */
+export function showPhone(digits: string | undefined) {
+  if (!digits) return ''
+  if (digits.startsWith('91') && digits.length === 12) return `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`
+  return `+${digits}`
+}
+
 /** A WhatsApp link with the message filled in; to the person's number when there is one. */
 export function whatsappLink(message: string, phone?: string) {
   const to = phone?.replace(/\D/g, '') ?? ''

@@ -13,6 +13,7 @@ import { useAllCategories, useExpenses, useSplitEvents, useSplits } from '@share
 import { formatCurrency, getCurrency } from '@shared/lib/currency'
 import { PAYMENT_METHOD_LABELS, type Category, type Expense } from '@shared/types'
 import {
+  cleanPhone,
   computeShares,
   deleteSplit,
   friendBalances,
@@ -27,6 +28,7 @@ import {
   recordReceived,
   saveSplit,
   shareMessage,
+  showPhone,
   splitLink,
   splitProblem,
   summarize,
@@ -482,7 +484,8 @@ function AddPeople({ past, current, onBack, onDone }: { past: ReturnType<typeof 
   const before = past.filter((x) => !taken.has(key(x.person)) && (!q || x.person.name.toLowerCase().includes(q.toLowerCase())))
   const typed = q.trim()
   const canAdd = typed.length > 0 && !/^\+?[\d\s-]+$/.test(typed) && !taken.has(typed.toLowerCase()) && !past.some((x) => key(x.person) === typed.toLowerCase())
-  const extra = [...picked.values()].filter((x) => !past.some((y) => key(y.person) === key(x)))
+  const [contacts, setContacts] = useState<SplitPerson[]>([])
+  const extra = [...picked.values()].filter((x) => !past.some((y) => key(y.person) === key(x)) && !contacts.some((y) => key(y) === key(x)))
   const toggle = (x: SplitPerson) => {
     const n = new Map(picked)
     if (n.has(key(x))) n.delete(key(x))
@@ -526,9 +529,49 @@ function AddPeople({ past, current, onBack, onDone }: { past: ReturnType<typeof 
           <ACard gap={0} style={{ paddingVertical: 4 }}>{before.map((x) => row(x.person, `${x.count} split${x.count === 1 ? '' : 's'} together`))}</ACard>
         </>
       )}
+      <Txt weight="medium" size={14} color={V2.muted}>From your contacts</Txt>
+      {contacts.length > 0 && <ACard gap={0} style={{ paddingVertical: 4 }}>{contacts.map((x) => row(x, showPhone(x.phone)))}</ACard>}
+      <ContactForm
+        taken={new Set([...taken, ...past.map((x) => key(x.person)), ...[...picked.keys()]])}
+        onAdd={(x) => {
+          setContacts([...contacts, x])
+          setPicked(new Map(picked).set(key(x), x))
+        }}
+      />
       <Txt size={13} color={V2.muted} style={{ lineHeight: 19 }}>People who are not on Faithful Portion still get a link. They can see the split without signing in.</Txt>
       <Btn title={picked.size === 0 ? 'Add people' : `Add ${picked.size} ${picked.size === 1 ? 'person' : 'people'}`} size="lg" disabled={picked.size === 0} onPress={() => onDone([...picked.values()])} />
     </>
+  )
+}
+
+/**
+ * Add someone from your contacts: iPhone and Android offer your contacts above the keyboard for these boxes
+ * (the app itself never reads your contact list), or type them in.
+ */
+function ContactForm({ taken, onAdd }: { taken: Set<string>; onAdd: (p: SplitPerson) => void }) {
+  const [name, setName] = useState('')
+  const [tel, setTel] = useState('')
+  const [error, setError] = useState('')
+  const box = [NO_OUTLINE, { height: 48, borderRadius: 14, backgroundColor: '#F3F4F1', paddingHorizontal: 14, fontFamily: FONT.regular, fontSize: 16, color: V2.ink }]
+  function add() {
+    const n = name.trim()
+    if (!n) return setError('Enter a name, or pick a contact.')
+    if (taken.has(n.toLowerCase())) return setError(`${n} is already in the list.`)
+    const phone = cleanPhone(tel, getCurrency().code)
+    if (tel.trim() && !phone) return setError('That phone number does not look right.')
+    onAdd({ id: newPersonId(), name: n, phone })
+    setName('')
+    setTel('')
+    setError('')
+  }
+  return (
+    <ACard gap={10}>
+      <Txt size={13} color={V2.muted} style={{ lineHeight: 19 }}>Tap Name and pick a contact from the suggestions above the keyboard (on the web: AutoFill › Contact), or type it in.</Txt>
+      <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor="#6F7A73" accessibilityLabel="Name" autoComplete="name" textContentType="name" maxLength={60} style={box} />
+      <TextInput value={tel} onChangeText={setTel} placeholder="Phone, for WhatsApp (optional)" placeholderTextColor="#6F7A73" accessibilityLabel="Phone number" autoComplete="tel" textContentType="telephoneNumber" keyboardType="phone-pad" maxLength={24} onSubmitEditing={add} style={box} />
+      {!!error && <Txt size={13} color={V2.over} accessibilityRole="alert">{error}</Txt>}
+      <Btn tone="pale" title="Add this person" icon={<Plus size={16} color={V2.ink} strokeWidth={2} />} onPress={add} />
+    </ACard>
   )
 }
 
