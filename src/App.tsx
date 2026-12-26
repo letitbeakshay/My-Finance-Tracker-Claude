@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { panelReveal, tabSwap } from './lib/motion'
@@ -19,6 +19,10 @@ import { InviteAccept } from './components/sharing/InviteAccept'
 import { takeInviteToken } from './lib/sharing'
 import type { AddExpensePreset } from './components/add/AddExpenseScreen'
 import { AllDataScreen } from './components/data/AllDataScreen'
+import { SplitsScreen } from './components/splits/SplitsScreen'
+import { SplitPublicPage } from './components/splits/SplitPublic'
+import { splitLinkFromUrl } from './lib/splits'
+import { onOpenSplits } from './lib/splitNav'
 import { PartnerScreen } from './components/sharing/PartnerScreen'
 import type { Section } from './components/data/SectionNav'
 import type { AnalyticsSection } from './components/insights/InsightsScreen'
@@ -32,7 +36,7 @@ import { DEMO, emailLinkFromUrl, useAuth } from './lib/accounts'
 import { useSettings } from './hooks/useLiveData'
 import { keepSessionFresh, writeSession } from './lib/session'
 
-type Route = Tab | 'add' | 'stewardship' | 'budgets' | 'shared'
+type Route = Tab | 'add' | 'stewardship' | 'budgets' | 'shared' | 'splits'
 
 /** Coming back after this long, from Home or Analytics, starts again on Home. The other pages are left alone. */
 const AWAY_MS = 20_000
@@ -52,6 +56,23 @@ function SignedInApp({ name }: { name?: string }) {
   const [sharedFrom, setSharedFrom] = useState<Tab>('partner')
   // An invite link opened now, or before signing in.
   const [invite, setInvite] = useState<string | null>(() => (DEMO ? null : takeInviteToken()))
+  // Splits with friends: opened from Home, or from an expense ("Split it").
+  const [splitExpense, setSplitExpense] = useState<string | undefined>()
+  const [splitFrom, setSplitFrom] = useState<Route>('home')
+  const routeNow = useRef(route)
+  useEffect(() => {
+    routeNow.current = route
+  })
+  useEffect(
+    () =>
+      onOpenSplits((expenseId) => {
+        if (routeNow.current !== 'splits') setSplitFrom(routeNow.current)
+        setSplitExpense(expenseId)
+        setView('enter')
+        setRoute('splits')
+      }),
+    [],
+  )
 
   useEffect(() => {
     // The home-screen shortcuts open the app with ?action=...; tidy the address once it has been read.
@@ -217,6 +238,11 @@ function SignedInApp({ name }: { name?: string }) {
             <SharedViewScreen person={shared} onBack={() => setRoute(sharedFrom)} />
           </motion.div>
         )}
+        {route === 'splits' && (
+          <motion.div key="splits" variants={panelReveal} initial="initial" animate="animate" exit="exit" className={overlay}>
+            <SplitsScreen key={splitExpense ?? 'home'} name={name} startExpenseId={splitExpense} onBack={() => { setSplitExpense(undefined); setRoute(splitFrom) }} />
+          </motion.div>
+        )}
         {route === 'budgets' && (
           <motion.div key="budgets" variants={panelReveal} initial="initial" animate="animate" exit="exit" className={overlay}>
             <BudgetsScreen onBack={() => setRoute('home')} />
@@ -304,6 +330,7 @@ function Welcome({ name }: { name?: string }) {
 /** Decides what to show: the policy pages, sign-in, a new password, or the app itself. */
 function App() {
   const legal = legalPageFromUrl()
+  const [splitLink] = useState(splitLinkFromUrl)
   const [invited] = useState(() => !DEMO && !!takeInviteToken())
   const { loading, user, recovering, clearRecovery } = useAuth()
   const [emailLink, setEmailLink] = useState(() => (DEMO ? null : emailLinkFromUrl()))
@@ -317,6 +344,8 @@ function App() {
   }, [userId])
 
   if (legal) return <LegalPage kind={legal} />
+  // A friend opening a split link: no sign-in needed to see it.
+  if (splitLink) return <SplitPublicPage token={splitLink.token} person={splitLink.person} splitKey={splitLink.key} />
   if (loading) return <div className="fixed inset-0 fp-page" aria-busy="true" />
   if (emailLink) return <EmailLinkScreen link={emailLink} onDone={() => setEmailLink(null)} />
   if (!user) return <AuthScreen invited={invited} />

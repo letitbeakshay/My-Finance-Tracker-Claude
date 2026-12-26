@@ -19,6 +19,7 @@ export const PRIVATE_FIELDS: Record<string, readonly string[]> = {
   budget_items: ['name', 'amount'],
   savings_plans: ['name', 'kind', 'institution', 'target', 'monthly', 'opening', 'interest_rate', 'start_date', 'maturity_date', 'notes'],
   reflections: ['gratitude', 'improve', 'commitment'],
+  splits: ['data'],
 }
 
 /** Set on requests that must see rows exactly as stored (used while an account is being encrypted). */

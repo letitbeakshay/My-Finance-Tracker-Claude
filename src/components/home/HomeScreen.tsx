@@ -13,6 +13,7 @@ import {
   Plus,
   ReceiptText,
   Target,
+  Users,
 } from 'lucide-react'
 import { CategoryIcon } from '../ui/CategoryIcon'
 import { BottomSheet } from '../ui/BottomSheet'
@@ -24,7 +25,9 @@ import { INCOME_ICON } from '../../lib/dataIcons'
 import { TransactionSheet } from '../insights/TransactionSheet'
 import { IncomeSheet } from '../data/ManageSheets'
 import { MonthReport } from '../report/MonthReport'
-import { useAllCategories, useAllPaymentAccounts } from '../../hooks/useLiveData'
+import { useAllCategories, useAllPaymentAccounts, useSplitEvents, useSplits } from '../../hooks/useLiveData'
+import { friendBalances, type Split } from '../../lib/splits'
+import { openSplits } from '../../lib/splitNav'
 import type { Section } from '../data/SectionNav'
 import type { Expense, Income } from '../../types'
 
@@ -183,6 +186,7 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
                 status={home.savings.count === 0 ? 'Start a savings plan' : `In ${home.savings.count} plan${home.savings.count === 1 ? '' : 's'}`}
                 onClick={() => onOpenSection('savings')}
               />
+              <SplitsGlance />
             </div>
           </section>
         </div>
@@ -255,13 +259,35 @@ function SumTile({ label, value, tint, change, goodWhenUp, onClick }: { label: s
   )
 }
 
-function Glance({ tone, icon, label, value, status, onClick }: { tone: keyof typeof GLANCE_COLOR; icon: ReactNode; label: string; value: string; status: string; onClick: () => void }) {
+/** Splits with friends: what friends owe you, across every split. */
+function SplitsGlance() {
+  const splits = useSplits()
+  const events = useSplitEvents()
+  const list = (splits ?? []).filter((x): x is Split => !!x)
+  const friends = friendBalances(list, events ?? new Map())
+  const owed = friends.reduce((a, f) => a + Math.max(0, f.balance), 0)
+  const owe = friends.reduce((a, f) => a + Math.max(0, -f.balance), 0)
+  const claims = friends.reduce((a, f) => a + f.claims, 0)
+  return (
+    <Glance
+      wide
+      tone="splits"
+      icon={<Users size={19} strokeWidth={1.75} />}
+      label="Splits with friends"
+      value={list.length === 0 ? 'Split a bill' : `${money(owed)} to come back`}
+      status={list.length === 0 ? 'Share a bill, friends see their share' : claims > 0 ? `${claims} ${claims === 1 ? 'friend says they' : 'friends say they'} paid` : owe > 0 ? `You owe ${money(owe)}` : owed > 0 ? 'Waiting on friends' : 'All settled'}
+      onClick={() => openSplits()}
+    />
+  )
+}
+
+function Glance({ tone, icon, label, value, status, onClick, wide }: { tone: keyof typeof GLANCE_COLOR; icon: ReactNode; label: string; value: string; status: string; onClick: () => void; wide?: boolean }) {
   const c = GLANCE_COLOR[tone]
   return (
     <button
       type="button"
       onClick={onClick}
-      className="text-left rounded-[22px] p-4 flex flex-col gap-2.5 transition-transform duration-[var(--duration-quick)] active:scale-[0.98]"
+      className={clsx(wide && 'col-span-2', 'text-left rounded-[22px] p-4 flex flex-col gap-2.5 transition-transform duration-[var(--duration-quick)] active:scale-[0.98]')}
       style={{ background: `linear-gradient(165deg, #FFFFFF 0%, ${c.tint} 100%)`, boxShadow: '0 1px 3px rgba(31,45,39,0.05)' }}
     >
       <span className="flex items-center justify-between gap-3">

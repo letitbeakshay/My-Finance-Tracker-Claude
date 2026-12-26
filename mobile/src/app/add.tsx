@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { format, parseISO, subDays } from 'date-fns'
-import { Check, ChevronDown, ChevronRight, Gift, GripVertical, HandHeart, Home, PiggyBank, Plus, Receipt, Search, Sparkles, Trash2, X, type LucideIcon } from 'lucide-react-native'
+import { Check, ChevronDown, ChevronRight, Gift, GripVertical, HandHeart, Home, PiggyBank, Plus, Receipt, Search, Sparkles, Trash2, Users, X, type LucideIcon } from 'lucide-react-native'
 import { expenseRepo, categoryRepo, incomeRepo } from '@shared/db/repository'
 import { useEffectiveBudgets, useIncomes, usePaymentAccounts, useSavingsPlans } from '@shared/hooks/useLiveData'
 import { budgetProgress, type BudgetLine } from '@shared/lib/budgets'
@@ -512,6 +512,19 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
               ) : undefined
             }
           />
+
+          {editing && (
+            <Pressable onPress={() => router.replace({ pathname: '/splits', params: { expense: editing.id } })} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, backgroundColor: V2.white, padding: 14, opacity: pressed ? 0.85 : 1 })}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F3DCE1', alignItems: 'center', justifyContent: 'center' }}>
+                <Users size={18} color="#A3445A" strokeWidth={1.8} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt weight="semibold" size={15}>Split with friends</Txt>
+                <Txt size={13} color={V2.muted}>Share this bill; each friend sees their part</Txt>
+              </View>
+              <ChevronRight size={18} color={V2.muted} />
+            </Pressable>
+          )}
 
           {!isEdit && (step === 0 || kind === 'income') && (
             <PillSwitch

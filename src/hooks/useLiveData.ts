@@ -30,6 +30,7 @@ import {
 } from '../db/schema'
 
 import { loadDemoTables } from '../dev/loadDemo'
+import type { Split, SplitEvent } from '../lib/splits'
 
 /** Dev server only: `?demo` swaps in sample data (see src/dev/demoData.ts). */
 const SHOW_DEMO = IS_DEMO
@@ -231,3 +232,25 @@ export function useSavingsPlans() {
     q.select('*').order('sort_order', { ascending: true }),
   )
 }
+
+/** Splits with friends, newest first (src/lib/splits.ts). */
+export function useSplits() {
+  return useSupabaseTable<{ data: Split | null }, Split | null>('splits', 'splits', (row) => row.data, (q) =>
+    q.select('*').order('created_at', { ascending: false }),
+  )
+}
+
+/** What has happened on your splits: opened, says paid, received. Grouped by split, oldest first. */
+export function useSplitEvents() {
+  const rows = useSupabaseTable<SplitEventRow, SplitEvent>('split_events', 'split_events', (r) => ({
+    id: r.id, splitId: r.split_id, person: r.person, kind: r.kind, byUser: r.by_user, enc: r.enc, createdAt: r.created_at,
+  }), (q) => q.select('*').order('id', { ascending: true }))
+  return useMemo(() => {
+    if (!rows) return undefined
+    const by = new Map<string, SplitEvent[]>()
+    for (const e of rows) by.set(e.splitId, [...(by.get(e.splitId) ?? []), e])
+    return by
+  }, [rows])
+}
+
+interface SplitEventRow { id: number; split_id: string; person: string; kind: SplitEvent['kind']; by_user: string | null; enc: string | null; created_at: string }

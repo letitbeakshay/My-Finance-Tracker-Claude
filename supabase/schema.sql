@@ -937,6 +937,7 @@ language sql immutable as $$
     when 'budget_items' then array['name','amount']
     when 'savings_plans' then array['name','kind','institution','target','monthly','opening','interest_rate','start_date','maturity_date','notes']
     when 'reflections' then array['gratitude','improve','commitment']
+    when 'splits' then array['data']
   end
 $$;
 
@@ -1059,7 +1060,7 @@ grant execute on function vault_store(text, jsonb) to authenticated;
 create or replace function vault_finish() returns boolean
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); t text; missing boolean; k vault_keys;
-  tables text[] := array['categories', 'payment_accounts', 'expenses', 'app_settings', 'incomes', 'loans', 'budgets', 'budget_items', 'savings_plans', 'reflections'];
+  tables text[] := array['categories', 'payment_accounts', 'expenses', 'app_settings', 'incomes', 'loans', 'budgets', 'budget_items', 'savings_plans', 'reflections', 'splits'];
 begin
   if me is null then raise exception 'Please sign in first.'; end if;
   select * into k from vault_keys where user_id = me for update;
@@ -1117,6 +1118,117 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function keep_alive() from public;
 grant execute on function keep_alive() to anon, authenticated;
+
+
+-- ---------------------------------------------------------------------------------------------------------
+-- Split with friends. A split is one bill shared with friends who may not use the app.
+--   splits.data        everything about it, locked with the owner's key like their other records (vault_columns)
+--   splits.public_enc  only what the friends see (names, shares, the bill), locked with a key that is in the
+--                      shared link after '#'; browsers never send that part, so the server cannot read it either
+--   split_events       opened / says paid / received / not received, per person in the split
+-- Friends open the link without signing in (split_open). They sign in only to say they paid (split_mark_paid),
+-- and the owner confirms it in the app.
+create table if not exists splits (
+  id text primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  data jsonb,
+  enc text,
+  token text not null unique check (token ~ '^[A-Za-z0-9]{8,32}$'),
+  public_enc text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists splits_user_idx on splits (user_id);
+alter table splits enable row level security;
+drop policy if exists splits_own on splits;
+create policy splits_own on splits for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop trigger if exists vault_guard on splits;
+create trigger vault_guard before insert or update on splits for each row execute function vault_guard();
+drop trigger if exists archive_splits on splits;
+create trigger archive_splits before update or delete on splits for each row execute function archive_row();
+
+create table if not exists split_events (
+  id bigint generated always as identity primary key,
+  split_id text not null references splits(id) on delete cascade,
+  person text not null check (char_length(person) between 1 and 40),
+  kind text not null check (kind in ('opened', 'paid', 'received', 'not_received')),
+  by_user uuid references auth.users(id) on delete set null,
+  enc text check (enc is null or char_length(enc) < 4000),   -- locked with the link's key: how they paid, a note
+  created_at timestamptz not null default now()
+);
+create index if not exists split_events_split_idx on split_events (split_id);
+create unique index if not exists split_events_opened_once on split_events (split_id, person) where kind = 'opened';
+alter table split_events enable row level security;
+revoke all on split_events from anon;
+drop policy if exists split_events_owner_read on split_events;
+create policy split_events_owner_read on split_events for select to authenticated
+  using (exists (select 1 from splits s where s.id = split_id and s.user_id = (select auth.uid())));
+-- The owner records what they received; friends go through split_mark_paid.
+drop policy if exists split_events_owner_add on split_events;
+create policy split_events_owner_add on split_events for insert to authenticated
+  with check (kind in ('received', 'not_received') and by_user = (select auth.uid())
+    and exists (select 1 from splits s where s.id = split_id and s.user_id = (select auth.uid())));
+
+-- A friend opening the link: the locked split and where each person stands. No sign-in needed.
+create or replace function split_open(p_token text, p_person text)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s splits; me uuid := auth.uid();
+begin
+  select * into s from splits where token = p_token;
+  if not found then return null; end if;
+  if p_person is not null and char_length(p_person) between 1 and 40
+     and s.user_id is distinct from me
+     and (select count(*) from split_events where split_id = s.id and kind = 'opened') < 50 then
+    insert into split_events (split_id, person, kind) values (s.id, p_person, 'opened')
+    on conflict (split_id, person) where kind = 'opened' do nothing;
+  end if;
+  return jsonb_build_object(
+    'public_enc', s.public_enc,
+    'events', (select coalesce(jsonb_agg(jsonb_build_object(
+        'person', e.person, 'kind', e.kind, 'at', e.created_at,
+        'mine', me is not null and e.by_user = me,
+        'enc', case when me is not null and e.by_user = me then e.enc end) order by e.id), '[]'::jsonb)
+      from split_events e where e.split_id = s.id and e.kind <> 'opened'),
+    'me', case when me is null then null else share_person(me) end
+  );
+end $$;
+revoke all on function split_open(text, text) from public;
+grant execute on function split_open(text, text) to anon, authenticated;
+
+-- A signed-in friend says they paid their share.
+create or replace function split_mark_paid(p_token text, p_person text, p_enc text)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare s splits; me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  select * into s from splits where token = p_token;
+  if not found then raise exception 'This split is no longer shared.'; end if;
+  if s.user_id = me then raise exception 'This is your own split.'; end if;
+  if p_person is null or char_length(p_person) not between 1 and 40 then raise exception 'Please open the link you were sent.'; end if;
+  if p_enc is not null and char_length(p_enc) >= 4000 then raise exception 'That note is too long.'; end if;
+  if (select count(*) from split_events where split_id = s.id and kind = 'paid' and created_at > now() - interval '1 day') >= 20 then
+    raise exception 'Please try again tomorrow.';
+  end if;
+  insert into split_events (split_id, person, kind, by_user, enc) values (s.id, p_person, 'paid', me, p_enc);
+  return true;
+end $$;
+revoke all on function split_mark_paid(text, text, text) from public, anon;
+grant execute on function split_mark_paid(text, text, text) to authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['splits', 'split_events'] loop
+    if not exists (
+      select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+    ) then
+      execute format('alter publication supabase_realtime add table %I', t);
+    end if;
+  end loop;
+end $$;
 
 -- Make the API pick up any new tables and columns straight away.
 notify pgrst, 'reload schema';

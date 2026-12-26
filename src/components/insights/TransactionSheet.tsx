@@ -10,6 +10,8 @@ import { formatCurrency } from '../../lib/currency'
 import { useAllCategories } from '../../hooks/useLiveData'
 import { categoryPath } from '../../lib/categoryTree'
 import { EmojiIcon } from '../ui/EmojiIcon'
+import { Users } from 'lucide-react'
+import { openSplits } from '../../lib/splitNav'
 
 interface TransactionSheetProps {
   expense: Expense | null
@@ -118,6 +120,16 @@ export function TransactionSheet({ expense, category, account, onClose }: Transa
           </div>
         </div>
       ) : (
+        <div className="flex flex-col gap-3">
+        <Button
+          onClick={() => {
+            const id = expense.id
+            onClose()
+            openSplits(id)
+          }}
+        >
+          <Users size={18} /> Split with friends
+        </Button>
         <div className="flex gap-3">
           <Button variant="secondary" onClick={() => setEditing(true)}>
             Edit
@@ -125,6 +137,7 @@ export function TransactionSheet({ expense, category, account, onClose }: Transa
           <Button variant="secondary" onClick={() => setConfirmingDelete(true)} className="text-danger!">
             Delete
           </Button>
+        </div>
         </div>
       )}
     </BottomSheet>

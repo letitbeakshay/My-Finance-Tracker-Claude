@@ -3,12 +3,13 @@ import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
 import { format, parseISO } from 'date-fns'
-import { ArrowDownLeft, Bell, CalendarDays, ChevronRight, CreditCard, FileText, HandHeart, PiggyBank, Plus, ReceiptText, Target } from 'lucide-react-native'
+import { ArrowDownLeft, Bell, CalendarDays, ChevronRight, CreditCard, FileText, HandHeart, PiggyBank, Plus, ReceiptText, Target, Users } from 'lucide-react-native'
 import { formatCurrency, setCurrency } from '@shared/lib/currency'
 import { resolveIcon } from '@shared/lib/emojiIcons'
 import { ACTION_COLOR, GLANCE_COLOR, KIND_COLOR, greeting } from '@shared/lib/kinds'
 import { useHomeSummary, type Change, type RecentRow } from '@shared/hooks/useHomeSummary'
-import { useSettings } from '@shared/hooks/useLiveData'
+import { useSettings, useSplitEvents, useSplits } from '@shared/hooks/useLiveData'
+import { friendBalances, type Split } from '@shared/lib/splits'
 import { HeroFill, Screen, Txt, useIsWide } from '@/components/ui'
 import { notify } from '@/components/kit'
 import { openSection } from '@/components/section'
@@ -126,6 +127,7 @@ export default function HomeScreen() {
           <Glance tone="giving" icon={(c) => <HandHeart size={19} color={c} strokeWidth={1.75} />} label="First fruits" value={money(home.giving.given)} status={home.giving.target <= 0 ? 'Add income to see your portion' : home.giving.remaining > 0 ? `${money(home.giving.remaining)} still to give` : 'Given in full'} onPress={() => openSection('stewardship')} />
           <Glance tone="reimbursements" icon={(c) => <ReceiptText size={19} color={c} strokeWidth={1.75} />} label="Reimbursements" value={money(home.reimbursements.total)} status={home.reimbursements.count === 0 ? 'Nothing waiting' : `${home.reimbursements.count} waiting`} onPress={() => openSection('reimbursements')} />
           <Glance tone="savings" icon={(c) => <PiggyBank size={19} color={c} strokeWidth={1.75} />} label="Savings" value={money(home.savings.saved)} status={home.savings.count === 0 ? 'Start a savings plan' : `In ${home.savings.count} plan${home.savings.count === 1 ? '' : 's'}`} onPress={() => openSection('savings')} />
+          <SplitsGlance />
         </View>
       </View>
     </View>
@@ -192,6 +194,27 @@ function SumTile({ label, value, tint, change, goodWhenUp, onPress }: { label: s
         {change ? `${change.pct.toFixed(1)}% ${change.up ? 'more' : 'less'} than ${change.prevLabel}` : 'This month so far'}
       </Txt>
     </Pressable>
+  )
+}
+
+/** Splits with friends: what friends owe you, across every split. */
+function SplitsGlance() {
+  const splits = useSplits()
+  const events = useSplitEvents()
+  const list = (splits ?? []).filter((x): x is Split => !!x)
+  const friends = friendBalances(list, events ?? new Map())
+  const owed = friends.reduce((a, f) => a + Math.max(0, f.balance), 0)
+  const owe = friends.reduce((a, f) => a + Math.max(0, -f.balance), 0)
+  const claims = friends.reduce((a, f) => a + f.claims, 0)
+  return (
+    <Glance
+      tone="splits"
+      icon={(c) => <Users size={19} color={c} strokeWidth={1.75} />}
+      label="Splits with friends"
+      value={list.length === 0 ? 'Split a bill' : `${money(owed)} to come back`}
+      status={list.length === 0 ? 'Share a bill, friends see their share' : claims > 0 ? `${claims} ${claims === 1 ? 'friend says they' : 'friends say they'} paid` : owe > 0 ? `You owe ${money(owe)}` : owed > 0 ? 'Waiting on friends' : 'All settled'}
+      onPress={() => router.push('/splits')}
+    />
   )
 }
 

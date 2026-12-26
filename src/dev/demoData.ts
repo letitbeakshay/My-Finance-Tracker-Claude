@@ -29,6 +29,30 @@ const EXPENSES: E[] = [
   ['e14', 10000, 'amma', 'need', 'bank_transfer', 'acc2', 'Amma allowance', 2, true],
 ]
 
+
+// Split with friends (src/lib/splits.ts).
+const ME = { id: 'me', name: 'You', me: true }
+const at = (daysAgo: number, hour = 20) => { const x = subDays(new Date(), daysAgo); x.setHours(hour, 0, 0, 0); return x.toISOString() }
+const DEMO_SPLITS = [
+  { id: 'sp1', token: 'demoDinner1', key: 'demo', title: 'Dinner', place: 'Barbeque Nation', date: d(2), total: 4800, paidBy: 'me', method: 'equal',
+    people: [ME, { id: 'rahul', name: 'Rahul', phone: '919800000210' }, { id: 'priya', name: 'Priya' }, { id: 'sanjay', name: 'Sanjay', phone: '919900000004' }],
+    expenseId: undefined, categoryId: 'outside-meal', createdAt: at(2, 22), sharedAt: { rahul: at(2, 22), priya: at(2, 22), sanjay: at(2, 22) } },
+  { id: 'sp2', token: 'demoCab00002', key: 'demo', title: 'Cab to the retreat', date: d(6), total: 1200, paidBy: 'me', method: 'equal',
+    people: [ME, { id: 'priya2', name: 'Priya' }], categoryId: 'travel', createdAt: at(6), sharedAt: { priya2: at(6) } },
+  { id: 'sp3', token: 'demoMovie003', key: 'demo', title: 'Movie night', date: d(11), total: 900, paidBy: 'meera', method: 'equal',
+    people: [ME, { id: 'meera', name: 'Meera' }], categoryId: 'entertainment', createdAt: at(11) },
+  { id: 'sp4', token: 'demoCoffee04', key: 'demo', title: 'Coffee after church', date: d(18), total: 540, paidBy: 'me', method: 'equal',
+    people: [ME, { id: 'sanjay4', name: 'Sanjay' }, { id: 'priya4', name: 'Priya' }], categoryId: 'coffee', createdAt: at(18, 12), sharedAt: { sanjay4: at(18, 12), priya4: at(18, 12) } },
+]
+const DEMO_SPLIT_EVENTS = [
+  { id: 1, split_id: 'sp1', person: 'rahul', kind: 'opened', by_user: null, enc: null, created_at: at(2, 22) },
+  { id: 2, split_id: 'sp1', person: 'sanjay', kind: 'paid', by_user: 'x', enc: null, created_at: at(1, 9) },
+  { id: 3, split_id: 'sp1', person: 'sanjay', kind: 'received', by_user: 'me', enc: null, created_at: at(1, 10) },
+  { id: 4, split_id: 'sp1', person: 'rahul', kind: 'paid', by_user: 'y', enc: null, created_at: at(1, 9) },
+  { id: 5, split_id: 'sp4', person: 'sanjay4', kind: 'received', by_user: 'me', enc: null, created_at: at(17) },
+  { id: 6, split_id: 'sp4', person: 'priya4', kind: 'received', by_user: 'me', enc: null, created_at: at(16) },
+]
+
 const PERSONAL_TABLES: Record<string, unknown[]> = {
   categories: CATEGORY_PLAN.flatMap((parent, i) => [
     {
@@ -80,6 +104,8 @@ const PERSONAL_TABLES: Record<string, unknown[]> = {
     { id: 'bi6', name: 'Insurance EMI', amount: 6800, category_id: null, recurring: true, start_month: null, end_month: null, sort_order: 5, created_at: now },
     { id: 'bi7', name: 'Aswathy Fees EMI', amount: 12000, category_id: null, recurring: true, start_month: null, end_month: null, sort_order: 6, created_at: now },
   ],
+  splits: DEMO_SPLITS.map((data) => ({ id: data.id, token: data.token, data, public_enc: null, created_at: data.createdAt })),
+  split_events: DEMO_SPLIT_EVENTS,
   reflections: [],
   app_settings: [
     { id: 'app', currency: '₹', onboarded_at: null, giving_percent: 10, saving_percent: 10, pause_threshold: 2000, giving_seeded: true },
