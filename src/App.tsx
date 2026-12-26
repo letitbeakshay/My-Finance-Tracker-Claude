@@ -21,6 +21,7 @@ import type { AddExpensePreset } from './components/add/AddExpenseScreen'
 import { AllDataScreen } from './components/data/AllDataScreen'
 import { PartnerScreen } from './components/sharing/PartnerScreen'
 import type { Section } from './components/data/SectionNav'
+import type { AnalyticsSection } from './components/insights/InsightsScreen'
 
 type View = 'enter' | 'data'
 import { ensureSeededFor, resetSeeding, seededBefore } from './db/seed'
@@ -39,12 +40,12 @@ const AWAY_MS = 20_000
 /** Signed-in app: the screens below. Everything here can assume a person is signed in. */
 function SignedInApp({ name }: { name?: string }) {
   const startOnAdd = new URLSearchParams(location.search).has('action')
-  const [route, setRoute] = useState<Route>(startOnAdd ? 'add' : 'home')
+  const [route, setRoute] = useState<Route>(startOnAdd ? 'add' : new URLSearchParams(location.search).get('view') === 'data' ? 'insights' : 'home')
   const [entryMode, setEntryMode] = useState<'expense' | 'income'>(() => (new URLSearchParams(location.search).get('action') === 'income' ? 'income' : 'expense'))
   const [launchKey, setLaunchKey] = useState(0)
-  // The old Dashboard pages, opened from Home's tiles until each has its own V2 page.
-  const [view, setView] = useState<View>(() => (new URLSearchParams(location.search).get('view') === 'data' ? 'data' : 'enter'))
-  const [dataKey, setDataKey] = useState(0)
+  // The old Dashboard is now Analytics' sections; this stays 'enter'.
+  const [view, setView] = useState<View>('enter')
+  const [dataKey] = useState(0)
   const [addPreset, setAddPreset] = useState<AddExpensePreset | null>(null)
   // Someone else's money, read-only (a couple partner or someone you are accountability partner for).
   const [shared, setShared] = useState<{ id: string; name: string } | null>(null)
@@ -109,11 +110,12 @@ function SignedInApp({ name }: { name?: string }) {
     setRoute(tab)
   }
 
-  /** Opens one part of the old Dashboard (transactions, income, loans, accounts…). */
+  /** Opens one part of Analytics (budgets, transactions, loans, accounts…) under its header and tabs. */
+  const [analytics, setAnalytics] = useState<AnalyticsSection>('charts')
   function openSection(section: Section) {
-    writeSession({ section })
-    setDataKey((k) => k + 1)
-    setView('data')
+    setAnalytics(section === 'overview' ? 'charts' : section)
+    setView('enter')
+    setRoute('insights')
   }
 
   const isTab = route === 'home' || route === 'partner' || route === 'insights' || route === 'settings'
@@ -138,8 +140,8 @@ function SignedInApp({ name }: { name?: string }) {
           <motion.div key="home" variants={tabSwap} initial="initial" animate="animate" exit="exit" className={tabPage}>
             <HomeScreen
               name={name}
-              onOpenBudgets={() => setRoute('budgets')}
-              onOpenStewardship={() => setRoute('stewardship')}
+              onOpenBudgets={() => openSection('budgets')}
+              onOpenStewardship={() => openSection('stewardship')}
               onOpenSection={openSection}
               onOpenSettings={() => setRoute('settings')}
               onAddExpense={() => openAdd('expense')}
@@ -165,11 +167,8 @@ function SignedInApp({ name }: { name?: string }) {
             <div className={column}>
               <InsightsScreen
                 name={name}
-                onOpenSection={(section) => {
-                  if (section === 'budgets') setRoute('budgets')
-                  else if (section === 'stewardship') setRoute('stewardship')
-                  else openSection(section)
-                }}
+                section={analytics}
+                onSection={setAnalytics}
               />
             </div>
           </motion.div>

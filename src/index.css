@@ -175,6 +175,15 @@ body,
   overflow-x: clip;
   background: var(--color-bg);
 }
+/* The page edge (the strip above the page on iPhone and the pull-down area) is mint, never white.
+   The body still paints the glow and the ground, and grows with the content so no mint shows below. */
+html {
+  background: #ddf1e5;
+}
+body {
+  height: auto;
+  min-height: 100%;
+}
 /* Every screen starts with a soft mint glow that fades into the ground, and scrolls away with the page. */
 body {
   background: radial-gradient(120% 300px at 50% -40px, #cfefdd 0%, rgba(214, 240, 225, 0.65) 45%, rgba(243, 244, 241, 0) 100%) top / 100% 300px no-repeat, var(--color-bg) !important;

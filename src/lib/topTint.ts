@@ -5,6 +5,9 @@ export const TOP_TINT = { mint: '#ddf1e5', peach: '#f5e0da' } as const
 
 function setTint(color: string) {
   if (typeof document === 'undefined') return
+  // iPhone Safari (iOS 26 on) ignores theme-color and paints the strip above the page, and any
+  // pull-down overscroll, with the page's own background: give that the same colour as the glow.
+  document.documentElement.style.backgroundColor = color
   let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (!meta) {
     meta = document.createElement('meta')

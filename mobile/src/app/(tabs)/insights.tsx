@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, TextInput, View } from 'react-native'
-import { router } from 'expo-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native'
+import { router, useLocalSearchParams } from 'expo-router'
 import { addMonths, format, isSameMonth, parseISO, subMonths } from 'date-fns'
 import { ChevronLeft, ChevronRight, Search, Share2, SlidersHorizontal, X, type LucideIcon } from 'lucide-react-native'
 import { useBudgetItems, useEffectiveBudgets } from '@shared/hooks/useLiveData'
@@ -16,7 +16,9 @@ import { Screen, Txt, NO_OUTLINE, useIsWide } from '@/components/ui'
 import { Sheet } from '@/components/kit'
 import { CatIcon, GreenFill, V2 } from '@/components/addkit'
 import { CategoriesPage, H2, KindDisc, ListRow, OverviewPage, PAY_ICON, Seg } from '@/components/analytics'
-import { openSection, type Section } from '@/components/section'
+import { isSection, type Section } from '@/components/section'
+import { BudgetsSection } from '@/components/sections/Budgets'
+import { CardsV2, LoansV2, ReimbV2, SavingsV2, StewardV2, TxnsV2 } from '@/components/sections/V2'
 import { SpendExplorer } from '@/components/SpendExplorer'
 import { useMonth } from '@/lib/month'
 import { FONT } from '@/theme'
@@ -33,6 +35,15 @@ export default function InsightsScreen() {
   const [month, setMonth] = useState(() => new Date())
   const m = useMonth(month)
   const [tab, setTab] = useState<Tab>('overview')
+  // The part of Analytics under the tabs; links from Home open it on a section.
+  const params = useLocalSearchParams<{ section?: string }>()
+  const fromLink = (v?: string): Area => (!isSection(v) || v === 'overview' ? 'charts' : (v as Area))
+  const [section, setSection] = useState<Area>(() => fromLink(params.section))
+  const [seen, setSeen] = useState(params.section)
+  if (params.section !== seen) {
+    setSeen(params.section)
+    if (params.section) setSection(fromLink(params.section))
+  }
   const [searchOpen, setSearchOpen] = useState(false)
   const [q, setQ] = useState('')
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
@@ -84,14 +95,24 @@ export default function InsightsScreen() {
       })
     return out
   }, [list, query, filters, m.byId])
-  const atNow = isSameMonth(month, new Date())
+  // Future months are only for planning budgets.
+  const atNow = section !== 'budgets' && isSameMonth(month, new Date())
+  if (section !== 'budgets' && month > new Date()) setMonth(new Date())
   const open = (e: Expense) => router.push({ pathname: '/add', params: { id: e.id } })
-  const goSection = (key: Section) => (key === 'budgets' ? router.push('/budgets') : key === 'stewardship' ? router.push('/stewardship') : openSection(key))
+  // The open tab sits second in the scrolling row, after the one before it (as on the boards).
+  const nav = useRef<ScrollViewInstance>(null)
+  const xs = useRef<Record<string, number>>({})
+  useEffect(() => {
+    const k = TABS.findIndex(([key]) => key === section)
+    const prev = TABS[Math.max(0, k - 1)][0]
+    const x = xs.current[prev]
+    if (x !== undefined) nav.current?.scrollTo({ x: Math.max(0, x - 20), animated: true })
+  }, [section])
   const round = (bg: string) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: bg })
 
   return (
     <Screen maxWidth={wide ? 980 : undefined}>
-      <View style={{ gap: 12, marginBottom: 28 }}>
+      <View style={{ gap: 12, marginBottom: section === 'charts' ? 28 : 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 }}>
           <Pressable onPress={() => setSearchOpen((v) => !v)} accessibilityRole="button" accessibilityLabel="Search" accessibilityState={{ expanded: searchOpen }} style={round(searchOpen ? V2.green : V2.white)}>
             <Search size={19} color={searchOpen ? V2.white : V2.ink} strokeWidth={1.9} />
@@ -111,11 +132,18 @@ export default function InsightsScreen() {
         </View>
 
         {/* The parts of Analytics: Charts here, the rest open their own page. */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 24, alignItems: 'flex-end', height: 50 }} accessibilityLabel="Analytics sections">
+        <ScrollView ref={nav} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 24, alignItems: 'flex-end', height: 50 }} accessibilityLabel="Analytics sections">
           {TABS.map(([key, label]) => {
-            const on = key === 'charts'
+            const on = key === section
             return (
-              <Pressable key={key} onPress={() => key !== 'charts' && goSection(key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ height: 44, alignItems: 'center', justifyContent: 'flex-end', gap: 7 }}>
+              <Pressable
+                key={key}
+                onPress={() => setSection(key)}
+                onLayout={(e) => {
+                  xs.current[key] = e.nativeEvent.layout.x
+                  const k = TABS.findIndex(([x]) => x === section)
+                  if (TABS[Math.max(0, k - 1)][0] === key && k > 0) nav.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 20), animated: false })
+                }} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ height: 44, alignItems: 'center', justifyContent: 'flex-end', gap: 7 }}>
                 <Txt weight={on ? 'semibold' : 'medium'} size={15} color={on ? V2.ink : V2.muted}>{label}</Txt>
                 <View style={{ width: 22, height: 4, borderRadius: 2, backgroundColor: on ? V2.green : 'transparent' }} />
               </Pressable>
@@ -153,16 +181,18 @@ export default function InsightsScreen() {
           </View>
         )}
 
-        <Seg
-          label="Charts"
-          value={tab}
-          onChange={setTab}
-          options={[
-            ['overview', 'Overview'],
-            ['categories', 'Categories'],
-            ['explore', 'Explore'],
-          ]}
-        />
+        {section === 'charts' && (
+          <Seg
+            label="Charts"
+            value={tab}
+            onChange={setTab}
+            options={[
+              ['overview', 'Overview'],
+              ['categories', 'Categories'],
+              ['explore', 'Explore'],
+            ]}
+          />
+        )}
       </View>
 
       {searching ? (
@@ -176,6 +206,18 @@ export default function InsightsScreen() {
               return <ListRow key={e.id} icon={<KindDisc category={c} byId={m.byId} />} name={c?.name ?? 'Expense'} sub={[format(parseISO(e.date), 'd MMM'), e.notes].filter(Boolean).join(', ')} amount={`−${formatCurrency(e.amount)}`} onPress={() => open(e)} />
             })
           )}
+        </View>
+      ) : section !== 'charts' ? (
+        <View key={section}>
+          {section === 'budgets' && <BudgetsSection month={month} />}
+          {section === 'stewardship' && <StewardV2 month={month} />}
+          {section === 'reimbursements' && <ReimbV2 />}
+          {section === 'transactions' && <TxnsV2 month={month} kind="all" />}
+          {section === 'income' && <TxnsV2 month={month} kind="income" />}
+          {section === 'expenses' && <TxnsV2 month={month} kind="expense" />}
+          {section === 'savings' && <SavingsV2 month={month} />}
+          {section === 'loans' && <LoansV2 />}
+          {section === 'accounts' && <CardsV2 month={month} />}
         </View>
       ) : (
         <>
@@ -220,8 +262,10 @@ export default function InsightsScreen() {
   )
 }
 
-/** The section tabs of the boards; Charts is this page. */
-const TABS: readonly (readonly ['charts' | Exclude<Section, 'overview'>, string])[] = [
+type Area = 'charts' | Exclude<Section, 'overview'>
+
+/** The section tabs of the boards. */
+const TABS: readonly (readonly [Area, string])[] = [
   ['charts', 'Charts'],
   ['budgets', 'Budgets'],
   ['stewardship', 'Stewardship'],

@@ -16,7 +16,7 @@ import { BackLink, CardHead, Hero, HeroStats, SmallButton } from '@/components/s
 import { useMonth } from '@/lib/month'
 import { useTheme } from '@/theme'
 
-function KindIcon({ plan, size, color }: { plan: SavingsPlan; size: number; color: string }) {
+export function KindIcon({ plan, size, color }: { plan: SavingsPlan; size: number; color: string }) {
   const Icon = resolveIcon(kindMeta(plan.kind).icon) as unknown as typeof PiggyBank
   return <Icon size={size} color={color} strokeWidth={1.8} />
 }
@@ -162,7 +162,7 @@ export function SavingsSection({ month }: { month: Date }) {
   )
 }
 
-function PlanForm({ plan, onClose }: { plan?: SavingsPlan; onClose: () => void }) {
+export function PlanForm({ plan, onClose }: { plan?: SavingsPlan; onClose: () => void }) {
   const t = useTheme()
   const accounts = usePaymentAccounts()
   const [name, setName] = useState(plan?.name ?? '')

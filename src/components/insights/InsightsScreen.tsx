@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { addMonths, format, isSameMonth, parseISO, subMonths } from 'date-fns'
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight, Search, Share2 } from 'lucide-react'
@@ -23,17 +23,22 @@ import { TransactionSheet } from './TransactionSheet'
 import { OverviewPage, CategoriesPage } from './AnalyticsPages'
 import { GREEN, H2, INK, KindDisc, ListRow, Seg } from './v2'
 import { MonthReport } from '../report/MonthReport'
+import { BudgetsView } from '../budget/BudgetsView'
+import { CardsSection, LoansSection, ReimbSection, SavingsSection, StewardSection, TxnsSection } from './sections'
 import type { Section } from '../data/SectionNav'
 import type { Expense } from '../../types'
 
+export type AnalyticsSection = 'charts' | Exclude<Section, 'overview'>
+
 interface InsightsScreenProps {
   name?: string
-  /** Opens another part of Analytics (budgets, stewardship, reimbursements…). */
-  onOpenSection: (section: Exclude<Section, 'overview'>) => void
+  /** The part of Analytics shown under the tabs. */
+  section: AnalyticsSection
+  onSection: (section: AnalyticsSection) => void
 }
 
 /** The section tabs of the boards; Charts is this page. */
-const SECTIONS: readonly (readonly ['charts' | Exclude<Section, 'overview'>, string])[] = [
+const SECTIONS: readonly (readonly [AnalyticsSection, string])[] = [
   ['charts', 'Charts'],
   ['budgets', 'Budgets'],
   ['stewardship', 'Stewardship'],
@@ -48,7 +53,7 @@ const SECTIONS: readonly (readonly ['charts' | Exclude<Section, 'overview'>, str
 
 type Tab = 'overview' | 'categories' | 'explore'
 
-export function InsightsScreen({ name, onOpenSection }: InsightsScreenProps) {
+export function InsightsScreen({ name, section, onSection }: InsightsScreenProps) {
   const expenses = useExpenses()
   const incomes = useIncomes()
   const categories = useAllCategories()
@@ -115,12 +120,27 @@ export function InsightsScreen({ name, onOpenSection }: InsightsScreenProps) {
     return list
   }, [monthExpenses, filters, search, categoryMap])
   const isFilteringOrSearching = search.trim().length > 0 || activeFilterCount > 0
-  const atNow = isSameMonth(month, new Date())
+  // Future months are only for planning budgets.
+  const atNow = section !== 'budgets' && isSameMonth(month, new Date())
+  useEffect(() => {
+    if (section !== 'budgets' && month > new Date()) setMonth(new Date())
+  }, [section, month])
+  // The open tab sits second in the scrolling row, after the one before it (as on the boards).
+  const navRef = useRef<HTMLElement>(null)
+  const firstScroll = useRef(true)
+  useEffect(() => {
+    const nav = navRef.current
+    const el = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!nav || !el) return
+    const prev = el.previousElementSibling as HTMLElement | null
+    nav.scrollTo({ left: Math.max(0, (prev ?? el).offsetLeft - 20), behavior: firstScroll.current ? 'auto' : 'smooth' })
+    firstScroll.current = false
+  }, [section])
 
   if (!expenses) return null
 
   return (
-    <div className="px-5 pt-3 pb-7 flex flex-col gap-7">
+    <div className={clsx("px-5 pt-3 pb-7 flex flex-col", section === "charts" ? "gap-7" : "gap-4")}>
       <div className="flex flex-col gap-3">
         <header className="flex items-center justify-between h-12">
           <button
@@ -148,15 +168,15 @@ export function InsightsScreen({ name, onOpenSection }: InsightsScreenProps) {
         </header>
 
         {/* The parts of Analytics: Charts here, the rest open their own page. */}
-        <nav aria-label="Analytics sections" className="flex items-end gap-6 overflow-x-auto -mx-5 px-5 h-[50px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav ref={navRef} aria-label="Analytics sections" className="flex items-end gap-6 overflow-x-auto -mx-5 px-5 h-[50px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SECTIONS.map(([key, label]) => {
-            const on = key === 'charts'
+            const on = key === section
             return (
               <button
                 key={key}
                 type="button"
                 aria-current={on ? 'page' : undefined}
-                onClick={() => (key === 'charts' ? undefined : onOpenSection(key))}
+                onClick={() => onSection(key)}
                 className={clsx('flex flex-col items-center justify-end gap-[7px] h-11 shrink-0 text-[15px] whitespace-nowrap', on ? 'font-semibold text-[#1F2D27]' : 'font-medium text-[#5B655F]')}
               >
                 <span>{label}</span>
@@ -170,6 +190,7 @@ export function InsightsScreen({ name, onOpenSection }: InsightsScreenProps) {
           <SearchBar value={search} onChange={setSearch} onOpenFilters={() => setFilterOpen(true)} activeFilterCount={activeFilterCount} />
         )}
 
+        {section === 'charts' && (
         <Seg
           label="Charts"
           value={tab}
@@ -180,6 +201,7 @@ export function InsightsScreen({ name, onOpenSection }: InsightsScreenProps) {
             ['explore', 'Explore'],
           ]}
         />
+        )}
       </div>
 
       {isFilteringOrSearching ? (
@@ -208,6 +230,19 @@ export function InsightsScreen({ name, onOpenSection }: InsightsScreenProps) {
           )}
         </section>
       ) : (
+        section !== 'charts' ? (
+          <div key={section} className="fp-step-in">
+            {section === 'budgets' && <BudgetsView month={month} />}
+            {section === 'stewardship' && <StewardSection month={month} />}
+            {section === 'reimbursements' && <ReimbSection />}
+            {section === 'transactions' && <TxnsSection month={month} kind="all" />}
+            {section === 'income' && <TxnsSection month={month} kind="income" />}
+            {section === 'expenses' && <TxnsSection month={month} kind="expense" />}
+            {section === 'savings' && <SavingsSection month={month} />}
+            {section === 'loans' && <LoansSection />}
+            {section === 'accounts' && <CardsSection month={month} />}
+          </div>
+        ) : (
         <div key={tab} className="fp-step-in">
           {tab === 'overview' && (
             <OverviewPage month={month} monthExpenses={monthExpenses} personal={personal} months={months} spent={spent} income={income} breakdown={breakdown} topCats={topCats} categoryMap={categoryMap} />
@@ -217,6 +252,7 @@ export function InsightsScreen({ name, onOpenSection }: InsightsScreenProps) {
           )}
           {tab === 'explore' && <SpendExplorer expenses={personal} month={month} categories={categories ?? []} accounts={accounts ?? []} onSelect={setSelected} />}
         </div>
+        )
       )}
 
       <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} categories={categories ?? []} filters={filters} onChange={setFilters} />

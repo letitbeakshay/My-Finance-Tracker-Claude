@@ -71,7 +71,7 @@ export function ShareBar({ pct, label, color = GREEN }: { pct: number; label: st
   const p = Math.max(0, Math.min(100, pct))
   return (
     <div role="img" aria-label={label} className="flex gap-[3px] w-full h-2 my-[5px]">
-      <span className="rounded-[4px] min-w-[8px] shrink-0" style={{ width: `${p}%`, background: color }} />
+      {p > 0 && <span className="rounded-[4px] min-w-[8px] shrink-0" style={{ width: `${p}%`, background: color }} />}
       {p < 100 && <span className="flex-1 min-w-0 rounded-[4px] bg-[#DDE7E1]" />}
     </div>
   )
@@ -121,5 +121,80 @@ export function ListRow({ icon, name, sub, amount, amountSub, onClick }: { icon:
     </button>
   ) : (
     <div className={cls}>{body}</div>
+  )
+}
+
+/** The dark green card at the top of a section. */
+export const DARK_BG = 'radial-gradient(90% 120% at 100% 0%, rgba(120,200,156,0.38) 0%, rgba(120,200,156,0) 70%), linear-gradient(160deg, #2D6B4D 0%, #1F4837 100%)'
+/** The deeper green card with a soft light in the corner (Income and Expenses). */
+export const DEEP_BG = 'linear-gradient(150deg, #3A7D5C 0%, #275542 55%, #1B3F30 100%)'
+export const PALE = '#C4DCD0'
+/** Status colours for a bar: on track, close to the limit, over it. */
+export const STATUS = { ok: { bar: GREEN, text: MUTED }, warning: { bar: '#D09A3E', text: '#875711' }, over: { bar: '#B9432F', text: '#B9432F' } } as const
+
+export function DarkCard({ children, gap = 10, deep = false }: { children: ReactNode; gap?: number; deep?: boolean }) {
+  return (
+    <section className="relative overflow-hidden rounded-[28px] px-5 py-[22px] flex flex-col" style={{ background: deep ? DEEP_BG : DARK_BG, gap }}>
+      {deep && <span aria-hidden className="absolute -top-20 -right-[60px] w-[220px] h-[220px] rounded-full" style={{ background: 'radial-gradient(circle, rgba(170,225,195,0.32) 0%, rgba(170,225,195,0) 70%)' }} />}
+      {children}
+    </section>
+  )
+}
+
+/** The big white bar on a dark card: the share in white with its percent, the rest see-through. */
+export function HeroBar({ pct, label }: { pct: number; label: string }) {
+  const p = Math.max(0, Math.min(100, pct))
+  return (
+    <div role="img" aria-label={label} className="relative flex gap-1 w-full h-11 my-[2px]">
+      <span className="flex items-center justify-end box-border min-w-11 rounded-[14px] bg-[#fff]" style={{ width: `${p}%` }}>
+        <span className="text-[15px] font-semibold text-[#275542] pr-3.5 tabular-nums">{Math.round(pct)}%</span>
+      </span>
+      {p < 100 && <span className="flex-1 min-w-0 rounded-[14px] bg-[rgba(255,255,255,0.2)]" />}
+    </div>
+  )
+}
+
+/** A thin bar with a goal mark across it. */
+export function GoalBar({ pct, goal, label, height = 8 }: { pct: number; goal?: number; label: string; height?: number }) {
+  const p = Math.max(0, Math.min(100, pct))
+  return (
+    <div role="img" aria-label={label} className="relative flex gap-[3px] w-full my-[5px]" style={{ height }}>
+      {p > 0 && <span className="shrink-0" style={{ width: `${p}%`, minWidth: height, borderRadius: height / 2, background: GREEN }} />}
+      {p < 100 && <span className="flex-1 min-w-0 bg-[#DDE7E1]" style={{ borderRadius: height / 2 }} />}
+      {goal !== undefined && <span aria-hidden className="absolute -top-1 w-[3px] h-4 rounded-[2px]" style={{ left: `calc(${Math.min(100, goal)}% - 1.5px)`, background: GREEN, boxShadow: '0 0 0 2px #fff' }} />}
+    </div>
+  )
+}
+
+/** The main green button (or the pale or white one). */
+export function Btn({ children, onClick, tone = 'green', size = 'md', className, disabled, label }: { children: ReactNode; onClick?: () => void; tone?: 'green' | 'pale' | 'white'; size?: 'md' | 'lg'; className?: string; disabled?: boolean; label?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className={clsx('flex items-center justify-center gap-2 font-semibold tracking-[-0.01em] whitespace-nowrap shrink-0 disabled:opacity-60 active:scale-[0.98] transition-transform duration-[var(--duration-quick)]', size === 'lg' ? 'h-[50px] px-[22px] rounded-[25px] text-[16px]' : 'h-11 px-4 rounded-[22px] text-[14px]', className)}
+      style={
+        tone === 'green'
+          ? { background: GRADIENT, color: '#fff', boxShadow: 'inset 0 1px 0 rgba(214,245,190,0.55), inset 0 0 0 1px rgba(255,255,255,0.10), 0 4px 12px rgba(39,85,66,0.20)' }
+          : { background: tone === 'pale' ? '#EDF3EF' : '#fff', color: INK }
+      }
+    >
+      {children}
+    </button>
+  )
+}
+
+/** A heading with a line under it and an optional button on the right. */
+export function Head({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-[2px] min-w-0">
+        <h2 className={H2}>{title}</h2>
+        {sub && <p className="text-[14px] text-[#5B655F]">{sub}</p>}
+      </div>
+      {action}
+    </div>
   )
 }

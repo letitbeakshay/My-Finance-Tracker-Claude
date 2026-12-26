@@ -29,9 +29,9 @@ export const SECTIONS: { value: Section; label: string; icon: LucideIcon }[] = [
 
 export const isSection = (v: unknown): v is Section => SECTIONS.some((s) => s.value === v)
 
-/** Opens the Dashboard on one section (Home's Budgets and Stewardship buttons, "View all" links). */
+/** Opens Analytics on one section, under its header and tabs (Home's Budgets and Stewardship buttons, "View all" links). */
 export function openSection(section: Section) {
-  router.navigate({ pathname: '/dashboard', params: { section } })
+  router.navigate({ pathname: '/insights', params: { section } })
 }
 
 /** V2 is light only, so the old Sun / Moon button no longer shows. */

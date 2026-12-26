@@ -79,7 +79,7 @@ export function ShareBar({ value, label, color = V2.green }: { value: number; la
   const p = Math.max(0, Math.min(100, value))
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 3, height: 8, marginVertical: 5 }}>
-      <View style={{ width: `${p}%`, minWidth: 8, borderRadius: 4, backgroundColor: color }} />
+      {p > 0 && <View style={{ width: `${p}%`, minWidth: 8, borderRadius: 4, backgroundColor: color }} />}
       {p < 100 && <View style={{ flex: 1, borderRadius: 4, backgroundColor: '#DDE7E1' }} />}
     </View>
   )
@@ -482,7 +482,7 @@ export function CategoriesPage({ list, spent, topCats, byId, overall, pay, break
   )
 }
 
-function Necessary({ list, byId, onSelect }: { list: Expense[]; byId: Map<string, Category>; onSelect: (e: Expense) => void }) {
+export function Necessary({ list, byId, onSelect }: { list: Expense[]; byId: Map<string, Category>; onSelect: (e: Expense) => void }) {
   const sum = (xs: Expense[]) => xs.reduce((s, e) => s + e.amount, 0)
   const yesList = list.filter((e) => e.pleasesGod === true)
   const noList = list.filter((e) => e.pleasesGod === false)
@@ -535,3 +535,109 @@ function Necessary({ list, byId, onSelect }: { list: Expense[]; byId: Map<string
   )
 }
 
+
+/* ------------------------------------------------------------------ section pieces */
+
+export const PALE = '#C4DCD0'
+/** Status colours for a bar: on track, close to the limit, over it. */
+export const STATUS = { ok: { bar: V2.green, text: V2.muted }, warning: { bar: '#D09A3E', text: '#875711' }, over: { bar: '#B9432F', text: '#B9432F' } } as const
+
+/** The dark green card at the top of a section (deep: the Income and Expenses one, with a soft light). */
+export function DarkCard({ children, gap = 10, deep = false }: { children: ReactNode; gap?: number; deep?: boolean }) {
+  return (
+    <View style={{ borderRadius: 28, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 22, gap }}>
+      {deep ? (
+        <>
+          <LinearGradient colors={['#3A7D5C', '#275542', '#1B3F30']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.75, y: 1 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
+          <LinearGradient colors={['rgba(170,225,195,0.30)', 'rgba(170,225,195,0)']} start={{ x: 1, y: 0 }} end={{ x: 0.45, y: 0.6 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
+        </>
+      ) : (
+        <>
+          <LinearGradient colors={['#2D6B4D', '#1F4837']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
+          <LinearGradient colors={['rgba(120,200,156,0.38)', 'rgba(120,200,156,0)']} start={{ x: 1, y: 0 }} end={{ x: 0.3, y: 0.8 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
+        </>
+      )}
+      {children}
+    </View>
+  )
+}
+
+/** The big white bar on a dark card: the share in white with its percent, the rest see-through. */
+export function HeroBar({ value, label }: { value: number; label: string }) {
+  const p = Math.max(0, Math.min(100, value))
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 4, height: 44, marginVertical: 2 }}>
+      <View style={{ width: `${p}%`, minWidth: 44, borderRadius: 14, backgroundColor: V2.white, alignItems: 'flex-end', justifyContent: 'center' }}>
+        <Txt weight="semibold" size={15} color="#275542" style={[{ paddingRight: 14 }, num]}>{Math.round(value)}%</Txt>
+      </View>
+      {p < 100 && <View style={{ flex: 1, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.2)' }} />}
+    </View>
+  )
+}
+
+/** A thin bar with an optional goal mark across it. */
+export function GoalBar({ value, goal, label, height = 8 }: { value: number; goal?: number; label: string; height?: number }) {
+  const p = Math.max(0, Math.min(100, value))
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 3, height, marginVertical: 5 }}>
+      {p > 0 && <View style={{ width: `${p}%`, minWidth: height, borderRadius: height / 2, backgroundColor: V2.green }} />}
+      {p < 100 && <View style={{ flex: 1, borderRadius: height / 2, backgroundColor: '#DDE7E1' }} />}
+      {goal !== undefined && <View style={{ position: 'absolute', left: `${Math.min(100, goal)}%`, marginLeft: -1.5, top: -4, width: 3, height: 16, borderRadius: 2, backgroundColor: V2.green, borderWidth: 0, boxShadow: '0 0 0 2px #FFFFFF' }} />}
+    </View>
+  )
+}
+
+/** The main green button (or the pale or white one). */
+export function Btn({ title, onPress, tone = 'green', size = 'md', icon, disabled, flex, label }: { title: string; onPress?: () => void; tone?: 'green' | 'pale' | 'white'; size?: 'md' | 'lg'; icon?: ReactNode; disabled?: boolean; flex?: boolean; label?: string }) {
+  const h = size === 'lg' ? 50 : 44
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label ?? title}
+      style={({ pressed }) => ({ flex: flex ? 1 : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: h, paddingHorizontal: size === 'lg' ? 22 : 16, borderRadius: h / 2, overflow: 'hidden', backgroundColor: tone === 'green' ? V2.green : tone === 'pale' ? V2.chip : V2.white, opacity: disabled ? 0.6 : pressed ? 0.85 : 1, boxShadow: tone === 'green' ? '0 4px 12px rgba(39,85,66,0.20)' : undefined })}
+    >
+      {tone === 'green' && <GreenFill radius={h / 2} />}
+      {icon ? <View>{icon}</View> : null}
+      <Txt weight="semibold" size={size === 'lg' ? 16 : 14} color={tone === 'green' ? V2.white : V2.ink} style={{ letterSpacing: -0.2 }}>{title}</Txt>
+    </Pressable>
+  )
+}
+
+/** A heading with a line under it and an optional button on the right. */
+export function Head({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <H2>{title}</H2>
+        {!!sub && <Txt size={14} color={V2.muted}>{sub}</Txt>}
+      </View>
+      {action}
+    </View>
+  )
+}
+
+/** A dashed box of label and value lines (My plan, the loan summary, a savings plan's facts). */
+export function FactBox({ rows }: { rows: [string, string][] }) {
+  return (
+    <View style={{ borderRadius: 22, borderWidth: 1, borderStyle: 'dashed', borderColor: V2.dashed, paddingHorizontal: 18, paddingVertical: 12 }}>
+      {rows.map(([k, v]) => (
+        <View key={k} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 35 }}>
+          <Txt size={15} color={V2.muted} style={{ flexShrink: 1 }}>{k}</Txt>
+          <Txt weight="semibold" size={15} style={[{ textAlign: 'right', flexShrink: 1 }, num]}>{v}</Txt>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+/** Big amount with a quiet "of …" beside it. */
+export function BigAmount({ value, of, size = 52, color = V2.white, ofColor = PALE }: { value: string; of?: string; size?: number; color?: string; ofColor?: string }) {
+  return (
+    <Txt weight="semibold" size={size} color={color} style={[{ letterSpacing: -size * 0.045, lineHeight: size * 1.08 }, num]}>
+      {value}
+      {of ? <Txt size={Math.max(15, Math.round(size * 0.36))} color={ofColor} style={{ letterSpacing: -0.2 }}>{`  ${of.replace(/ /g, '\u00A0')}`}</Txt> : null}
+    </Txt>
+  )
+}

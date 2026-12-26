@@ -61,7 +61,7 @@ export function ReimbursementsSection({ expenses, categories }: { expenses: Expe
 }
 
 /** Money came back for a reimbursable expense: how much, when, and into which bank account. Not counted as income. */
-function ReceivedForm({ expense, banks, onClose }: { expense: Expense; banks: PaymentAccount[]; onClose: () => void }) {
+export function ReceivedForm({ expense, banks, onClose }: { expense: Expense; banks: PaymentAccount[]; onClose: () => void }) {
   const t = useTheme()
   const [amount, setAmount] = useState(String(expense.amount))
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'))

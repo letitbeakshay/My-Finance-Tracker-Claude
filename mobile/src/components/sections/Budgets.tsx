@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { endOfMonth, format, getDate, isSameMonth } from 'date-fns'
 import { router } from 'expo-router'
-import { ChevronRight, Pencil, Plus, Repeat } from 'lucide-react-native'
+import { ChevronRight, Plus } from 'lucide-react-native'
 import { budgetItemRepo, budgetRepo } from '@shared/db/repository'
 import { useBudgetItems, useEffectiveBudgets } from '@shared/hooks/useLiveData'
 import { budgetProgress } from '@shared/lib/budgets'
@@ -13,10 +13,10 @@ import { reimbursableIds } from '@shared/lib/reimbursement'
 import { VERSES } from '@shared/lib/scripture'
 import type { BudgetItem, Category, Expense } from '@shared/types'
 import { Button, Card, Txt, useIsWide } from '@/components/ui'
-import { Choice, ChoiceRow, Empty, Input, ListRow, Meter, Sheet, confirm, errorText, fromAmount, statusColor, toAmount } from '@/components/kit'
-import { CategoryBadgeIcon } from '@/components/home'
+import { Choice, ChoiceRow, Empty, Input, ListRow, Sheet, confirm, errorText, fromAmount, toAmount } from '@/components/kit'
 import { TransactionRow } from '@/components/rows'
-import { CardHead, Hero, HeroStats, SmallButton } from '@/components/section'
+import { ACard, BigAmount, Btn, DarkCard, H2, Head, HeroBar, KindDisc, PALE, STATUS, ShareBar } from '@/components/analytics'
+import { CatIcon, V2 } from '@/components/addkit'
 import { useMonth } from '@/lib/month'
 import { useTheme } from '@/theme'
 
@@ -25,7 +25,6 @@ import { useTheme } from '@/theme'
  * A change to a repeating plan line applies from the month you are looking at onwards; earlier months keep theirs.
  */
 export function BudgetsSection({ month }: { month: Date }) {
-  const t = useTheme()
   const wide = useIsWide()
   const m = useMonth(month)
   const budgets = useEffectiveBudgets(month)
@@ -59,169 +58,127 @@ export function BudgetsSection({ month }: { month: Date }) {
   const noLimit = tops.filter((c) => !lineFor(c.id))
   const monthLabel = format(month, 'MMMM yyyy')
 
-  const planCard = (
-    <Card padded={false}>
-      <CardHead
-        style={{ padding: 20, paddingBottom: 12 }}
-        title={`${monthLabel} plan`}
-        note={items.length ? `${items.length} ${items.length === 1 ? 'item' : 'items'} · ${formatCurrency(planTotal)} planned` : 'Plan everything you will spend this month'}
-        action={<SmallButton primary label="Add item" onPress={() => setItemSheet({})} icon={<Plus size={16} strokeWidth={2.6} color={t.onPrimary} />} />}
-      />
-      {[
-        { key: 'repeat', title: 'Every month', note: 'Comes back each month', list: items.filter((i) => i.recurring) },
-        { key: 'once', title: `Only ${monthLabel}`, note: 'Does not carry over', list: items.filter((i) => !i.recurring) },
-      ].map((g) =>
-        g.list.length === 0 ? null : (
-          <View key={g.key}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20, paddingVertical: 8, backgroundColor: t.surface + '99', borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.border }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                {g.key === 'repeat' && <Repeat size={13} color={t.secondary} />}
-                <Txt weight="semibold" size={12} color={t.secondary} numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {g.title} <Txt size={12} color={t.tertiary}>· {g.note}</Txt>
-                </Txt>
-              </View>
-              <Txt weight="semibold" size={12} color={t.secondary}>{formatCurrency(g.list.reduce((s, i) => s + i.amount, 0))}</Txt>
-            </View>
-            {g.list.map((item, idx) => {
-              const linked = item.categoryIds.filter((id) => !item.categoryIds.includes(parents.get(id) ?? ''))
-              const spent = linked.length ? linked.reduce((s, id) => s + progress.spentByCategory(id), 0) : null
-              const pct = spent !== null && item.amount > 0 ? (spent / item.amount) * 100 : 0
-              const status = spent === null ? 'ok' : spent > item.amount ? 'over' : pct >= 80 ? 'warning' : 'ok'
-              const color = statusColor(t, status)
-              return (
-                <View key={item.id} style={{ flexDirection: 'row', alignItems: 'stretch', borderTopWidth: idx ? 1 : 0, borderColor: t.border }}>
-                  <Pressable disabled={spent === null} onPress={() => setDetail({ title: item.name, ids: linked })} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, paddingLeft: 20, paddingVertical: 16, opacity: pressed ? 0.7 : 1 })}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1, minWidth: 0 }}>
-                        <Txt weight="medium" size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{item.name}</Txt>
-                        {spent !== null && <ChevronRight size={15} color={t.tertiary} />}
-                      </View>
-                      <Txt weight="semibold" size={16} style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(item.amount)}</Txt>
-                    </View>
-                    {spent !== null ? (
-                      <View style={{ marginTop: 10 }}>
-                        <Meter pct={pct} color={color} />
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-                          <Txt size={12} color={t.tertiary}>{formatCurrency(spent)} spent</Txt>
-                          <Txt size={12} color={status === 'ok' ? t.tertiary : color}>{spent > item.amount ? `${formatCurrency(spent - item.amount)} over` : `${formatCurrency(item.amount - spent)} left`}</Txt>
-                        </View>
-                      </View>
-                    ) : (
-                      <Txt size={12} color={t.tertiary} style={{ marginTop: 4 }}>Fixed amount, not linked to a category</Txt>
-                    )}
-                  </Pressable>
-                  <Pressable onPress={() => setItemSheet({ item })} accessibilityRole="button" accessibilityLabel={`Edit ${item.name}`} style={{ width: 56, alignItems: 'center', justifyContent: 'center' }}>
-                    <Pencil size={16} color={t.tertiary} />
-                  </Pressable>
-                </View>
-              )
-            })}
-          </View>
-        ),
-      )}
-      {items.length === 0 && (
-        <Txt size={13} color={t.tertiary} style={{ paddingHorizontal: 20, paddingBottom: 24, lineHeight: 19 }}>
-          Add what you plan to spend this month. Mark a line “Every month” (EMIs, what you give at home) and it comes back next month with the same name and amount. Anything else counts for this month only.
-        </Txt>
-      )}
-    </Card>
+  const tone = (pct: number, over: boolean) => (over ? STATUS.over : pct >= 80 ? STATUS.warning : STATUS.ok)
+  const chev = <View style={{ width: 28, height: 44, alignItems: 'center', justifyContent: 'center' }}><ChevronRight size={18} color={V2.muted} /></View>
+  const fact = (label: string, value: string) => (
+    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+      <Txt size={14} color={PALE}>{label}</Txt>
+      <Txt weight="semibold" size={20} color={V2.white} numberOfLines={1} style={{ letterSpacing: -0.3, fontVariant: ['tabular-nums'] }}>{value}</Txt>
+    </View>
   )
-
-  const limitsCard = (
-    <Card padded={false}>
-      <CardHead
-        style={{ padding: 20, paddingBottom: 12 }}
-        title="Category limits"
-        note="A limit covers everything under the category"
-        action={<SmallButton label="Category" onPress={() => router.push('/categories')} icon={<Plus size={16} strokeWidth={2.6} color={t.text} />} />}
-      />
-      {withLimit.map((c, i) => {
-        const line = lineFor(c.id)!
-        const color = statusColor(t, line.status)
-        return (
-          <View key={c.id} style={{ flexDirection: 'row', alignItems: 'stretch', borderTopWidth: i ? 1 : 0, borderColor: t.border }}>
-            <Pressable onPress={() => setDetail({ title: c.name, ids: [c.id] })} accessibilityRole="button" accessibilityLabel={`See what was spent on ${c.name}`} style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 20, paddingVertical: 16, opacity: pressed ? 0.7 : 1 })}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
-                <CategoryBadgeIcon category={c} color={t.secondary} size={18} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1, minWidth: 0 }}>
-                    <Txt weight="medium" size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{c.name}</Txt>
-                    <ChevronRight size={15} color={t.tertiary} />
-                  </View>
-                  <Txt weight="semibold" size={13} color={line.status === 'ok' ? t.secondary : color}>{line.pct}%</Txt>
-                </View>
-                <View style={{ marginTop: 8 }}><Meter pct={line.pct} color={color} /></View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-                  <Txt size={12} color={t.tertiary}>{formatCurrency(line.spent)} of {formatCurrency(line.limit)}</Txt>
-                  <Txt size={12} color={line.status === 'ok' ? t.tertiary : color}>{line.remaining >= 0 ? `${formatCurrency(line.remaining)} left` : `${formatCurrency(-line.remaining)} over`}</Txt>
-                </View>
-              </View>
-            </Pressable>
-            <Pressable onPress={() => setLimitFor(c)} accessibilityRole="button" accessibilityLabel={`Change the limit for ${c.name}`} style={{ width: 56, alignItems: 'center', justifyContent: 'center' }}>
-              <Pencil size={16} color={t.tertiary} />
-            </Pressable>
-          </View>
-        )
-      })}
-      {noLimit.length > 0 && (
-        <>
-          <Txt weight="semibold" size={12} color={t.tertiary} style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4 }}>No limit yet</Txt>
-          <View style={{ paddingBottom: 8 }}>
-            {noLimit.map((c, i) => (
-              <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor: t.border }}>
-                <Pressable onPress={() => setDetail({ title: c.name, ids: [c.id] })} accessibilityRole="button" accessibilityLabel={`See what was spent on ${c.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                  <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}>
-                    <CategoryBadgeIcon category={c} color={t.secondary} size={16} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Txt size={15} numberOfLines={1}>{c.name}</Txt>
-                    <Txt size={12} color={t.tertiary}>{formatCurrency(progress.spentByCategory(c.id))} spent</Txt>
-                  </View>
-                </Pressable>
-                <Pressable onPress={() => setLimitFor(c)} accessibilityRole="button" style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.surface, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-                  <Txt weight="semibold" size={13} color={t.accentInk}>Set limit</Txt>
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        </>
-      )}
-    </Card>
-  )
+  const statusLabel = overall ? (overall.status === 'ok' ? 'On track' : overall.status === 'warning' ? 'Close to limit' : 'Over budget') : ''
+  void monthPct
 
   return (
-    <View style={{ gap: 20 }}>
+    <View style={{ gap: 16 }}>
       {overall ? (
-        <Hero label="Overall budget" value={overall.spent} of={`of ${formatCurrency(overall.limit)}`} pill={overall.status === 'ok' ? 'On track' : overall.status === 'warning' ? 'Close to limit' : 'Over budget'}>
-          <View style={{ marginTop: 20 }}>
-            <Meter pct={overall.pct} color={overall.status === 'over' ? '#ffd9d2' : '#ffffff'} track="rgba(255,255,255,0.3)" height={12} />
-            {monthPct !== null && <View style={{ position: 'absolute', left: `${monthPct}%`, top: -4, bottom: -4, width: 2, borderRadius: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} />}
+        <DarkCard>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <Txt size={15} color={PALE}>Budget used</Txt>
+            <Txt weight="semibold" size={14} color={overall.status === 'over' ? '#FFB4A6' : overall.status === 'warning' ? '#F5D79F' : PALE}>{statusLabel}</Txt>
           </View>
-          {monthPct !== null && <Txt size={11} color="rgba(255,255,255,0.8)" style={{ marginTop: 6 }}>The dark line marks how far through the month you are.</Txt>}
-          <HeroStats
-            items={[
-              { label: overall.remaining >= 0 ? 'Left' : 'Over by', value: formatCurrency(Math.abs(overall.remaining)) },
-              { label: current ? 'Per day' : 'Used', value: current ? (perDay ? formatCurrency(Math.round(perDay)) : '—') : `${overall.pct}%` },
-              { label: current ? 'Days left' : 'Monthly plan', value: current ? String(daysLeft) : formatCurrency(planTotal) },
-            ]}
-          />
-          <Txt size={12} color="rgba(255,255,255,0.8)" style={{ marginTop: 20, fontStyle: 'italic', lineHeight: 19 }}>“{VERSES.diligent.text}” — {VERSES.diligent.ref}</Txt>
-        </Hero>
+          <BigAmount value={formatCurrency(overall.spent)} of={`of ${formatCurrency(overall.limit)}`} size={wide ? 52 : 46} />
+          <HeroBar value={overall.pct} label={`${overall.pct} percent used`} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {fact(overall.remaining >= 0 ? 'Left' : 'Over by', formatCurrency(Math.abs(overall.remaining)))}
+            {fact(current ? 'Per day' : 'Used', current ? (perDay ? formatCurrency(Math.round(perDay)) : '—') : `${overall.pct}%`)}
+            {fact(current ? 'Days left' : 'Planned', current ? String(daysLeft) : formatCurrency(planTotal))}
+          </View>
+        </DarkCard>
       ) : (
-        <Card>
-          <Txt weight="bold" size={18}>Plan your month</Txt>
-          <Txt size={14} color={t.secondary} style={{ marginTop: 4, lineHeight: 21 }}>List what you plan to spend each month (EMIs, what you give at home, fuel…). The total becomes your overall budget.</Txt>
-          <Button title="Add your first plan item" onPress={() => setItemSheet({})} style={{ marginTop: 16, alignSelf: 'flex-start', paddingHorizontal: 24, height: 48 }} />
-          <Txt size={12} color={t.tertiary} style={{ marginTop: 20, fontStyle: 'italic', lineHeight: 18 }}>“{VERSES.diligent.text}” — {VERSES.diligent.ref}</Txt>
-        </Card>
+        <ACard gap={12}>
+          <H2>Plan your month</H2>
+          <Txt size={15} color={V2.muted} style={{ lineHeight: 21 }}>List what you plan to spend each month (EMIs, what you give at home, fuel…). The total becomes your overall budget.</Txt>
+          <Btn size="lg" title="Add your first plan item" onPress={() => setItemSheet({})} />
+        </ACard>
       )}
+      <Txt size={13} color={V2.muted} style={{ lineHeight: 18 }}>{`“${VERSES.diligent.text}” ${VERSES.diligent.ref}`}</Txt>
 
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 20, alignItems: 'flex-start' }}>
-        <View style={{ flex: wide ? 1 : undefined, alignSelf: 'stretch' }}>{planCard}</View>
-        <View style={{ flex: wide ? 1 : undefined, alignSelf: 'stretch' }}>{limitsCard}</View>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, alignItems: 'flex-start' }}>
+        <ACard gap={14} style={{ borderRadius: 28, flex: wide ? 1 : undefined, alignSelf: 'stretch' }}>
+          <Head
+            title={`${monthLabel} plan`}
+            sub={items.length ? `${items.length} ${items.length === 1 ? 'item' : 'items'}, ${formatCurrency(planTotal)} planned${items.every((i) => i.recurring) ? ' every month' : ''}` : 'Plan everything you will spend this month'}
+            action={<Btn title="Add item" onPress={() => setItemSheet({})} />}
+          />
+          {items.map((item) => {
+            const linked = item.categoryIds.filter((id) => !item.categoryIds.includes(parents.get(id) ?? ''))
+            const spent = linked.length ? linked.reduce((s, id) => s + progress.spentByCategory(id), 0) : null
+            const pct = spent !== null && item.amount > 0 ? (spent / item.amount) * 100 : 0
+            const over = spent !== null && spent > item.amount
+            const c = tone(pct, over)
+            return (
+              <View key={item.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: -6 }}>
+                <Pressable onPress={() => (spent === null ? setItemSheet({ item }) : setDetail({ title: item.name, ids: linked }))} accessibilityRole="button" accessibilityLabel={item.name} style={({ pressed }) => ({ flex: 1, minWidth: 0, gap: 4, opacity: pressed ? 0.75 : 1 })}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                    <Txt weight="semibold" size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{item.name}</Txt>
+                    <Txt weight="semibold" size={16} style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(item.amount)}</Txt>
+                  </View>
+                  {spent !== null ? (
+                    <>
+                      <ShareBar value={pct} color={c.bar} label={`${item.name}: ${Math.round(pct)} percent used`} />
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                        <Txt size={13} color={V2.muted}>{formatCurrency(spent)} spent</Txt>
+                        <Txt weight="medium" size={13} color={c.text}>{over ? `${formatCurrency(spent - item.amount)} over` : `${formatCurrency(item.amount - spent)} left`}</Txt>
+                      </View>
+                    </>
+                  ) : (
+                    <Txt size={13} color={V2.muted}>{item.recurring ? 'Fixed amount each month' : `Only ${monthLabel}`}</Txt>
+                  )}
+                </Pressable>
+                <Pressable onPress={() => setItemSheet({ item })} accessibilityRole="button" accessibilityLabel={`Change ${item.name}`} hitSlop={6}>{chev}</Pressable>
+              </View>
+            )
+          })}
+          {items.length === 0 && <Txt size={14} color={V2.muted} style={{ lineHeight: 20 }}>Add what you plan to spend this month. Mark a line “Every month” (EMIs, what you give at home) and it comes back next month with the same name and amount. Anything else counts for this month only.</Txt>}
+        </ACard>
+
+        <ACard gap={14} style={{ borderRadius: 28, flex: wide ? 1 : undefined, alignSelf: 'stretch' }}>
+          <Head title="Category limits" sub="A limit covers everything under the category" action={<Btn tone="pale" title="Category" icon={<Plus size={17} color={V2.ink} />} onPress={() => router.push('/categories')} />} />
+          {withLimit.length === 0 && <Txt size={14} color={V2.muted}>No limits yet. Set one below.</Txt>}
+          {withLimit.map((c) => {
+            const line = lineFor(c.id)!
+            const col = STATUS[line.status]
+            return (
+              <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: -6 }}>
+                <Pressable onPress={() => setDetail({ title: c.name, ids: [c.id] })} accessibilityRole="button" accessibilityLabel={`See what was spent on ${c.name}`} style={({ pressed }) => ({ flex: 1, minWidth: 0, gap: 4, opacity: pressed ? 0.75 : 1 })}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                      <CatIcon category={c} size={19} color={V2.ink} />
+                      <Txt weight="semibold" size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{c.name}</Txt>
+                    </View>
+                    <Txt weight="semibold" size={15} color={line.status === 'ok' ? V2.ink : col.text}>{line.pct}%</Txt>
+                  </View>
+                  <ShareBar value={line.pct} color={col.bar} label={`${c.name} ${line.pct} percent used`} />
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                    <Txt size={13} color={V2.muted}>{formatCurrency(line.spent)} of {formatCurrency(line.limit)}</Txt>
+                    <Txt weight="medium" size={13} color={col.text}>{line.remaining >= 0 ? `${formatCurrency(line.remaining)} left` : `${formatCurrency(-line.remaining)} over`}</Txt>
+                  </View>
+                </Pressable>
+                <Pressable onPress={() => setLimitFor(c)} accessibilityRole="button" accessibilityLabel={`Change the limit for ${c.name}`} hitSlop={6}>{chev}</Pressable>
+              </View>
+            )
+          })}
+        </ACard>
       </View>
+
+      {noLimit.length > 0 && (
+        <ACard gap={4} style={{ borderRadius: 28 }}>
+          <View style={{ marginBottom: 4 }}><H2>No limit yet</H2></View>
+          {noLimit.map((c) => (
+            <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66 }}>
+              <Pressable onPress={() => setDetail({ title: c.name, ids: [c.id] })} accessibilityRole="button" accessibilityLabel={`See what was spent on ${c.name}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                <KindDisc category={c} byId={m.byId} />
+                <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                  <Txt weight="semibold" size={15} numberOfLines={1}>{c.name}</Txt>
+                  <Txt size={13} color={V2.muted}>{formatCurrency(progress.spentByCategory(c.id))} spent</Txt>
+                </View>
+              </Pressable>
+              <Btn tone="pale" title="Set limit" onPress={() => setLimitFor(c)} />
+            </View>
+          ))}
+        </ACard>
+      )}
 
       {itemSheet && <PlanItemForm key={itemSheet.item?.id ?? 'new'} item={itemSheet.item} month={monthKey(month)} categories={categories} onClose={() => setItemSheet(null)} />}
       {limitFor && <LimitForm key={limitFor.id} category={limitFor} current={typedLimit(limitFor.id)?.monthlyLimit} planned={lineFor(limitFor.id)?.limit} onClose={() => setLimitFor(null)} />}
@@ -337,7 +294,7 @@ function SpendDetail({ title, ids, expenses, parents, byId, onClose }: { title: 
         title="See all transactions"
         onPress={() => {
           onClose()
-          router.navigate({ pathname: '/dashboard', params: { section: 'transactions' } })
+          router.navigate({ pathname: '/insights', params: { section: 'transactions' } })
         }}
       />
     </Sheet>

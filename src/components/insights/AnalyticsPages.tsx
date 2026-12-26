@@ -369,7 +369,7 @@ export function Ring({ parts, total, size = 250 }: { parts: { amount: number; co
 }
 
 /** "Necessary spending": how much of the month you said was necessary, and the rest to reflect on. */
-function NecessaryCard({ expenses, categoryMap, onSelect }: { expenses: Expense[]; categoryMap: Map<string, Category>; onSelect: (e: Expense) => void }) {
+export function NecessaryCard({ expenses, categoryMap, onSelect }: { expenses: Expense[]; categoryMap: Map<string, Category>; onSelect: (e: Expense) => void }) {
   const total = (list: Expense[]) => list.reduce((s, e) => s + e.amount, 0)
   const yes = expenses.filter((e) => e.pleasesGod === true)
   const no = expenses.filter((e) => e.pleasesGod === false)
