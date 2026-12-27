@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { EmojiIcon } from '../ui/EmojiIcon'
 import { Card } from '../ui/card'
 import type { Category } from '../../types'
-import { CHART_GRADIENTS } from '../../lib/chartPalette'
+import { RING_FLAT } from '../../lib/chartPalette'
 import { EvilPieChart } from '@/components/evilcharts/charts/recharts-pie-chart'
 import type { ChartConfig } from '@/components/evilcharts/ui/recharts-chart'
 
@@ -24,11 +24,11 @@ export function CategoryPieChart({ breakdown, categoryMap }: CategoryPieChartPro
       name: categoryMap.get(b.categoryId)?.name ?? 'Others',
       icon: categoryMap.get(b.categoryId)?.icon ?? '📦',
       value: b.amount,
-      light: [...CHART_GRADIENTS.light[i]] as string[],
-      dark: [...CHART_GRADIENTS.dark[i]] as string[],
+      light: [RING_FLAT.light[i]] as string[],
+      dark: [RING_FLAT.dark[i]] as string[],
     }))
     if (restTotal > 0) {
-      slices.push({ key: 'other', name: 'Other', icon: '📦', value: restTotal, light: [...CHART_GRADIENTS.otherLight], dark: [...CHART_GRADIENTS.otherDark] })
+      slices.push({ key: 'other', name: 'Other', icon: '📦', value: restTotal, light: [RING_FLAT.otherLight], dark: [RING_FLAT.otherDark] })
     }
     const config: ChartConfig = Object.fromEntries(slices.map((s) => [s.key, { label: s.name, colors: { light: s.light, dark: s.dark } }]))
     return { slices, total: slices.reduce((acc, s) => acc + s.value, 0), config }

@@ -227,6 +227,8 @@ export interface AppSettings {
   savingPercent: number
   /** A "want" at or above this amount prompts a pause to count the cost; 0 disables. */
   pauseThreshold: number
+  /** Your profile photo: a small square picture as a data URL. */
+  photo?: string
 }
 
 /** A month-end accountability reflection. `id` is the month, 'yyyy-MM'. */

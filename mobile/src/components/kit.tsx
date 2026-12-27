@@ -186,7 +186,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         <Pressable onPress={onClose} accessibilityLabel="Close" style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(10,20,12,0.35)' }}>
           {Platform.OS === 'ios' && <BlurView intensity={8} style={{ flex: 1 }} />}
         </Pressable>
-        <View style={{ width: '100%', maxWidth: wide ? 560 : undefined, maxHeight: height * (wide ? 0.86 : 0.92), backgroundColor: t.bg, experimental_backgroundImage: 'linear-gradient(180deg, #E6F4EC 0px, #F3F4F1 150px)', borderRadius: RADIUS.sheet, borderBottomLeftRadius: wide ? RADIUS.sheet : 0, borderBottomRightRadius: wide ? RADIUS.sheet : 0, boxShadow: '0px -10px 40px -18px rgba(20,20,30,0.4)', overflow: 'hidden' }}>
+        <View style={{ width: '100%', maxWidth: wide ? 560 : undefined, maxHeight: height * (wide ? 0.86 : 0.92), backgroundColor: t.bg, borderRadius: RADIUS.sheet, borderBottomLeftRadius: wide ? RADIUS.sheet : 0, borderBottomRightRadius: wide ? RADIUS.sheet : 0, boxShadow: '0px -10px 40px -18px rgba(20,20,30,0.4)', overflow: 'hidden' }}>
           {!wide && <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.border, marginTop: 10 }} />}
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: wide ? 20 : 12, paddingBottom: 6 }}>
             <Txt weight="semibold" size={22} style={{ flex: 1, letterSpacing: -0.3 }} numberOfLines={2}>{title}</Txt>

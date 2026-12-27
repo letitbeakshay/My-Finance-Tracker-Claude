@@ -195,7 +195,7 @@ function InviteSheet({ kind, onClose }: { kind: ShareKind; onClose: () => void }
           <Input label="Their email" value={email} onChangeText={setEmail} placeholder="name@example.com" autoFocus />
           <Txt size={12} color={t.tertiary}>As {KIND_LABEL[kind].toLowerCase()}, they can only look; nothing can be changed.</Txt>
           {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
-          <Button variant="gradient" title="Send invite" onPress={send} loading={busy} />
+          <Button title="Send invite" onPress={send} loading={busy} />
         </>
       )}
     </Sheet>

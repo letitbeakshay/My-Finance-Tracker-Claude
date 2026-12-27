@@ -203,12 +203,13 @@ export const categoryRepo = {
 
 export const categoryPlanRepo = {
   /** Applies the category plan. Creates what is missing and moves/renames what exists; never deletes. */
-  async apply(existing: Category[], plan?: PlanParent[]) {
-    const { ops } = planCategories(existing, generateId, plan)
+  async apply(existing: Category[], plan?: PlanParent[], newId: () => string = generateId) {
+    const { ops } = planCategories(existing, newId, plan)
     // New categories go in together in one request (parents first), so setting up a new account is quick.
     const creates = ops.filter((op) => op.kind === 'create')
     if (creates.length) {
-      const { error } = await supabase.from('categories').insert(
+      // A category that is already there (the same id, made by another tab a moment ago) is left as it is.
+      const { error } = await supabase.from('categories').upsert(
         creates.map((op) => ({
           id: op.id,
           name: op.name,
@@ -218,6 +219,7 @@ export const categoryPlanRepo = {
           default_type: op.defaultType ?? null,
           sort_order: op.sortOrder,
         })),
+        { onConflict: 'id', ignoreDuplicates: true },
       )
       if (error) throw error
     }
@@ -448,6 +450,12 @@ export const settingsRepo = {
   /** Marks the welcome steps as finished, so they are not shown again. */
   async markOnboarded() {
     const { error } = await supabase.from('app_settings').update({ onboarded_at: new Date().toISOString() }).eq('id', 'app')
+    if (error) throw error
+  },
+
+  /** Your profile photo, a small picture as a data URL; null removes it. Locked like your other records. */
+  async setPhoto(photo: string | null) {
+    const { error } = await supabase.from('app_settings').update({ photo }).eq('id', 'app')
     if (error) throw error
   },
 

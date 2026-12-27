@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { IncomeForm } from '../data/AddIncomeSheet'
 import { usePaymentAccounts, useSettings } from '../../hooks/useLiveData'
-import { GLOW, StepHeader } from './WizardChrome'
+import { StepHeader } from './WizardChrome'
 
 /** Adding income from the entry screen, full screen, with the Expense / Income switch at the top. */
 export function IncomeEntry({
@@ -18,7 +18,7 @@ export function IncomeEntry({
   const settings = useSettings()
   const accounts = usePaymentAccounts()
   return (
-    <div className="flex flex-col h-[calc(100%+var(--topbar-h))] -mt-[var(--topbar-h)] pt-[var(--topbar-h)]" style={{ background: GLOW.mint }}>
+    <div className="flex flex-col h-[calc(100%+var(--topbar-h))] -mt-[var(--topbar-h)] pt-[var(--topbar-h)] bg-bg">
       <div className="px-5 pt-3 flex flex-col gap-3">
         <StepHeader title="Income" onClose={onCancel} />
         {toggle}

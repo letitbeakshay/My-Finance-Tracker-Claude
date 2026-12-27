@@ -125,7 +125,7 @@ export function TransactionSheet({ expense, category, account, onClose }: Transa
           onClick={() => {
             const id = expense.id
             onClose()
-            openSplits(id)
+            openSplits({ expenseId: id })
           }}
         >
           <Users size={18} /> Split with friends

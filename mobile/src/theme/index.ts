@@ -85,13 +85,8 @@ export function useTheme(): Theme {
 /** Kept for old call sites; there is only one theme now. */
 export const darkTheme = dark
 
-/** The green panel behind headline cards (a soft light is drawn over its top right corner). */
-export const HERO_GRADIENT = ['#3B8A62', '#275542', '#1B3E30'] as const
-export const HERO_GRADIENT_DARK = HERO_GRADIENT
-/** The green of main buttons, top to bottom. */
-export const ACTION_GRADIENT = ['#3D8A60', '#2B6748'] as const
-/** The mint glow behind every page's header, top to bottom. */
-export const BAND = { light: ['#CFEFDD', 'rgba(214,240,225,0.65)', 'rgba(243,244,241,0)'], dark: ['#CFEFDD', 'rgba(214,240,225,0.65)', 'rgba(243,244,241,0)'] } as const
+/** The green panel behind headline cards. Colours are flat throughout: no gradients or glows. */
+export const HERO = '#275542'
 
 /** Geist, loaded in the root layout. Big totals use the semibold with even-width digits. */
 export const FONT = {

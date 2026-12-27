@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react'
-import { Linking, Platform, Pressable, TextInput, View } from 'react-native'
+import { ActivityIndicator, Linking, Platform, Pressable, TextInput, View } from 'react-native'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { format } from 'date-fns'
-import { ChevronDown, ChevronRight, CreditCard, FileText, KeyRound, LayoutGrid, Lock, LogOut, MessageSquareHeart, type LucideIcon } from 'lucide-react-native'
+import { Camera, ChevronDown, ChevronRight, CreditCard, FileText, KeyRound, LayoutGrid, Lock, LogOut, MessageSquareHeart, type LucideIcon } from 'lucide-react-native'
 import { dataRepo, feedbackRepo, settingsRepo } from '@shared/db/repository'
 import { ensureSeeded, resetSeeding } from '@shared/db/seed'
-import { usePaymentAccounts } from '@shared/hooks/useLiveData'
+import { usePaymentAccounts, useSettings } from '@shared/hooks/useLiveData'
 import { changePassword, deleteMyAccount, friendlyAuthError, passwordProblem, signOut } from '@shared/lib/accounts'
 import { APP_NAME } from '@shared/lib/config'
 import { CURRENCIES, getCurrency, setCurrency } from '@shared/lib/currency'
@@ -16,12 +16,63 @@ import { Button, NO_OUTLINE, PageHeader, Screen, Txt } from '@/components/ui'
 import { Choice, ChoiceRow, Input, Sheet, notify } from '@/components/kit'
 import { Field } from '@/components/SignInScreen'
 import { SharingCards } from '@/components/sections/Sharing'
+import { ProfilePhoto } from '@/components/ProfilePhoto'
+import { pickSquarePhoto } from '@/lib/pickPhoto'
 import { exportFile } from '@/lib/exportFile'
 import { useAuth } from '@/lib/auth'
 import { useMonth } from '@/lib/month'
 import { FONT, useTheme } from '@/theme'
 
 const WEB = 'https://faithfulportion.site/app/'
+
+/** Who is signed in: their photo (tap to change it), name and email. */
+function Profile({ name, email }: { name?: string | null; email?: string }) {
+  const t = useTheme()
+  const photo = useSettings()?.photo
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  async function save(next: string | null) {
+    setBusy(true)
+    try {
+      await settingsRepo.setPhoto(next)
+      setOpen(false)
+    } catch {
+      notify('Could not save your photo', 'Check your internet and try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function choose() {
+    try {
+      const picked = await pickSquarePhoto()
+      if (picked) await save(picked)
+    } catch {
+      notify('Could not open that photo', 'Try another one.')
+    }
+  }
+
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: -8, marginBottom: 28 }}>
+      <Pressable onPress={() => (photo ? setOpen(true) : void choose())} disabled={busy} accessibilityRole="button" accessibilityLabel={photo ? 'Change your photo' : 'Add your photo'} style={({ pressed }) => pressed && { transform: [{ scale: 0.95 }] }}>
+        <ProfilePhoto name={name || email} size={64} textSize={24} />
+        <View style={{ position: 'absolute', right: -4, bottom: -4, width: 28, height: 28, borderRadius: 14, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 1px 4px rgba(31,45,39,0.18)' }}>
+          {busy ? <ActivityIndicator size="small" color={t.text} /> : <Camera size={15} color={t.text} strokeWidth={1.7} />}
+        </View>
+      </Pressable>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {name ? <Txt weight="semibold" size={22} style={{ letterSpacing: -0.3 }}>{name}</Txt> : null}
+        <Txt size={15} color={t.secondary}>{email}</Txt>
+      </View>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Your photo">
+        <Txt size={15} color={t.secondary}>It is encrypted like your other records.</Txt>
+        <Button title="Choose another photo" onPress={() => void choose()} loading={busy} />
+        <Button variant="secondary" title="Remove photo" textColor={t.danger} onPress={() => void save(null)} disabled={busy} />
+      </Sheet>
+    </View>
+  )
+}
 
 export default function SettingsScreen() {
   const t = useTheme()
@@ -52,16 +103,7 @@ export default function SettingsScreen() {
     <Screen maxWidth={560}>
       <PageHeader title="Settings" onBack={() => router.navigate('/')} />
 
-      {/* Profile */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: -8, marginBottom: 28 }}>
-        <View style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: t.primary }}>
-          <Txt weight="semibold" size={24} color={t.onPrimary}>{(name || user?.email || '?').trim()[0]?.toUpperCase()}</Txt>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          {name ? <Txt weight="semibold" size={22} style={{ letterSpacing: -0.3 }}>{name}</Txt> : null}
-          <Txt size={15} color={t.secondary}>{user?.email}</Txt>
-        </View>
-      </View>
+      <Profile name={name} email={user?.email} />
 
       <Label>Account</Label>
       <Rows>

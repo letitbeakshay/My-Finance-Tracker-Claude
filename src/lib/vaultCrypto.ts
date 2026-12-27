@@ -37,3 +37,12 @@ export function openJson<T>(key: Uint8Array, text: string, context: string): T {
   const raw = fromBase64(text.slice(VERSION.length))
   return JSON.parse(new TextDecoder().decode(xchacha20poly1305(key, raw.subarray(0, NONCE), utf8(context)).decrypt(raw.subarray(NONCE)))) as T
 }
+
+/**
+ * A short text that is always the same for this key and label, and says nothing about the key. Used for ids that
+ * must come out the same on every device. (The all-zero nonce is used for nothing else.)
+ */
+export function fingerprint(key: Uint8Array, label: string) {
+  const tag = xchacha20poly1305(key, new Uint8Array(NONCE), utf8('fingerprint')).encrypt(utf8(label)).slice(-12)
+  return Array.from(tag, (b) => b.toString(16).padStart(2, '0')).join('')
+}

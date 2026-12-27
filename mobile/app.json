@@ -29,7 +29,7 @@
       "output": "single",
       "favicon": "./assets/images/favicon.png",
       "name": "Faithful Portion",
-      "themeColor": "#cfefdd",
+      "themeColor": "#f3f4f1",
       "backgroundColor": "#f3f4f1"
     },
     "plugins": [
@@ -46,7 +46,16 @@
           }
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo for your profile.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

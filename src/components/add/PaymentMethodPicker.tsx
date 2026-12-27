@@ -28,7 +28,7 @@ export function PaymentMethodPicker({ value, onChange, big }: PaymentMethodPicke
               onClick={() => onChange(method)}
               className={clsx(
                 'h-11 pl-3.5 pr-4 rounded-[22px] inline-flex items-center gap-2 text-[14px] whitespace-nowrap transition-colors active:scale-[0.98]',
-                selected ? 'fp-gradient font-semibold' : 'bg-[#fff] text-white font-medium',
+                selected ? 'fp-action font-semibold' : 'bg-[#fff] text-white font-medium',
               )}
             >
               <I size={17} />

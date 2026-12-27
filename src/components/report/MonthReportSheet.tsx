@@ -58,7 +58,7 @@ function ReportCard({ month, plan, expenses, categories, owed, name }: ReportPro
         border: '1px solid #e4e4e8',
       }}
     >
-      <div style={{ padding: '24px 24px 28px', background: 'radial-gradient(70% 90% at 100% 0%, rgba(238,164,124,0.35), transparent 60%), radial-gradient(60% 80% at 70% 0%, rgba(160,150,240,0.32), transparent 65%), linear-gradient(160deg, #18181b 0%, #2a2a30 100%)', color: '#fff' }}>
+      <div style={{ padding: '24px 24px 28px', background: '#275542', color: '#fff' }}>
         <div style={{ fontSize: 13, opacity: 0.9, fontWeight: 600 }}>{APP_NAME}{name ? ` · ${name}` : ''}</div>
         <div style={{ fontSize: 26, fontWeight: 700, marginTop: 4 }}>{format(month, 'MMMM yyyy')}</div>
         <div style={{ fontSize: 13, opacity: 0.9, marginTop: 18 }}>Kept this month</div>

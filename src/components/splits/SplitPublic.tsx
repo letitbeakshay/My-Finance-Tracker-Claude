@@ -10,7 +10,6 @@ import { supabase } from '../../lib/supabaseClient'
 import { appUrl } from '../../lib/env'
 import { inSentence, markPaid, methodLabel, openSharedSplit, type OpenedSplit, type PaidNote } from '../../lib/splits'
 import { PAID_METHOD_LABEL } from '../../lib/splitLook'
-import { useTopTint, TOP_TINT } from '../../lib/topTint'
 
 type View = 'split' | 'signin' | 'paid'
 
@@ -19,7 +18,6 @@ type View = 'split' | 'signin' | 'paid'
  * No sign-in to look; signing in (an emailed code) only to say they paid, so the owner knows it was really them.
  */
 export function SplitPublicPage({ token, person, splitKey }: { token: string; person: string | null; splitKey: string }) {
-  useTopTint(TOP_TINT.mint)
   const [data, setData] = useState<OpenedSplit | null | undefined>(undefined)
   const [failed, setFailed] = useState(false)
   const [view, setView] = useState<View>('split')
@@ -256,7 +254,7 @@ function MarkPaid({ owner, signedIn, onDone }: { owner: string; signedIn: boolea
         </>
       )}
       {error && <p role="alert" className="text-[14px] text-[#B9432F]">{error}</p>}
-      <button type="submit" disabled={busy} className="flex items-center justify-center gap-2 h-[54px] rounded-[27px] text-[16px] font-semibold text-[#fff] disabled:opacity-60" style={{ background: 'linear-gradient(180deg, #3D8A60 0%, #2B6748 100%)', boxShadow: 'inset 0 1px 0 rgba(214,245,190,0.55), 0 4px 12px rgba(39,85,66,0.20)' }}>
+      <button type="submit" disabled={busy} className="flex items-center justify-center gap-2 h-[54px] rounded-[27px] text-[16px] font-semibold text-[#fff] disabled:opacity-60" style={{ background: '#317352' }}>
         {busy && <Loader2 size={18} className="animate-spin" />}
         {signedIn || sent ? 'Mark as paid' : 'Email me a code'}
       </button>

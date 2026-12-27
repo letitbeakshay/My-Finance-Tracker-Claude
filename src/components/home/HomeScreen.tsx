@@ -27,6 +27,7 @@ import { IncomeSheet } from '../data/ManageSheets'
 import { MonthReport } from '../report/MonthReport'
 import { useAllCategories, useAllPaymentAccounts, useSplitEvents, useSplits } from '../../hooks/useLiveData'
 import { friendBalances, type Split } from '../../lib/splits'
+import { ProfilePhoto } from '../ui/ProfilePhoto'
 import { openSplits } from '../../lib/splitNav'
 import type { Section } from '../data/SectionNav'
 import type { Expense, Income } from '../../types'
@@ -64,9 +65,9 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
           type="button"
           onClick={onOpenSettings}
           aria-label="Your profile"
-          className="w-11 h-11 rounded-full bg-primary text-on-primary flex items-center justify-center text-[17px] font-semibold shrink-0"
+          className="w-11 h-11 rounded-full shrink-0"
         >
-          {(name?.trim()[0] ?? 'Y').toUpperCase()}
+          <ProfilePhoto name={name} size={44} textSize={17} />
         </button>
         <div className="flex-1 min-w-0">
           <p className="text-secondary text-[13px] leading-snug">{greeting(now)}</p>
@@ -209,7 +210,7 @@ function ActionTile({ label, tone, icon, onClick }: { label: string; tone: keyof
       type="button"
       onClick={onClick}
       className="h-[82px] rounded-[22px] flex flex-col items-center justify-center gap-2 text-white text-[13px] font-semibold transition-transform duration-[var(--duration-quick)] active:scale-95"
-      style={{ background: tone === 'plain' ? '#fff' : `linear-gradient(165deg, #FFFFFF 0%, ${c.tint} 100%)`, boxShadow: `inset 0 0 0 1px ${c.ring}` }}
+      style={{ background: tone === 'plain' ? '#fff' : c.tint, boxShadow: `inset 0 0 0 1px ${c.ring}` }}
     >
       <span className="w-[34px] h-[34px] rounded-full flex items-center justify-center" style={{ background: tone === 'plain' ? c.soft : c.ink, color: tone === 'plain' ? c.ink : '#fff' }}>
         {icon}
@@ -248,7 +249,7 @@ function SumTile({ label, value, tint, change, goodWhenUp, onClick }: { label: s
       type="button"
       onClick={onClick}
       className="text-left rounded-[22px] p-4 flex flex-col gap-1 transition-transform duration-[var(--duration-quick)] active:scale-[0.98]"
-      style={{ background: `linear-gradient(165deg, #FFFFFF 0%, ${tint} 100%)`, boxShadow: '0 1px 3px rgba(31,45,39,0.05)' }}
+      style={{ background: tint, boxShadow: '0 1px 3px rgba(31,45,39,0.05)' }}
     >
       <span className="text-secondary text-[14px]">{label}</span>
       <span className="fp-amount text-white text-[23px] leading-tight tracking-[-0.015em] truncate">{money(value)}</span>
@@ -288,7 +289,7 @@ function Glance({ tone, icon, label, value, status, onClick, wide }: { tone: key
       type="button"
       onClick={onClick}
       className={clsx(wide && 'col-span-2', 'text-left rounded-[22px] p-4 flex flex-col gap-2.5 transition-transform duration-[var(--duration-quick)] active:scale-[0.98]')}
-      style={{ background: `linear-gradient(165deg, #FFFFFF 0%, ${c.tint} 100%)`, boxShadow: '0 1px 3px rgba(31,45,39,0.05)' }}
+      style={{ background: c.tint, boxShadow: '0 1px 3px rgba(31,45,39,0.05)' }}
     >
       <span className="flex items-center justify-between gap-3">
         <span className="w-9 h-9 rounded-full flex items-center justify-center text-onfill" style={{ background: c.ink }}>

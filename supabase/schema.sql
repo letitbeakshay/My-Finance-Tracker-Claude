@@ -123,6 +123,8 @@ alter table loans add column if not exists schedule jsonb;
 alter table app_settings add column if not exists giving_percent numeric not null default 10;
 alter table app_settings add column if not exists saving_percent numeric not null default 10;
 alter table app_settings add column if not exists pause_threshold numeric not null default 2000;
+-- Your profile photo, a small picture as text. Locked with your key like the other private columns.
+alter table app_settings add column if not exists photo text;
 alter table app_settings add column if not exists giving_seeded boolean not null default false;
 
 -- Allow 'giving' as an expense type. The original check constraint is
@@ -930,7 +932,7 @@ language sql immutable as $$
     when 'expenses' then array['amount','type','payment_method','notes','bank_ref','pleases_god','reimbursed']
     when 'categories' then array['name','icon','color','default_type','reimbursable']
     when 'payment_accounts' then array['label','type','bank_name','last4','icon','interest_rate','credit_limit','statement_day','due_day']
-    when 'app_settings' then array['giving_percent','saving_percent','pause_threshold']
+    when 'app_settings' then array['giving_percent','saving_percent','pause_threshold','photo']
     when 'incomes' then array['amount','source','notes','bank_ref']
     when 'loans' then array['name','kind','principal','paid','emi','interest_rate','tenure_months','emis_paid','schedule','next_due_date','notes']
     when 'budgets' then array['monthly_limit']

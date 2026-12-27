@@ -69,8 +69,8 @@ export function PickCircle({ on }: { on: boolean }) {
 }
 
 /** A white card tinted towards blue at the bottom ("Says they paid"). */
-export const BLUE_TINT = 'linear-gradient(165deg, #ffffff 0%, #E4E9FA 100%)'
-export const MINT_TINT = 'linear-gradient(165deg, #ffffff 0%, #D6EBDF 100%)'
+export const BLUE_TINT = '#E6ECFB'
+export const MINT_TINT = '#E1F0E7'
 
 export function PageTitle({ title, sub }: { title: string; sub?: string }) {
   return (

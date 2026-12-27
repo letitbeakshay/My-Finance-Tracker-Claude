@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg, { Circle, Line as SvgLine, Path, Text as SvgText } from 'react-native-svg'
-import { LinearGradient } from 'expo-linear-gradient'
 import { ArrowDownRight, ArrowUpRight, ChartColumn, ChartPie, ChartSpline, Landmark, Wallet } from 'lucide-react-native'
 import { useAllPaymentAccounts } from '@shared/hooks/useLiveData'
 import { categoryPath, parentMap, topLevelId } from '@shared/lib/categoryTree'
@@ -223,7 +222,7 @@ function Bars({ bars }: { bars: ReturnType<typeof buckets> }) {
           <Pressable key={i} onPress={() => setTapped(i)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${b.label}: ${formatCurrency(b.total)}`} style={{ flex: 1, height: 200, minWidth: 0, alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
             <Txt weight="semibold" size={12} numberOfLines={1} style={{ opacity: on ? 1 : 0 }}>{formatCurrencyCompact(b.total).replace(/\.\d+/, '')}</Txt>
             <View style={{ width: '70%', maxWidth: 30, height: Math.max(6, Math.round((b.total / max) * 150 * grow)), borderRadius: 10, overflow: 'hidden', backgroundColor: on ? V2.green : b.future ? '#EEF2EF' : '#DCE8E1' }}>
-              {on ? <GreenFill radius={10} /> : !b.future && <LinearGradient colors={['#BAD3C5', '#DCE8E1']} style={{ position: 'absolute', inset: 0 } as never} />}
+              {on ? <GreenFill radius={10} /> : !b.future && <View style={{ position: 'absolute', inset: 0, backgroundColor: '#CBDED3' } as never} />}
             </View>
             <Txt weight={on ? 'semibold' : 'regular'} size={12} color={on ? V2.ink : V2.muted} numberOfLines={1} style={{ opacity: i % every === 0 || on ? 1 : 0 }}>{b.label}</Txt>
           </Pressable>

@@ -3,16 +3,6 @@ import { CalendarDays, X } from 'lucide-react'
 import { format, isToday, isYesterday, parseISO } from 'date-fns'
 import clsx from 'clsx'
 
-/**
- * The page glows for the add screens: peach while adding an expense, mint for income. The ground is drawn as a
- * layer over a background colour of the glow's own tint: iPhone Safari (iOS 26) paints the strip above the page
- * with a pinned panel's background colour, so that strip matches the glow instead of showing off-white.
- */
-export const GLOW = {
-  peach: 'radial-gradient(120% 300px at 50% -40px, #F6D3CB 0%, rgba(247,220,213,0.65) 45%, rgba(243,244,241,0) 100%), linear-gradient(#F3F4F1, #F3F4F1) #F5E0DA',
-  mint: 'radial-gradient(120% 300px at 50% -40px, #CFEFDD 0%, rgba(214,240,225,0.65) 45%, rgba(243,244,241,0) 100%), linear-gradient(#F3F4F1, #F3F4F1) #DDF1E5',
-} as const
-
 /** White V2 field, 56 tall: used for every text box on the add screens. */
 export const V2_FIELD =
   'w-full h-14 bg-[#fff] border-0 rounded-[18px] px-[18px] text-white text-[16px] font-[550] placeholder:text-tertiary placeholder:font-normal outline-none focus:shadow-[inset_0_0_0_2px_#317352] focus-visible:ring-0 transition-shadow'
@@ -75,7 +65,7 @@ export function PillSwitch<T extends string>({
             onClick={() => onChange(o.value)}
             className={clsx(
               'flex-1 min-w-0 h-10 px-2.5 rounded-[20px] text-[14px] whitespace-nowrap truncate transition-colors',
-              on ? (tone === 'ink' ? 'bg-[#1F2D27] text-[#fff] font-semibold' : 'fp-gradient font-semibold') : 'text-secondary font-medium',
+              on ? (tone === 'ink' ? 'bg-[#1F2D27] text-[#fff] font-semibold' : 'fp-action font-semibold') : 'text-secondary font-medium',
             )}
           >
             {o.label}
@@ -113,7 +103,7 @@ export function StepFooter({
         disabled={disabled || busy}
         className={clsx(
           'flex-1 min-w-0 h-14 px-[22px] rounded-[28px] text-[17px] font-semibold tracking-[-0.01em] active:scale-[0.98] transition-transform',
-          disabled ? 'bg-[#D6E2DA] text-[#7E8A83]' : 'fp-gradient',
+          disabled ? 'bg-[#D6E2DA] text-[#7E8A83]' : 'fp-action',
         )}
       >
         {nextLabel}

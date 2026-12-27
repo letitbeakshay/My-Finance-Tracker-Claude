@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useMemo } from 'react'
 import { formatCurrency } from '../../lib/currency'
 
 /**
@@ -6,7 +6,6 @@ import { formatCurrency } from '../../lib/currency'
  * `values` are the points in order (for example spending for each day of the month so far).
  */
 export function Sparkline({ values, labels, caption, height = 120 }: { values: number[]; labels?: string[]; caption?: string; height?: number }) {
-  const id = useId().replace(/:/g, '')
   const W = 320
   const H = height
   const pad = 10
@@ -33,13 +32,7 @@ export function Sparkline({ values, labels, caption, height = 120 }: { values: n
   return (
     <div className="mt-5 -mx-2" aria-hidden>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full block" style={{ height }}>
-        <defs>
-          <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.38" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d={`${geo.d} L ${geo.pts.at(-1)![0]} ${H - 22} L ${geo.pts[0][0]} ${H - 22} Z`} fill={`url(#${id})`} />
+        <path d={`${geo.d} L ${geo.pts.at(-1)![0]} ${H - 22} L ${geo.pts[0][0]} ${H - 22} Z`} fill="#fff" fillOpacity="0.14" />
         <path d={geo.d} fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
         {geo.v[geo.peak] > 0 && (
           <>

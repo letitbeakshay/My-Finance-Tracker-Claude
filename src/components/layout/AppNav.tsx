@@ -57,7 +57,7 @@ export function AppNav({ active, onChange, onAdd }: AppNavProps) {
           whileTap={{ scale: 0.94 }}
           onClick={onAdd}
           aria-label="Add expense"
-          className="fp-gradient shrink-0 w-[62px] h-[46px] rounded-[23px] flex items-center justify-center"
+          className="fp-action shrink-0 w-[62px] h-[46px] rounded-[23px] flex items-center justify-center"
         >
           <Plus size={24} strokeWidth={2} />
         </motion.button>
@@ -78,7 +78,7 @@ export function AppNav({ active, onChange, onAdd }: AppNavProps) {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={onAdd}
-          className="fp-gradient h-12 rounded-full flex items-center justify-center gap-2 text-[15px] font-semibold mb-4"
+          className="fp-action h-12 rounded-full flex items-center justify-center gap-2 text-[15px] font-semibold mb-4"
         >
           <Plus size={20} strokeWidth={2} /> Add expense
         </motion.button>

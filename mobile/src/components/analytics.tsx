@@ -4,7 +4,6 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import { Pressable, View, type ViewStyle } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { endOfMonth, format, isSameDay, isSameMonth, min as earliest, parseISO, subDays, subMonths } from 'date-fns'
 import { Banknote, Check, CreditCard, Landmark, Smartphone, Sprout, TriangleAlert, Wallet, X, type LucideIcon } from 'lucide-react-native'
@@ -14,12 +13,13 @@ import { KIND_COLOR, categoryKind, type KindSource } from '@shared/lib/kinds'
 import { VERSES } from '@shared/lib/scripture'
 import { PAYMENT_METHOD_LABELS, type Category, type Expense, type PaymentMethod } from '@shared/types'
 import { Txt } from '@/components/ui'
+import { HERO } from '@/theme'
 import { CatIcon, GreenFill, V2 } from '@/components/addkit'
 
 export const TYPE_COLOR = { need: '#5F7CC6', want: '#CF8B4E', savings: '#317352', giving: '#8274CC' } as const
 export const RING_COLORS = ['#5F7CC6', '#317352', '#8274CC', '#B8647A', '#D9A850']
 export const RING_OTHER = '#C5D1CA'
-const PALE_BAR = ['#BAD3C5', '#DCE8E1'] as const
+const PALE_BAR = '#CBDED3'
 export const PAY_ICON: Record<PaymentMethod, LucideIcon> = { upi: Smartphone, credit_card: CreditCard, debit_card: CreditCard, cash: Banknote, bank_transfer: Landmark, wallet: Wallet }
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
@@ -59,14 +59,13 @@ export function Seg<T extends string>({ value, options, onChange, label, track =
   )
 }
 
-/** A bar cut into rounded pieces, one per part, with even gaps. A colour of 'gradient' is the green gradient. */
+/** A bar cut into rounded pieces, one per part, with even gaps. */
 export function PieceBar({ parts, height, radius, label }: { parts: { value: number; color: string }[]; height: number; radius: number; label: string }) {
   const shown = parts.filter((p) => p.value > 0)
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 4, height }}>
       {shown.map((p, i) => (
-        <View key={i} style={{ flexGrow: p.value, flexBasis: 0, minWidth: 4, borderRadius: radius, overflow: 'hidden', backgroundColor: p.color === 'gradient' ? V2.green : p.color }}>
-          {p.color === 'gradient' && <GreenFill radius={radius} />}
+        <View key={i} style={{ flexGrow: p.value, flexBasis: 0, minWidth: 4, borderRadius: radius, overflow: 'hidden', backgroundColor: p.color }}>
         </View>
       ))}
       {shown.length === 0 && <View style={{ flex: 1, borderRadius: radius, backgroundColor: '#DDE7E1' }} />}
@@ -220,9 +219,7 @@ function KeptCard({ spent, income }: { spent: number; income: number }) {
   const keptPct = income > 0 ? Math.round((kept / income) * 100) : null
   const spentShare = income > 0 ? Math.min(100, Math.round((spent / income) * 100)) : spent > 0 ? 100 : 0
   return (
-    <View style={{ borderRadius: 28, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 22, gap: 10 }}>
-      <LinearGradient colors={['#2D6B4D', '#1F4837']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
-      <LinearGradient colors={['rgba(120,200,156,0.38)', 'rgba(120,200,156,0)']} start={{ x: 1, y: 0 }} end={{ x: 0.3, y: 0.8 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
+    <View style={{ borderRadius: 28, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 22, gap: 10, backgroundColor: HERO }}>
       <Txt size={15} color="#C4DCD0">{kept < 0 ? 'Spent more than you earned' : 'Kept from income'}</Txt>
       <Txt weight="semibold" size={56} color={V2.white} style={[{ letterSpacing: -2.5, lineHeight: 60 }, num]}>{keptPct === null ? '—' : `${keptPct}%`}</Txt>
       <View accessible accessibilityRole="image" accessibilityLabel={`${spentShare} percent spent, ${Math.max(0, 100 - spentShare)} percent kept`} style={{ flexDirection: 'row', gap: 4, height: 44 }}>
@@ -286,9 +283,7 @@ function SpendingCard({ month, own }: { month: Date; own: Expense[] }) {
           return (
             <Pressable key={b.long} onPress={() => setPicked(k)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${b.long}, ${formatCurrency(b.value)}`} style={{ flex: 1, height: 170, alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
               <Txt weight="semibold" size={12} style={{ opacity: on ? 1 : 0, width: 76, flexShrink: 0, textAlign: 'center' }}>{formatCurrency(b.value)}</Txt>
-              <View style={{ width: 30, maxWidth: '80%', height: Math.max(6, Math.round((b.value / max) * 120)), borderRadius: 10, overflow: 'hidden', backgroundColor: on ? V2.green : PALE_BAR[1] }}>
-                {!on && <LinearGradient colors={PALE_BAR} style={{ position: 'absolute', inset: 0 } as ViewStyle} />}
-              </View>
+              <View style={{ width: 30, maxWidth: '80%', height: Math.max(6, Math.round((b.value / max) * 120)), borderRadius: 10, backgroundColor: on ? V2.green : PALE_BAR }} />
               <Txt weight={on ? 'semibold' : 'regular'} size={12} color={on ? V2.ink : V2.muted}>{b.short}</Txt>
             </Pressable>
           )
@@ -458,7 +453,7 @@ export function CategoriesPage({ list, spent, topCats, byId, overall, pay, break
             { value: breakdown.givingPct, color: TYPE_COLOR.giving },
             { value: breakdown.needsPct, color: TYPE_COLOR.need },
             { value: breakdown.wantsPct, color: TYPE_COLOR.want },
-            { value: breakdown.savingsPct, color: 'gradient' },
+            { value: breakdown.savingsPct, color: V2.green },
           ]}
         />
         <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -491,8 +486,7 @@ export function Necessary({ list, byId, onSelect }: { list: Expense[]; byId: Map
   const answered = yes + no
   const reflect = [...noList].sort((a, b) => b.amount - a.amount).slice(0, 5)
   return (
-    <View style={{ borderRadius: 22, overflow: 'hidden', padding: 18, gap: 12, backgroundColor: V2.white, boxShadow: V2.shadow }}>
-      <LinearGradient colors={['#FFFFFF', '#D6EBDF']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
+    <View style={{ borderRadius: 22, overflow: 'hidden', padding: 18, gap: 12, backgroundColor: '#E1F0E7', boxShadow: V2.shadow }}>
       <H2>Necessary spending</H2>
       <Txt size={14} color={V2.muted} style={{ marginTop: -4 }}>What you said about each expense this month</Txt>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
@@ -542,21 +536,10 @@ export const PALE = '#C4DCD0'
 /** Status colours for a bar: on track, close to the limit, over it. */
 export const STATUS = { ok: { bar: V2.green, text: V2.muted }, warning: { bar: '#D09A3E', text: '#875711' }, over: { bar: '#B9432F', text: '#B9432F' } } as const
 
-/** The dark green card at the top of a section (deep: the Income and Expenses one, with a soft light). */
-export function DarkCard({ children, gap = 10, deep = false }: { children: ReactNode; gap?: number; deep?: boolean }) {
+/** The dark green card at the top of a section. */
+export function DarkCard({ children, gap = 10 }: { children: ReactNode; gap?: number }) {
   return (
-    <View style={{ borderRadius: 28, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 22, gap }}>
-      {deep ? (
-        <>
-          <LinearGradient colors={['#3A7D5C', '#275542', '#1B3F30']} locations={[0, 0.55, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.75, y: 1 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
-          <LinearGradient colors={['rgba(170,225,195,0.30)', 'rgba(170,225,195,0)']} start={{ x: 1, y: 0 }} end={{ x: 0.45, y: 0.6 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
-        </>
-      ) : (
-        <>
-          <LinearGradient colors={['#2D6B4D', '#1F4837']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
-          <LinearGradient colors={['rgba(120,200,156,0.38)', 'rgba(120,200,156,0)']} start={{ x: 1, y: 0 }} end={{ x: 0.3, y: 0.8 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
-        </>
-      )}
+    <View style={{ borderRadius: 28, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 22, gap, backgroundColor: HERO }}>
       {children}
     </View>
   )
@@ -596,7 +579,7 @@ export function Btn({ title, onPress, tone = 'green', size = 'md', icon, disable
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
-      style={({ pressed }) => ({ flex: flex ? 1 : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: h, paddingHorizontal: size === 'lg' ? 22 : 16, borderRadius: h / 2, overflow: 'hidden', backgroundColor: tone === 'green' ? V2.green : tone === 'pale' ? V2.chip : V2.white, opacity: disabled ? 0.6 : pressed ? 0.85 : 1, boxShadow: tone === 'green' ? '0 4px 12px rgba(39,85,66,0.20)' : undefined })}
+      style={({ pressed }) => ({ flex: flex ? 1 : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: h, paddingHorizontal: size === 'lg' ? 22 : 16, borderRadius: h / 2, overflow: 'hidden', backgroundColor: tone === 'green' ? V2.green : tone === 'pale' ? V2.chip : V2.white, opacity: disabled ? 0.6 : pressed ? 0.85 : 1 })}
     >
       {tone === 'green' && <GreenFill radius={h / 2} />}
       {icon ? <View>{icon}</View> : null}

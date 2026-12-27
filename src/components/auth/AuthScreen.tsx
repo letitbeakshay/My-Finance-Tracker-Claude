@@ -36,7 +36,7 @@ function Shell({ children }: { children: ReactNode }) {
     <div className="fixed inset-0 fp-page z-[100] overflow-y-auto">
       <div className="min-h-full flex flex-col items-center justify-center px-5 py-8">
         <div className="w-full max-w-[420px]">
-          <div className="rounded-[32px] px-6 py-7 mb-7 bg-[linear-gradient(165deg,#ffffff_0%,#d6ebdf_100%)] shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
+          <div className="rounded-[32px] px-6 py-7 mb-7 bg-[#e1f0e7] shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
             <img
               src={`${base}icon-192.png`}
               alt=""
@@ -158,7 +158,7 @@ function PasswordField({
 
 function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
-    <Button type="submit" disabled={busy} className="fp-gradient mt-1">
+    <Button type="submit" disabled={busy} className="fp-action mt-1">
       {busy ? (
         <>
           <Loader2 size={18} className="animate-spin" /> Please wait…

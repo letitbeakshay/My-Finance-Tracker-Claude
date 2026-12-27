@@ -16,10 +16,14 @@ import {
   useReflections,
   useSavingsPlans,
   useSettings,
+  useSplitEvents,
+  useSplits,
 } from '../../hooks/useLiveData'
 import { formatCurrency } from '../../lib/currency'
 import { categoryPath } from '../../lib/categoryTree'
-import { earnedOnly, pendingReimbursements, personalOnly, reimbursableIds } from '../../lib/reimbursement'
+import { earnedOnly, pendingReimbursements, personalOnly, reimbursableIds, waitingLine } from '../../lib/reimbursement'
+import { pendingSplits } from '../../lib/splits'
+import { openSplits } from '../../lib/splitNav'
 import { buildReport, debtSummary, monthPlan } from '../../lib/stewardship'
 import { VERSES, verseOfTheDay } from '../../lib/scripture'
 import { loanStats } from '../../lib/loanMath'
@@ -76,7 +80,7 @@ export function StewardSection({ month }: { month: Date }) {
         <p className="text-[14px] text-[#5B655F]">{verse.ref}</p>
       </div>
 
-      <Card gap={14} style={{ background: 'linear-gradient(165deg, #FFFFFF 0%, #E0DBF6 100%)' }}>
+      <Card gap={14} style={{ background: '#E9E5F8' }}>
         <Head title="First fruits" sub={`${settings.givingPercent}% of what I receive, given first`} />
         {plan.income > 0 ? (
           <>
@@ -112,7 +116,7 @@ export function StewardSection({ month }: { month: Date }) {
         )}
       </Card>
 
-      <Card gap={12} style={{ background: 'linear-gradient(165deg, #FFFFFF 0%, #DDE6FA 100%)' }}>
+      <Card gap={12} style={{ background: '#E6ECFB' }}>
         <Head title="Owe no one" sub="Loans I have borrowed" />
         {debt.owed <= 0 ? (
           <p className="text-[16px] font-medium text-[#317352]">No outstanding debt. Praise God.</p>
@@ -300,18 +304,21 @@ export function ReimbSection() {
   const byId = useMemo(() => new Map((categories ?? []).map((c) => [c.id, c])), [categories])
   const ids = useMemo(() => reimbursableIds(categories ?? []), [categories])
   const pending = useMemo(() => pendingReimbursements(expenses ?? [], ids).sort((a, b) => (a.date < b.date ? 1 : -1)), [expenses, ids])
+  const splits = useSplits()
+  const events = useSplitEvents()
+  const owed = useMemo(() => (splits && events ? pendingSplits(splits, events, new Set(pending.map((e) => e.id))) : []), [splits, events, pending])
   if (!expenses) return null
-  const total = pending.reduce((s, e) => s + e.amount, 0)
+  const total = [...pending, ...owed].reduce((s, e) => s + e.amount, 0)
   return (
     <div className="flex flex-col gap-7">
       <DarkCard gap={8}>
         <p className="text-[15px]" style={{ color: PALE }}>Awaiting reimbursement</p>
         <p className="text-[56px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#fff] tabular-nums">{formatCurrency(total)}</p>
         <p className="text-[15px]" style={{ color: PALE }}>
-          {pending.length === 0 ? 'Nothing pending. All paid back.' : `${pending.length} ${pending.length === 1 ? 'expense' : 'expenses'}, not counted in your own spending`}
+          {waitingLine(pending.length, owed.length)}
         </p>
       </DarkCard>
-      {ids.size === 0 && <p className="text-[15px] text-[#5B655F] text-pretty">Mark a category as reimbursable in Settings, Categories, and what you spend there waits here until it is paid back.</p>}
+      {ids.size === 0 && owed.length === 0 && <p className="text-[15px] text-[#5B655F] text-pretty">Mark a category as reimbursable in Settings, Categories, and what you spend there waits here until it is paid back.</p>}
       {pending.map((e) => (
         <section key={e.id} className="bg-[#fff] rounded-[22px] px-[18px] py-4 flex flex-col gap-3.5">
           <div className="flex items-center justify-between gap-3">
@@ -326,6 +333,21 @@ export function ReimbSection() {
           </Btn>
         </section>
       ))}
+      {owed.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className={H2}>Split with friends</h2>
+          {owed.map(({ split, amount, people }) => (
+            <button key={split.id} type="button" onClick={() => openSplits({ splitId: split.id })} className="bg-[#fff] rounded-[22px] px-[18px] py-4 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform">
+              <span className="flex flex-col gap-[1px] min-w-0 flex-1">
+                <span className="text-[16px] font-semibold text-[#1F2D27] truncate">{split.title}</span>
+                <span className="text-[13px] text-[#5B655F]">{format(parseISO(split.date), 'd MMM')}, {people} {people === 1 ? 'person' : 'people'} still to pay</span>
+              </span>
+              <span className="text-[16px] font-semibold text-[#1F2D27] tabular-nums shrink-0">{formatCurrency(amount)}</span>
+              <ChevronRight size={18} className="text-[#5B655F] shrink-0" />
+            </button>
+          ))}
+        </section>
+      )}
       <ReceivedSheet expense={receiving} bankAccounts={(accounts ?? []).filter((a) => a.type === 'bank_account')} onClose={() => setReceiving(null)} />
     </div>
   )
@@ -509,7 +531,7 @@ function IncomeCard({ month, incomes }: { month: Date; incomes: Income[] }) {
   const colors = ['#FFFFFF', '#F2C38B', '#8FD3B0']
   const parts = top.map(([label, value], k) => ({ label, value, color: colors[k] }))
   return (
-    <DarkCard deep gap={16}>
+    <DarkCard gap={16}>
       <div className="relative flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[15px]" style={{ color: PALE }}>Received in {format(month, 'MMMM')}</p>
@@ -532,7 +554,7 @@ function ExpenseCard({ month, expenses, reimbursable }: { month: Date; expenses:
   const no = own.filter((e) => e.pleasesGod === false).reduce((s, e) => s + e.amount, 0)
   const back = expenses.filter((e) => reimbursable.has(e.categoryId)).reduce((s, e) => s + e.amount, 0)
   return (
-    <DarkCard deep gap={16}>
+    <DarkCard gap={16}>
       <div className="relative flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[15px]" style={{ color: PALE }}>Spent in {format(month, 'MMMM')}</p>
@@ -680,7 +702,7 @@ export function SavingsSection({ month }: { month: Date }) {
         {rows.map(({ plan, p }) => {
           const tone = KIND_TINT[plan.kind] ?? KIND_TINT.emergency
           return (
-            <button key={plan.id} type="button" onClick={() => setOpenId(plan.id)} className="flex flex-col gap-2.5 p-[18px] rounded-[22px] text-left active:scale-[0.99] transition-transform" style={{ background: 'linear-gradient(165deg, #FFFFFF 0%, #D6EBDF 100%)', boxShadow: SHADOW }}>
+            <button key={plan.id} type="button" onClick={() => setOpenId(plan.id)} className="flex flex-col gap-2.5 p-[18px] rounded-[22px] text-left active:scale-[0.99] transition-transform" style={{ background: '#E1F0E7', boxShadow: SHADOW }}>
               <span className="flex items-center gap-3">
                 <span className="w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0" style={{ background: tone.tint, color: tone.ink }}>
                   <EmojiIcon emoji={kindMeta(plan.kind).icon} size={19} />
@@ -799,7 +821,7 @@ export function LoansSection() {
 
       {open.length > 0 && (
         <>
-          <Card gap={12} style={{ background: 'linear-gradient(165deg, #FFFFFF 0%, #DDE6FA 100%)' }}>
+          <Card gap={12} style={{ background: '#E6ECFB' }}>
             <h2 className={H2}>Becoming debt-free</h2>
             <p className="text-[15px] leading-[1.5] text-[#3A4741] text-pretty">Scripture warns us about debt and calls us to pay what we owe. This is not about shame: it is about being free to give, serve and trust God with your whole income.</p>
             {[VERSES.oweNoOne, VERSES.borrower].map((v) => (
@@ -840,10 +862,10 @@ export function LoansSection() {
 /* ───────────────────────── Cards and accounts ───────────────────────── */
 
 const CARD_BG = [
-  'radial-gradient(90% 120% at 100% 0%, rgba(120,200,156,0.38) 0%, rgba(120,200,156,0) 70%), linear-gradient(160deg, #2D6B4D 0%, #1F4837 100%)',
-  'linear-gradient(160deg, #6473A0 0%, #414E72 100%)',
-  'linear-gradient(160deg, #8C6A9E 0%, #5D4470 100%)',
-  'linear-gradient(160deg, #A0705A 0%, #6E4636 100%)',
+  '#275542',
+  '#4F5D86',
+  '#705384',
+  '#845746',
 ]
 const ACCOUNT_TONE: Record<string, { tint: string; ink: string }> = {
   credit_card: { tint: '#E3EFE8', ink: '#317352' },
@@ -908,7 +930,7 @@ export function CardsSection({ month }: { month: Date }) {
             onScroll={(e) => setCard(Math.round(e.currentTarget.scrollLeft / 328))}
           >
             {credit.map((a, k) => (
-              <button key={a.id} type="button" onClick={() => setEditing(a)} className="snap-start shrink-0 w-[min(318px,calc(100vw-72px))] h-[198px] p-5 rounded-[22px] flex flex-col justify-between text-left text-[#fff]" style={{ background: CARD_BG[k % CARD_BG.length], boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18)' }}>
+              <button key={a.id} type="button" onClick={() => setEditing(a)} className="snap-start shrink-0 w-[min(318px,calc(100vw-72px))] h-[198px] p-5 rounded-[22px] flex flex-col justify-between text-left text-[#fff]" style={{ background: CARD_BG[k % CARD_BG.length] }}>
                 <span className="flex justify-between items-start w-full">
                   <span className="flex flex-col gap-[2px] min-w-0">
                     <span className="text-[14px] text-[#E6F2EB] truncate">{a.bankName || 'Credit card'}</span>

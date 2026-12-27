@@ -206,7 +206,7 @@ export function AccountForm({ initial, defaultType, onClose }: { initial?: Payme
         </>
       )}
       {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
-      <Button variant="gradient" title={initial ? 'Save changes' : 'Add account'} onPress={save} loading={busy} />
+      <Button title={initial ? 'Save changes' : 'Add account'} onPress={save} loading={busy} />
       {initial && <Button variant="danger" title="Remove this account" onPress={remove} />}
     </Sheet>
   )

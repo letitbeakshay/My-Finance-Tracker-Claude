@@ -10,6 +10,8 @@ import {
   useLoans,
   useSavingsPlans,
   useSettings,
+  useSplitEvents,
+  useSplits,
 } from './useLiveData'
 import { budgetProgress } from '../lib/budgets'
 import { parentMap } from '../lib/categoryTree'
@@ -18,6 +20,7 @@ import { loanStats } from '../lib/loanMath'
 import { monthPlan } from '../lib/stewardship'
 import { planProgress } from '../lib/savings'
 import { earnedOnly, isReimbursementIncome, pendingReimbursements, personalOnly, reimbursableIds } from '../lib/reimbursement'
+import { pendingSplits } from '../lib/splits'
 import type { Kind } from '../lib/kinds'
 import type { Category, Expense, Income } from '../types'
 
@@ -66,6 +69,7 @@ export interface HomeSummary {
   budgets: { pct: number | null; over: number; count: number }
   cards: { spent: number; count: number }
   giving: { given: number; remaining: number; target: number }
+  /** Expenses waiting to be paid back, and what friends still owe you on splits. */
   reimbursements: { total: number; count: number }
   savings: { saved: number; count: number }
 }
@@ -101,6 +105,8 @@ export function useHomeSummary(): HomeSummary | undefined {
   const planItems = useBudgetItems()
   const settings = useSettings()
   const plans = useSavingsPlans()
+  const splits = useSplits()
+  const splitEvents = useSplitEvents()
 
   return useMemo(() => {
     if (!expenses || !incomes || !categories) return undefined
@@ -181,6 +187,7 @@ export function useHomeSummary(): HomeSummary | undefined {
 
     const plan = settings ? monthPlan(personal, incomes, today, settings) : null
     const waiting = pendingReimbursements(expenses, reimbursable)
+    const owedSplits = splitEvents ? pendingSplits(splits ?? [], splitEvents, new Set(waiting.map((e) => e.id))) : []
     const openPlans = (plans ?? []).filter((p) => !p.closed)
 
     return {
@@ -199,8 +206,8 @@ export function useHomeSummary(): HomeSummary | undefined {
       },
       cards: { spent: cardSpent, count: cardsUsed },
       giving: { given: plan?.given ?? 0, remaining: plan?.givingRemaining ?? 0, target: plan?.givingTarget ?? 0 },
-      reimbursements: { total: sum(waiting), count: waiting.length },
+      reimbursements: { total: sum(waiting) + sum(owedSplits), count: waiting.length + owedSplits.length },
       savings: { saved: openPlans.reduce((s, p) => s + planProgress(p, expenses, today).saved, 0), count: openPlans.length },
     }
-  }, [expenses, incomes, loans, categories, accounts, budgets, planItems, settings, plans])
+  }, [expenses, incomes, loans, categories, accounts, budgets, planItems, settings, plans, splits, splitEvents])
 }

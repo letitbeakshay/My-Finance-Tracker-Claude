@@ -10,7 +10,7 @@
   --font-display: "Geist Variable", "Geist", -apple-system, system-ui, sans-serif;
   --font-mono: "Geist Variable", "Geist", -apple-system, system-ui, sans-serif;
 
-  /* V2 palette: a pale sage ground with a mint glow at the top, white cards, and green for anything you can act on. */
+  /* V2 palette: a pale sage ground, white cards, and green for anything you can act on. */
   --color-bg: #f3f4f1;
   --color-surface: #edf0ee;
   --color-card: #ffffff;
@@ -117,14 +117,12 @@
   }
 }
 
-/* The headline panel: deep green with a soft light in the top right corner. */
+/* The headline panel: deep green. Colours in this app are flat: no gradients, glows or glossy edges. */
 .hero {
   position: relative;
   overflow: hidden;
   color: #fff;
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(140, 205, 168, 0.45) 0%, rgba(140, 205, 168, 0) 55%),
-    linear-gradient(155deg, #3b8a62 0%, #275542 55%, #1b3e30 100%);
+  background: #275542;
 }
 .hero,
 .hero p,
@@ -175,19 +173,11 @@ body,
   overflow-x: clip;
   background: var(--color-bg);
 }
-/* The page edge (the strip above the page on iPhone and the pull-down area) is mint, never white.
-   The body still paints the glow and the ground, and grows with the content so no mint shows below. */
-html {
-  background: #ddf1e5;
-}
+/* One flat colour from edge to edge. iPhone Safari paints the strip above the page (and the pull-down area) with
+   html's background, so it must stay the same as the page's own. */
 body {
   height: auto;
   min-height: 100%;
-}
-/* Every screen starts with a soft mint glow that fades into the ground, and scrolls away with the page. */
-body {
-  background: radial-gradient(120% 300px at 50% -40px, #cfefdd 0%, rgba(214, 240, 225, 0.65) 45%, rgba(243, 244, 241, 0) 100%) top / 100% 300px no-repeat, linear-gradient(var(--color-bg), var(--color-bg)) !important;
-  background-color: var(--top-tint, #ddf1e5) !important;
 }
 #root {
   background: transparent !important;
@@ -321,15 +311,14 @@ svg.lucide {
 }
 
 /* ---------------- V2 parts ---------------- */
-.fp-gradient {
-  /* Main actions: a green pill with a soft light along the top edge. */
-  background: linear-gradient(180deg, #3d8a60 0%, #2b6748 100%);
+.fp-action {
+  /* Main actions: a green pill. */
+  background: var(--color-primary);
   color: #fff;
-  box-shadow: inset 0 1px 0 rgba(214, 245, 190, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 12px rgba(39, 85, 66, 0.2);
 }
 .fp-card {
   /* A bank card: deep green. */
-  background: linear-gradient(155deg, #2d6b4d 0%, #1f4837 100%);
+  background: #275542;
   color: #fff;
 }
 .fp-dash {
@@ -348,33 +337,25 @@ svg.lucide {
 }
 /* The current bar: solid green. */
 .fp-stripes {
-  background: linear-gradient(180deg, #3d8a60 0%, #2b6748 100%);
+  background: var(--color-primary);
 }
 .fp-cardchip {
   width: 34px;
   height: 26px;
   border-radius: 6px;
-  background:
-    linear-gradient(90deg, transparent 45%, rgba(0, 0, 0, 0.18) 45% 55%, transparent 55%),
-    linear-gradient(0deg, transparent 30%, rgba(0, 0, 0, 0.15) 30% 36%, transparent 36% 64%, rgba(0, 0, 0, 0.15) 64% 70%, transparent 70%),
-    linear-gradient(135deg, #f6f1ec, #d8d2ea);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  background: #e4dccb;
 }
 
-/* Bottom sheets: a white panel. */
+/* Bottom sheets sit on the page colour, so white fields and tiles stand out. */
 .fp-sheet {
-  /* V2 sheets: a pale mint top fading into the page colour, so white fields and tiles stand out. */
-  background: linear-gradient(180deg, #e6f4ec 0px, #f3f4f1 150px) !important;
+  background: var(--color-bg) !important;
 }
-/* Full-screen pages that cover the app: an opaque page with the same glow. The ground is a layer over a mint
-   background colour: iPhone Safari (iOS 26) paints the strip above the page with a pinned panel's background
-   colour (it ignores the layers), so that strip is mint like the glow, never off-white. */
+/* Full-screen pages that cover the app. */
 .fp-page {
-  background: radial-gradient(120% 300px at 50% -40px, #cfefdd 0%, rgba(214, 240, 225, 0.65) 45%, rgba(243, 244, 241, 0) 100%) top / 100% 300px no-repeat, linear-gradient(var(--color-bg), var(--color-bg));
-  background-color: var(--top-tint, #ddf1e5);
+  background: var(--color-bg);
 }
 
-/* On wide screens these pages are a centred column, so the page behind shows through instead of a second glow. */
+/* On wide screens these pages are a centred column, so the page behind shows through. */
 @media (width >= 48em) {
   .fp-page.fp-column {
     background: transparent;
@@ -407,9 +388,9 @@ svg.lucide {
   background: #dce8e1;
 }
 
-/* Soft tinted tiles (Home's at-a-glance cards): white fading into the kind's colour. */
+/* Soft tinted tiles (Home's at-a-glance cards): the kind's colour. */
 .fp-tint {
-  background: linear-gradient(165deg, #ffffff 0%, var(--tint, #e3efe8) 100%);
+  background: var(--tint, #e3efe8);
   box-shadow: 0 1px 3px rgba(31, 45, 39, 0.05);
 }
 

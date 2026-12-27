@@ -1,3 +1,4 @@
+import { ProfilePhoto } from '../ui/ProfilePhoto'
 import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { pageSwap } from '../../lib/motion'
@@ -194,9 +195,7 @@ export function AllDataScreen({ name, onAddExpense }: { name?: string; onAddExpe
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
         {section === 'overview' && !selectedLoan && (
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-11 h-11 rounded-full bg-primary text-on-primary font-semibold text-[17px] flex items-center justify-center shrink-0">
-              {(name?.trim()[0] ?? 'Y').toUpperCase()}
-            </span>
+            <ProfilePhoto name={name} size={44} textSize={17} />
             <div className="min-w-0">
               <p className="text-secondary text-[13px] leading-tight">{greeting()}</p>
               <h1 className="text-white text-[17px] sm:text-[20px] font-semibold leading-tight mt-0.5 truncate">{name?.trim().split(/\s+/)[0] || 'Welcome back'}</h1>

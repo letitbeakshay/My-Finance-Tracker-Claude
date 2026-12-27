@@ -223,6 +223,7 @@ export function useSettings() {
     givingPercent: Number(row.giving_percent ?? 10),
     savingPercent: Number(row.saving_percent ?? 10),
     pauseThreshold: Number(row.pause_threshold ?? 2000),
+    photo: row.photo ?? undefined,
   }), (q) => q.select('*').eq('id', 'app'))
   return rows?.[0]
 }

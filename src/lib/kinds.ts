@@ -19,21 +19,21 @@ export const KIND_COLOR: Record<Kind, { ink: string; tint: string }> = {
 
 /** The quick-action and tile colours on Home: a strong disc on a white-to-tint card. */
 export const ACTION_COLOR = {
-  expense: { ink: '#B9432F', tint: '#F9E6E0', ring: '#F3D3CA', soft: '#F9E2DB' },
-  income: { ink: '#317352', tint: '#E0F0E6', ring: '#CDE6D7', soft: '#D6EBDF' },
+  expense: { ink: '#B9432F', tint: '#F9E6E0', ring: '#F3D3CA', soft: '#FAE8E3' },
+  income: { ink: '#317352', tint: '#E0F0E6', ring: '#CDE6D7', soft: '#E1F0E7' },
   give: { ink: '#8A6414', tint: '#F5EBD3', ring: '#EBDCB4', soft: '#F1E5C8' },
   plain: { ink: '#1F2D27', tint: '#FFFFFF', ring: '#E2E8E4', soft: '#EDF0EE' },
 } as const
 
 /** At-a-glance cards on Home: icon disc colour and the tint the card fades into. */
 export const GLANCE_COLOR = {
-  upcoming: { ink: '#4263B5', tint: '#DCE5FA' },
-  budgets: { ink: '#317352', tint: '#D6EBDF' },
-  cards: { ink: '#5E4FB0', tint: '#DFDAF5' },
-  giving: { ink: '#8A6414', tint: '#F1E5C8' },
-  reimbursements: { ink: '#9A5018', tint: '#F8E3CE' },
-  splits: { ink: '#A3445A', tint: '#F3DCE1' },
-  savings: { ink: '#317352', tint: '#D6EBDF' },
+  upcoming: { ink: '#4263B5', tint: '#E6ECFB' },
+  budgets: { ink: '#317352', tint: '#E1F0E7' },
+  cards: { ink: '#5E4FB0', tint: '#E9E5F8' },
+  giving: { ink: '#8A6414', tint: '#F6EED9' },
+  reimbursements: { ink: '#9A5018', tint: '#FAECDD' },
+  splits: { ink: '#A3445A', tint: '#F7E7EA' },
+  savings: { ink: '#317352', tint: '#E1F0E7' },
 } as const
 
 /** The time-of-day greeting: before 12:00 morning, before 17:00 afternoon, otherwise evening. */

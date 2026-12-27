@@ -9,7 +9,7 @@ import { PAYMENT_METHOD_ICONS } from '../../lib/paymentIcons'
 import { VERSES } from '../../lib/scripture'
 import { PAYMENT_METHOD_LABELS, type Category, type Expense, type PaymentMethod } from '../../types'
 import { CategoryIcon } from '../ui/CategoryIcon'
-import { Card, GRADIENT, GREEN, H2, KindDisc, LegendRow, ListRow, PieceBar, RING_COLORS, RING_OTHER, Seg, ShareBar, TYPE_COLOR } from './v2'
+import { Card, DARK_BG, GREEN, H2, KindDisc, LegendRow, ListRow, PieceBar, RING_COLORS, RING_OTHER, Seg, ShareBar, TYPE_COLOR } from './v2'
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 
@@ -76,7 +76,7 @@ function KeptCard({ spent, income }: { spent: number; income: number }) {
   return (
     <section
       className="rounded-[28px] px-5 py-[22px] flex flex-col gap-2.5"
-      style={{ background: 'radial-gradient(90% 120% at 100% 0%, rgba(120,200,156,0.38) 0%, rgba(120,200,156,0) 70%), linear-gradient(160deg, #2D6B4D 0%, #1F4837 100%)' }}
+      style={{ background: DARK_BG }}
     >
       <p className="text-[15px] text-[#C4DCD0]">{kept < 0 ? 'Spent more than you earned' : 'Kept from income'}</p>
       <p className="text-[56px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#fff] tabular-nums">{keptPct === null ? '—' : `${keptPct}%`}</p>
@@ -141,7 +141,7 @@ function SpendingCard({ month, personal }: { month: Date; personal: Expense[] })
           return (
             <button key={b.long} type="button" onClick={() => setPicked(k)} aria-pressed={on} aria-label={`${b.long}, ${formatCurrency(b.value)}`} className="flex flex-col items-center justify-end gap-2 h-[170px]">
               <span className={clsx('text-[12px] font-semibold text-[#1F2D27] whitespace-nowrap', !on && 'invisible')}>{formatCurrency(b.value)}</span>
-              <span className="block w-[30px] max-w-[80%] rounded-[10px] transition-[height] duration-[var(--duration-slow)] ease-smooth-out" style={{ height: Math.max(6, Math.round((b.value / max) * 120)), background: on ? GREEN : 'linear-gradient(180deg, #BAD3C5 0%, #DCE8E1 100%)' }} />
+              <span className="block w-[30px] max-w-[80%] rounded-[10px] transition-[height] duration-[var(--duration-slow)] ease-smooth-out" style={{ height: Math.max(6, Math.round((b.value / max) * 120)), background: on ? GREEN : '#CBDED3' }} />
               <span className={clsx('text-[12px]', on ? 'font-semibold text-[#1F2D27]' : 'text-[#5B655F]')}>{b.short}</span>
             </button>
           )
@@ -316,7 +316,7 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
             { value: breakdown.givingPct, color: TYPE_COLOR.giving },
             { value: breakdown.needsPct, color: TYPE_COLOR.need },
             { value: breakdown.wantsPct, color: TYPE_COLOR.want },
-            { value: breakdown.savingsPct, color: GRADIENT },
+            { value: breakdown.savingsPct, color: GREEN },
           ]}
         />
         <div className="grid grid-cols-4 gap-1.5">
@@ -377,7 +377,7 @@ export function NecessaryCard({ expenses, categoryMap, onSelect }: { expenses: E
   const p = pct(total(yes), answered)
   const reflect = [...no].sort((a, b) => b.amount - a.amount).slice(0, 5)
   return (
-    <Card gap={12} style={{ background: 'linear-gradient(165deg, #FFFFFF 0%, #D6EBDF 100%)' }}>
+    <Card gap={12} style={{ background: '#E1F0E7' }}>
       <h2 className={H2}>Necessary spending</h2>
       <p className="text-[14px] text-[#5B655F] -mt-1">What you said about each expense this month</p>
       <p className="text-[40px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1F2D27] tabular-nums">

@@ -4,7 +4,7 @@ import { CategoryIcon } from '../ui/CategoryIcon'
 import type { Category, ExpenseType, PaymentMethod } from '../../types'
 import { EXPENSE_TYPE_LABELS, PAYMENT_METHOD_LABELS } from '../../types'
 import { PAYMENT_METHODS, PAYMENT_METHOD_ICONS } from '../../lib/paymentIcons'
-import { GRADIENT } from './v2'
+import { GREEN } from './v2'
 
 export interface Filters {
   categoryId: string | null
@@ -65,7 +65,7 @@ export function FilterSheet({ open, onClose, categories, filters, onChange }: Fi
           <button type="button" disabled={!any} onClick={() => onChange({ categoryId: null, type: null, paymentMethod: null })} className="h-14 px-6 rounded-[28px] bg-[#fff] text-[#1F2D27] text-[17px] font-semibold disabled:text-[#7E8A83]">
             Clear
           </button>
-          <button type="button" onClick={onClose} className="flex-1 h-14 rounded-[28px] text-[#fff] text-[17px] font-semibold" style={{ background: GRADIENT }}>
+          <button type="button" onClick={onClose} className="flex-1 h-14 rounded-[28px] text-[#fff] text-[17px] font-semibold" style={{ background: GREEN }}>
             Show results
           </button>
         </div>
@@ -90,7 +90,7 @@ function FilterChip({ on, onClick, children }: { on: boolean; onClick: () => voi
       aria-pressed={on}
       onClick={onClick}
       className="inline-flex items-center gap-[7px] h-11 px-[15px] rounded-[22px] text-[14px] whitespace-nowrap active:scale-[0.97] transition-transform"
-      style={on ? { background: GRADIENT, color: '#fff', fontWeight: 600 } : { background: '#fff', color: '#1F2D27', fontWeight: 500 }}
+      style={on ? { background: GREEN, color: '#fff', fontWeight: 600 } : { background: '#fff', color: '#1F2D27', fontWeight: 500 }}
     >
       {children}
     </button>

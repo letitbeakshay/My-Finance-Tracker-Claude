@@ -22,7 +22,7 @@ export function WeeklyBarChart({ weeks }: WeeklyBarChartProps) {
         <EvilBarChart.XAxis dataKey="label" />
         <EvilBarChart.YAxis width={52} tickFormatter={(v: number) => (v ? formatCurrencyCompact(v).replace(".0k", "k") : "0")} />
         <EvilBarChart.Tooltip variant="frosted-glass" roundness="lg" />
-        <EvilBarChart.Bar dataKey="amount" variant="gradient" />
+        <EvilBarChart.Bar dataKey="amount" />
       </EvilBarChart>
       </div>
     </Card>

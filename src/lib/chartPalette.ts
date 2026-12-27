@@ -15,23 +15,10 @@ export const CHART_OTHER_COLOR = 'var(--chart-other)'
 export const CHART_MUTED_TEXT = 'var(--color-tertiary)'
 export const CHART_GRIDLINE = 'var(--color-border)'
 
-/**
- * Two-stop gradients for the EvilCharts charts (category ring, bars): the same hues as --chart-1..4 and
- * --chart-other, each fading to a lighter step, per theme.
- */
-export const CHART_GRADIENTS = {
-  light: [
-    ['#141416', '#4a4a52'],
-    ['#7d72cf', '#b8b0ee'],
-    ['#e08d5f', '#f4c2a3'],
-    ['#4f7fb8', '#8fb6e6'],
-  ],
-  dark: [
-    ['#dcdce0', '#ffffff'],
-    ['#8f85e0', '#c4bdf6'],
-    ['#e59a6e', '#f6c4a6'],
-    ['#6f9ad0', '#a9c8ee'],
-  ],
-  otherLight: ['#cfcfd5', '#e6e6ea'],
-  otherDark: ['#2c2c31', '#3d3d44'],
+/** The EvilCharts ring's colours, one flat colour per part, per theme. */
+export const RING_FLAT = {
+  light: ['#317352', '#5e7bc9', '#d18a4a', '#8a78d0'],
+  dark: ['#4e9a74', '#8ba2de', '#e0a876', '#a99be0'],
+  otherLight: '#cfd8d3',
+  otherDark: '#3a443f',
 } as const

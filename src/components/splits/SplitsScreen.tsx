@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
-import { Check, ChevronRight, Copy, Eye, MessageCircle, Pencil, Plus, Search, Share2, Users, X } from 'lucide-react'
+import { Check, ChevronRight, Copy, Download, Eye, MessageCircle, Pencil, Plus, Search, Share2, Users, X } from 'lucide-react'
 import { PageHeader, HeaderIconButton } from '../ui/PageHeader'
 import { Btn, Card, DarkCard, H2, INK, KindDisc, MUTED, PALE, Seg } from '../insights/v2'
 import { Avatar, BLUE_TINT, PageTitle, PickCircle, Pill, Tick, type PillTone } from './parts'
@@ -9,6 +9,7 @@ import { useAllCategories, useExpenses, useSplitEvents, useSplits } from '../../
 import { formatCurrency, getCurrency } from '../../lib/currency'
 import { PAYMENT_METHOD_LABELS, type Category, type Expense } from '../../types'
 import {
+  amountValue,
   computeShares,
   deleteSplit,
   cleanPhone,
@@ -28,12 +29,14 @@ import {
   splitLink,
   splitProblem,
   summarize,
+  typedAmount,
   whatsappLink,
   type Split,
   type SplitEvent,
   type SplitMethod,
   type SplitPerson,
 } from '../../lib/splits'
+import { canSharePicture, drawSplitPicture, sharePicture, splitPictureText } from '../../lib/splitPicture'
 import { PAID_METHOD_LABEL, peopleLine, waitingLabel } from '../../lib/splitLook'
 
 type Page =
@@ -47,8 +50,8 @@ const day = (iso: string) => format(parseISO(iso), 'd MMM')
 const money = (n: number) => formatCurrency(n)
 
 /** Splits with friends: the list, a new split, sharing it, and confirming what came back. */
-export function SplitsScreen({ name, onBack, startExpenseId }: { name?: string; onBack: () => void; startExpenseId?: string }) {
-  const [page, setPage] = useState<Page>(startExpenseId ? { kind: 'edit', expenseId: startExpenseId } : { kind: 'home' })
+export function SplitsScreen({ name, onBack, startExpenseId, startSplitId }: { name?: string; onBack: () => void; startExpenseId?: string; startSplitId?: string }) {
+  const [page, setPage] = useState<Page>(startExpenseId ? { kind: 'edit', expenseId: startExpenseId } : startSplitId ? { kind: 'detail', id: startSplitId } : { kind: 'home' })
   const splits = useSplits()
   const eventsBy = useSplitEvents()
   const categories = useAllCategories()
@@ -83,12 +86,12 @@ export function SplitsScreen({ name, onBack, startExpenseId }: { name?: string; 
   if (page.kind === 'detail') {
     const s = find(page.id)
     body = s ? (
-      <SplitDetail split={s} events={events.get(s.id) ?? []} owner={owner} onBack={back} onEdit={() => setPage({ kind: 'edit', id: s.id })} onShare={(person) => setPage({ kind: 'share', id: s.id, person })} onConfirm={(person) => setPage({ kind: 'confirm', id: s.id, person })} />
+      <SplitDetail split={s} events={events.get(s.id) ?? []} owner={owner} onBack={startSplitId === s.id ? onBack : back} onEdit={() => setPage({ kind: 'edit', id: s.id })} onShare={(person) => setPage({ kind: 'share', id: s.id, person })} onConfirm={(person) => setPage({ kind: 'confirm', id: s.id, person })} />
     ) : null
   }
   if (page.kind === 'share') {
     const s = find(page.id)
-    body = s ? <SplitShare split={s} owner={owner} first={page.person} onBack={() => setPage({ kind: 'detail', id: s.id })} /> : null
+    body = s ? <SplitShare split={s} events={events.get(s.id) ?? []} owner={owner} first={page.person} onBack={() => setPage({ kind: 'detail', id: s.id })} /> : null
   }
   if (page.kind === 'confirm') {
     const s = find(page.id)
@@ -222,6 +225,8 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
   const [date, setDate] = useState(split?.date ?? format(new Date(), 'yyyy-MM-dd'))
   const [people, setPeople] = useState<SplitPerson[]>(split?.people ?? [ME])
   const [method, setMethod] = useState<SplitMethod>(split?.method ?? 'equal')
+  // What is in each person's box as typed ("3." on the way to "3.45"); the number itself is on the person.
+  const [typed, setTyped] = useState<Record<string, string>>({})
   const [paidBy, setPaidBy] = useState(split?.paidBy ?? ME.id)
   const [left, setLeft] = useState<Set<string>>(new Set())
   const [adding, setAdding] = useState(false)
@@ -319,7 +324,7 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
           <div className="grid grid-cols-2 gap-2.5 [&>*]:min-w-0 [&_input]:min-w-0">
             <label className="flex flex-col gap-1.5 text-[13px] font-medium" style={{ color: MUTED }}>
               Amount
-              <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" placeholder="0" className={clsx(field, 'tabular-nums')} style={{ color: INK }} />
+              <input value={amount} onChange={(e) => setAmount(typedAmount(e.target.value))} inputMode="decimal" placeholder="0" className={clsx(field, 'tabular-nums')} style={{ color: INK }} />
             </label>
             <label className="flex flex-col gap-1.5 text-[13px] font-medium" style={{ color: MUTED }}>
               Date
@@ -363,7 +368,7 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
       )}
 
       <h2 className={clsx(H2, 'mt-2')}>How to split</h2>
-      <Seg value={method} label="How to split" onChange={(m) => { setMethod(m); setPeople(people.map((p) => ({ ...p, value: undefined }))) }} options={(['equal', 'exact', 'percent', 'shares'] as const).map((m) => [m, methodLabel[m]] as const)} />
+      <Seg value={method} label="How to split" onChange={(m) => { setMethod(m); setTyped({}); setPeople(people.map((p) => ({ ...p, value: undefined }))) }} options={(['equal', 'exact', 'percent', 'shares'] as const).map((m) => [m, methodLabel[m]] as const)} />
 
       <Card gap={4}>
         {people.map((p) => {
@@ -396,16 +401,17 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
                   <input
                     aria-label={`${p.name}: ${method === 'exact' ? 'amount' : method === 'percent' ? 'percent' : 'shares'}`}
                     inputMode="decimal"
-                    value={p.value ?? ''}
+                    value={typed[p.id] ?? p.value ?? ''}
                     placeholder={method === 'shares' ? '1' : '0'}
                     onChange={(e) => {
-                      const v = e.target.value.replace(/[^\d.]/g, '')
-                      setPeople(people.map((x) => (x.id === p.id ? { ...x, value: v === '' ? undefined : Number(v) } : x)))
+                      const v = typedAmount(e.target.value)
+                      setTyped({ ...typed, [p.id]: v })
+                      setPeople(people.map((x) => (x.id === p.id ? { ...x, value: amountValue(v) } : x)))
                     }}
-                    className="w-[84px] h-10 rounded-[12px] bg-[#F3F4F1] px-3 text-right text-[15px] font-semibold tabular-nums outline-none focus:ring-2 focus:ring-[#317352]/40"
+                    className="w-[104px] h-10 rounded-[12px] bg-[#F3F4F1] px-3 text-right text-[15px] font-semibold tabular-nums outline-none focus:ring-2 focus:ring-[#317352]/40"
                     style={{ color: INK }}
                   />
-                  <span className="w-4 text-[13px]" style={{ color: MUTED }}>{method === 'percent' ? '%' : method === 'shares' ? '×' : ''}</span>
+                  {method !== 'exact' && <span className="w-4 text-[13px]" style={{ color: MUTED }}>{method === 'percent' ? '%' : '×'}</span>}
                 </span>
               )}
             </div>
@@ -414,7 +420,7 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
       </Card>
 
       {people.length > 1 && total > 0 && (
-        <DarkCard deep gap={6}>
+        <DarkCard gap={6}>
           <div className="flex items-center justify-between gap-3 relative">
             <span className="text-[15px]" style={{ color: PALE }}>{iPaid ? 'They owe you' : `You owe ${payer?.name ?? 'them'}`}</span>
             <span className="text-[28px] font-semibold tracking-[-0.03em] text-[#fff] tabular-nums">{money(iPaid ? theyOwe : myShare)}</span>
@@ -590,16 +596,48 @@ function ContactForm({ taken, onAdd }: { taken: Set<string>; onAdd: (p: SplitPer
 
 // ---------------------------------------------------------------------------------------------------------------
 
-function SplitShare({ split, owner, first, onBack }: { split: Split; owner: string; first?: string; onBack: () => void }) {
+function SplitShare({ split, events, owner, first, onBack }: { split: Split; events: SplitEvent[]; owner: string; first?: string; onBack: () => void }) {
   const others = split.people.filter((p) => !p.me && p.id !== split.paidBy)
   const sum = summarize(split, [])
   const [to, setTo] = useState(first ?? others[0]?.id)
   const person = others.find((p) => p.id === to) ?? others[0]
   const link = person ? splitLink(split, person.id) : ''
-  const initial = person ? shareMessage(split, person, sum.shares.get(person.id) ?? 0, money, link) : ''
+  const initial = person ? shareMessage(split, sum.shares.get(person.id) ?? 0, money, link) : ''
   const [edited, setEdited] = useState<Record<string, string>>({})
   const message = person ? (edited[person.id] ?? initial) : ''
   const [copied, setCopied] = useState(false)
+
+  // The picture is drawn ahead of time: browsers only open the share list straight after a tap.
+  const words = splitPictureText(split, events, money)
+  const wordsKey = JSON.stringify(words)
+  const [picture, setPicture] = useState<{ file: File; url: string } | null>(null)
+  const [shareError, setShareError] = useState('')
+  useEffect(() => {
+    let url = ''
+    let live = true
+    drawSplitPicture(JSON.parse(wordsKey), `${import.meta.env.BASE_URL}icon-192.png`)
+      .then((file) => {
+        if (!live) return
+        url = URL.createObjectURL(file)
+        setPicture({ file, url })
+      })
+      .catch((e) => console.warn('Could not draw the picture', e))
+    return () => {
+      live = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [wordsKey])
+  const withPicture = canSharePicture(picture?.file ?? null)
+
+  async function sendWithPicture() {
+    if (!picture) return
+    setShareError('')
+    try {
+      if (await sharePicture(picture.file, message)) void markShared()
+    } catch {
+      setShareError('Could not open the share list. Send the message on its own instead.')
+    }
+  }
 
   async function markShared() {
     if (!person || split.sharedAt?.[person.id]) return
@@ -610,6 +648,12 @@ function SplitShare({ split, owner, first, onBack }: { split: Split; owner: stri
       // Sharing still works; only the "shared" note is missing.
     }
   }
+
+  const copyButton = (
+    <Btn tone="white" size="lg" onClick={async () => { await navigator.clipboard?.writeText(link); setCopied(true); void markShared(); setTimeout(() => setCopied(false), 1800) }}>
+      {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Copied' : 'Copy link'}
+    </Btn>
+  )
 
   if (!person)
     return (
@@ -651,25 +695,52 @@ function SplitShare({ split, owner, first, onBack }: { split: Split; owner: stri
           <span className="text-[13px] leading-[1.4]" style={{ color: MUTED }}>Their share, who was there and the bill total. Not your other money.</span>
         </span>
       </Card>
-      <a
-        href={whatsappLink(message, person.phone)}
-        target="_blank"
-        rel="noreferrer"
-        onClick={() => void markShared()}
-        className="flex items-center justify-center gap-2 h-[54px] rounded-[27px] text-[16px] font-semibold text-[#fff]"
-        style={{ background: 'linear-gradient(180deg, #3D8A60 0%, #2B6748 100%)', boxShadow: 'inset 0 1px 0 rgba(214,245,190,0.55), 0 4px 12px rgba(39,85,66,0.20)' }}
-      >
-        <MessageCircle size={19} /> Send on WhatsApp
-      </a>
-      <div className="grid grid-cols-2 gap-2.5">
-        <Btn tone="white" size="lg" onClick={async () => { await navigator.clipboard?.writeText(link); setCopied(true); void markShared(); setTimeout(() => setCopied(false), 1800) }}>
-          {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Copied' : 'Copy link'}
-        </Btn>
-        <Btn tone="white" size="lg" onClick={async () => { try { await navigator.share?.({ text: message }); void markShared() } catch { /* closed */ } }}>
-          <Share2 size={18} /> More
-        </Btn>
-      </div>
+      {picture && (
+        <>
+          <p className="text-[14px] font-semibold mt-1" style={{ color: INK }}>Picture</p>
+          <img src={picture.url} alt={`${words.title}, total ${words.total}. ${words.owing}${words.settled ? '' : `, ${words.amount}`}.`} className="w-full max-w-[300px] self-center rounded-[22px]" />
+        </>
+      )}
+      {withPicture ? (
+        <>
+          <Btn size="lg" onClick={() => void sendWithPicture()}><Share2 size={18} /> Send with the picture</Btn>
+          <p className="text-[13px] leading-[1.45] text-center -mt-1" style={{ color: MUTED }}>Choose WhatsApp, then {person.name}. If the words do not come along, paste them: they are already copied.</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <WhatsAppLink message={message} phone={person.phone} onOpen={() => void markShared()} white>Message only</WhatsAppLink>
+            {copyButton}
+          </div>
+        </>
+      ) : (
+        <>
+          <WhatsAppLink message={message} phone={person.phone} onOpen={() => void markShared()}>Send on WhatsApp</WhatsAppLink>
+          <div className={clsx('grid gap-2.5', picture && 'grid-cols-2')}>
+            {copyButton}
+            {picture && (
+              <a href={picture.url} download="split.png" className="flex items-center justify-center gap-2 h-[50px] rounded-[25px] bg-[#fff] text-[16px] font-semibold" style={{ color: INK }}>
+                <Download size={18} /> Save picture
+              </a>
+            )}
+          </div>
+        </>
+      )}
+      {shareError && <p role="alert" className="text-[14px] text-[#B9432F]">{shareError}</p>}
     </div>
+  )
+}
+
+/** Opens WhatsApp with the message filled in, straight to the friend when their number is known. */
+function WhatsAppLink({ message, phone, onOpen, white, children }: { message: string; phone?: string; onOpen: () => void; white?: boolean; children: ReactNode }) {
+  return (
+    <a
+      href={whatsappLink(message, phone)}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onOpen}
+      className="flex items-center justify-center gap-2 h-[50px] rounded-[25px] text-[16px] font-semibold"
+      style={white ? { background: '#fff', color: INK } : { background: '#317352', color: '#fff' }}
+    >
+      <MessageCircle size={19} /> {children}
+    </a>
   )
 }
 

@@ -18,9 +18,8 @@ import { CountTheCostSheet } from './CountTheCostSheet'
 import { PleasesGodPicker } from './PleasesGodPicker'
 import type { AddExpensePreset } from './AddExpenseScreen'
 import { RulerSlider } from './RulerSlider'
-import { DateField, FieldLabel, GLOW, StepFooter, StepHeader, StepTitle, V2_FIELD } from './WizardChrome'
+import { DateField, FieldLabel, StepFooter, StepHeader, StepTitle, V2_FIELD } from './WizardChrome'
 import { KIND_COLOR } from '../../lib/kinds'
-import { TOP_TINT, useTopTint } from '../../lib/topTint'
 import {
   useEffectiveBudgets,
   useCategories,
@@ -68,7 +67,6 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
   const settings = useSettings()
   const expenses = useExpenses()
 
-  useTopTint(TOP_TINT.peach)
   const amountRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState(0)
   const [direction, setDirection] = useState(1)
@@ -222,8 +220,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
 
   return (
     <div
-      className="flex flex-col h-[calc(100%+var(--topbar-h))] -mt-[var(--topbar-h)] pt-[var(--topbar-h)] touch-pan-y"
-      style={{ background: GLOW.peach }}
+      className="flex flex-col h-[calc(100%+var(--topbar-h))] -mt-[var(--topbar-h)] pt-[var(--topbar-h)] touch-pan-y bg-bg"
       onClick={(e) => {
         // iPhone only opens the keyboard from a real tap, so a tap on empty space starts typing.
         if (step === 0 && !(e.target as HTMLElement).closest('input, button, label, a, [role=slider]')) {

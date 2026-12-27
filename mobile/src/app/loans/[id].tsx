@@ -89,7 +89,7 @@ export default function LoanDetailScreen() {
             <Card>
               <SectionTitle>Record a payment</SectionTitle>
               {s.hasPlan && firstUnpaid >= 0 && (
-                <Button variant="gradient" title={`EMI ${rows[firstUnpaid].n} paid · ${formatCurrency(rows[firstUnpaid].emi)}`} onPress={() => run(() => loanRepo.recordEmi(loan))} loading={busy} icon={<Check size={17} color={t.onPrimary} />} />
+                <Button title={`EMI ${rows[firstUnpaid].n} paid · ${formatCurrency(rows[firstUnpaid].emi)}`} onPress={() => run(() => loanRepo.recordEmi(loan))} loading={busy} icon={<Check size={17} color={t.onPrimary} />} />
               )}
               <Button variant="secondary" title={loan.kind === 'lent' ? 'Money came back' : 'Another amount'} onPress={() => setPaying(true)} style={{ marginTop: 10 }} />
             </Card>
@@ -184,7 +184,7 @@ function PaymentForm({ loan, onClose }: { loan: Loan; onClose: () => void }) {
     <Sheet open onClose={onClose} title={loan.kind === 'lent' ? 'Money came back' : 'Record a payment'}>
       <Input label="Amount" value={amount} onChangeText={setAmount} money autoFocus hint={`${formatCurrency(Math.max(0, loan.principal - loan.paid))} is still open. The loan closes once it is all paid.`} />
       {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
-      <Button variant="gradient" title="Save" onPress={save} loading={busy} />
+      <Button title="Save" onPress={save} loading={busy} />
     </Sheet>
   )
 }

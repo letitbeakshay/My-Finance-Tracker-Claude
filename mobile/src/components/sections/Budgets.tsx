@@ -251,7 +251,7 @@ function PlanItemForm({ item, month, categories, onClose }: { item?: BudgetItem;
         </ChoiceRow>
       </View>
       {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
-      <Button variant="gradient" title={item ? 'Save changes' : 'Add line'} onPress={save} loading={busy} />
+      <Button title={item ? 'Save changes' : 'Add line'} onPress={save} loading={busy} />
       {item && <Button variant="danger" title="Remove from the plan" onPress={remove} />}
     </Sheet>
   )
@@ -278,7 +278,7 @@ function LimitForm({ category, current, planned, onClose }: { category: Category
     <Sheet open onClose={onClose} title={`${category.name} limit`}>
       <Input label="Monthly limit" value={amount} onChangeText={setAmount} money placeholder="0" autoFocus hint={!current && planned ? `Your plan gives it ${formatCurrency(planned)} now. A limit typed here takes its place.` : 'Everything under this category counts.'} />
       {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
-      <Button variant="gradient" title="Save limit" onPress={() => save(toAmount(amount) || 0)} loading={busy} disabled={!(toAmount(amount) > 0)} />
+      <Button title="Save limit" onPress={() => save(toAmount(amount) || 0)} loading={busy} disabled={!(toAmount(amount) > 0)} />
       {current ? <Button variant="danger" title="Remove the limit" onPress={() => save(0)} /> : null}
     </Sheet>
   )

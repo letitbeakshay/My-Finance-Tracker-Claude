@@ -22,7 +22,7 @@ import {
   type GroupBy,
   type Period,
 } from '../../lib/explorer'
-import { Card as V2Card, GRADIENT, GREEN, KindDisc, ListRow, RING_COLORS, RING_OTHER, Seg } from './v2'
+import { Card as V2Card, GREEN, KindDisc, ListRow, RING_COLORS, RING_OTHER, Seg } from './v2'
 import { Ring } from './AnalyticsPages'
 
 type Mode = 'line' | 'bar' | 'ring'
@@ -236,7 +236,7 @@ function Bars({ bars }: { bars: ReturnType<typeof buckets> }) {
             <span className={clsx('text-[12px] font-semibold text-[#1F2D27] whitespace-nowrap', !on && 'invisible')}>{formatCurrencyCompact(b.total).replace(/\.\d+/, '')}</span>
             <motion.span
               className="block rounded-[10px]"
-              style={{ width: 'min(30px, 70%)', background: on ? GRADIENT : b.future ? '#EEF2EF' : 'linear-gradient(180deg, #BAD3C5 0%, #DCE8E1 100%)' }}
+              style={{ width: 'min(30px, 70%)', background: on ? GREEN : b.future ? '#EEF2EF' : '#CBDED3' }}
               initial={{ height: 6 }}
               animate={{ height: Math.max(6, Math.round((b.total / max) * 150)) }}
               transition={{ duration: 0.4, delay: i * 0.02, ease: [0.22, 1, 0.36, 1] }}

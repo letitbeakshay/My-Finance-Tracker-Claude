@@ -12,7 +12,7 @@ export const PRIVATE_FIELDS: Record<string, readonly string[]> = {
   expenses: ['amount', 'type', 'payment_method', 'notes', 'bank_ref', 'pleases_god', 'reimbursed'],
   categories: ['name', 'icon', 'color', 'default_type', 'reimbursable'],
   payment_accounts: ['label', 'type', 'bank_name', 'last4', 'icon', 'interest_rate', 'credit_limit', 'statement_day', 'due_day'],
-  app_settings: ['giving_percent', 'saving_percent', 'pause_threshold'],
+  app_settings: ['giving_percent', 'saving_percent', 'pause_threshold', 'photo'],
   incomes: ['amount', 'source', 'notes', 'bank_ref'],
   loans: ['name', 'kind', 'principal', 'paid', 'emi', 'interest_rate', 'tenure_months', 'emis_paid', 'schedule', 'next_due_date', 'notes'],
   budgets: ['monthly_limit'],

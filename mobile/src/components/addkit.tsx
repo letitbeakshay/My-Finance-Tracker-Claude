@@ -1,13 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { PanResponder, Platform, Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
 import { format, isToday, isYesterday, parseISO } from 'date-fns'
 import { CalendarDays, X } from 'lucide-react-native'
 import { formatCurrency } from '@shared/lib/currency'
 import { resolveIcon } from '@shared/lib/emojiIcons'
 import type { Category } from '@shared/types'
 import { NO_OUTLINE, Txt } from '@/components/ui'
-import { ACTION_GRADIENT, FONT } from '@/theme'
+import { FONT } from '@/theme'
 
 /** V2 colours used across the add screens. */
 export const V2 = {
@@ -59,9 +58,9 @@ export function StepHeader({ title, step, total, onClose, right }: { title: stri
   )
 }
 
-/** Green gradient face for a pill or card (selected things and main actions). */
+/** Green face for a pill or card (selected things and main actions). */
 export function GreenFill({ radius }: { radius: number }) {
-  return <LinearGradient colors={ACTION_GRADIENT} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />
+  return <View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: V2.green }]} />
 }
 
 /** Two-way switch on a white pill. `tone="ink"` for Expense / Income, `"green"` for yes / no answers. */
@@ -102,7 +101,7 @@ export function StepFooter({ onBack, onNext, nextLabel, disabled, busy }: { onBa
         disabled={off}
         accessibilityRole="button"
         accessibilityState={{ disabled: !!off, busy: !!busy }}
-        style={({ pressed }) => ({ flex: 1, height: 56, borderRadius: 28, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: disabled ? V2.disabled : V2.green, boxShadow: disabled ? undefined : 'inset 0px 1px 0px rgba(214,245,190,0.55), 0px 4px 12px rgba(39,85,66,0.2)', transform: [{ scale: pressed ? 0.98 : 1 }] })}
+        style={({ pressed }) => ({ flex: 1, height: 56, borderRadius: 28, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: disabled ? V2.disabled : V2.green, transform: [{ scale: pressed ? 0.98 : 1 }] })}
       >
         {!disabled && <GreenFill radius={28} />}
         <Txt weight="semibold" size={17} color={disabled ? V2.disabledText : V2.white}>{busy ? 'Saving…' : nextLabel}</Txt>

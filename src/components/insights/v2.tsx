@@ -11,7 +11,6 @@ import type { Category } from '../../types'
 export const INK = '#1F2D27'
 export const MUTED = '#5B655F'
 export const GREEN = '#317352'
-export const GRADIENT = 'linear-gradient(180deg, #3D8A60 0%, #2B6748 100%)'
 /** Needs, wants, savings and giving in the charts. */
 export const TYPE_COLOR = { need: '#5F7CC6', want: '#CF8B4E', savings: '#317352', giving: '#8274CC' } as const
 /** The ring's five largest parts, then everything else. */
@@ -43,7 +42,7 @@ export function Seg<T extends string>({ value, options, onChange, label, track =
             aria-selected={on}
             onClick={() => onChange(v)}
             className={clsx('flex-1 flex items-center justify-center px-2.5 text-[14px] whitespace-nowrap transition-colors duration-[var(--duration-fast)]', tall ? 'h-11 rounded-[22px]' : 'h-10 rounded-[20px]', on ? 'font-semibold text-[#fff]' : 'font-medium text-[#5B655F]')}
-            style={{ background: on ? GRADIENT : 'transparent' }}
+            style={{ background: on ? GREEN : 'transparent' }}
           >
             {text}
           </button>
@@ -125,17 +124,14 @@ export function ListRow({ icon, name, sub, amount, amountSub, onClick }: { icon:
 }
 
 /** The dark green card at the top of a section. */
-export const DARK_BG = 'radial-gradient(90% 120% at 100% 0%, rgba(120,200,156,0.38) 0%, rgba(120,200,156,0) 70%), linear-gradient(160deg, #2D6B4D 0%, #1F4837 100%)'
-/** The deeper green card with a soft light in the corner (Income and Expenses). */
-export const DEEP_BG = 'linear-gradient(150deg, #3A7D5C 0%, #275542 55%, #1B3F30 100%)'
+export const DARK_BG = '#275542'
 export const PALE = '#C4DCD0'
 /** Status colours for a bar: on track, close to the limit, over it. */
 export const STATUS = { ok: { bar: GREEN, text: MUTED }, warning: { bar: '#D09A3E', text: '#875711' }, over: { bar: '#B9432F', text: '#B9432F' } } as const
 
-export function DarkCard({ children, gap = 10, deep = false }: { children: ReactNode; gap?: number; deep?: boolean }) {
+export function DarkCard({ children, gap = 10 }: { children: ReactNode; gap?: number }) {
   return (
-    <section className="relative overflow-hidden rounded-[28px] px-5 py-[22px] flex flex-col" style={{ background: deep ? DEEP_BG : DARK_BG, gap }}>
-      {deep && <span aria-hidden className="absolute -top-20 -right-[60px] w-[220px] h-[220px] rounded-full" style={{ background: 'radial-gradient(circle, rgba(170,225,195,0.32) 0%, rgba(170,225,195,0) 70%)' }} />}
+    <section className="relative overflow-hidden rounded-[28px] px-5 py-[22px] flex flex-col" style={{ background: DARK_BG, gap }}>
       {children}
     </section>
   )
@@ -177,7 +173,7 @@ export function Btn({ children, onClick, tone = 'green', size = 'md', className,
       className={clsx('flex items-center justify-center gap-2 font-semibold tracking-[-0.01em] whitespace-nowrap shrink-0 disabled:opacity-60 active:scale-[0.98] transition-transform duration-[var(--duration-quick)]', size === 'lg' ? 'h-[50px] px-[22px] rounded-[25px] text-[16px]' : 'h-11 px-4 rounded-[22px] text-[14px]', className)}
       style={
         tone === 'green'
-          ? { background: GRADIENT, color: '#fff', boxShadow: 'inset 0 1px 0 rgba(214,245,190,0.55), inset 0 0 0 1px rgba(255,255,255,0.10), 0 4px 12px rgba(39,85,66,0.20)' }
+          ? { background: GREEN, color: '#fff' }
           : { background: tone === 'pale' ? '#EDF3EF' : '#fff', color: INK }
       }
     >

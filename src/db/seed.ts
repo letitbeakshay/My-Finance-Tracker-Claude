@@ -1,7 +1,10 @@
 import { supabase } from '../lib/supabaseClient'
 import { DEFAULT_PLAN } from '../lib/categoryPlan'
 import { categoryPlanRepo } from './repository'
+import { mergeDoubledCategories } from './mergeDoubled'
 import { guessCurrency, setCurrency } from '../lib/currency'
+import { fingerprint } from '../lib/vaultCrypto'
+import { getDataKey } from '../lib/vaultFetch'
 import { cacheGet, cacheSet } from '../lib/localCache'
 
 let seedPromise: Promise<void> | null = null
@@ -25,7 +28,14 @@ export const seededBefore = (uid: string) => cacheGet(`seeded:${uid}`) === '1'
 
 /** Checks the account is set up, and remembers on this device that it is. */
 export function ensureSeededFor(uid: string) {
-  return ensureSeeded().then(() => cacheSet(`seeded:${uid}`, '1'))
+  return ensureSeeded().then(() => {
+    cacheSet(`seeded:${uid}`, '1')
+    // Accounts set up twice by an older version have every category double: put them right, without holding up the app.
+    if (cacheGet(`merged:${uid}`) !== '1')
+      mergeDoubledCategories()
+        .then(() => cacheSet(`merged:${uid}`, '1'))
+        .catch((err) => console.warn('Could not tidy up double categories', err))
+  })
 }
 
 /** Forget the cached result, so the next person who signs in on this device is set up fresh. */
@@ -60,5 +70,17 @@ async function seedOnce() {
 async function seedCategories() {
   const { count, error } = await supabase.from('categories').select('id', { count: 'exact', head: true })
   if (error) throw error
-  if (!count) await categoryPlanRepo.apply([], DEFAULT_PLAN)
+  if (count) return
+  // Two opens at the same moment (a second tab, or the Home Screen app next to Safari) can both get here. The ids
+  // are the same for both, so the database keeps one of each instead of two.
+  const base = accountSeed()
+  let n = 0
+  await categoryPlanRepo.apply([], DEFAULT_PLAN, () => `start-${base}-${++n}`)
+}
+
+/** A fixed piece of text for this account that does not give away who it is. */
+function accountSeed() {
+  const key = getDataKey()
+  if (!key) throw new Error('Your data is locked. Please reopen the app.')
+  return fingerprint(key, 'starting-categories')
 }

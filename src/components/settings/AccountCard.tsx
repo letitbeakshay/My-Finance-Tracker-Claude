@@ -1,11 +1,14 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { format } from 'date-fns'
-import { Check, ChevronRight, Eye, EyeOff, FileText, KeyRound, LogOut, type LucideIcon } from 'lucide-react'
+import { Camera, Check, ChevronRight, Eye, EyeOff, FileText, KeyRound, Loader2, LogOut, type LucideIcon } from 'lucide-react'
 import { Button } from '../ui/button'
 import { BottomSheet } from '../ui/BottomSheet'
 import { useAuth, changePassword, deleteMyAccount, friendlyAuthError, passwordProblem, signOut } from '../../lib/accounts'
-import { dataRepo } from '../../db/repository'
+import { useSettings } from '../../hooks/useLiveData'
+import { ProfilePhoto } from '../ui/ProfilePhoto'
+import { squarePhoto } from '../../lib/squarePhoto'
+import { dataRepo, settingsRepo } from '../../db/repository'
 import { downloadFile } from '../../lib/download'
 
 const FIELD = 'w-full h-14 bg-card border border-border rounded-2xl px-4 text-white text-[16px] placeholder:text-tertiary focus:border-accent outline-none'
@@ -38,19 +41,70 @@ export function SectionLabel({ children }: { children: ReactNode }) {
   return <h3 className="text-secondary text-[14px] font-medium mb-2.5">{children}</h3>
 }
 
-/** The person signed in: a green initial, their name and email. */
+/** The person signed in: their photo (tap to change it), name and email. */
 export function ProfileHeader() {
   const { user } = useAuth()
   const name = typeof user?.user_metadata?.name === 'string' ? user.user_metadata.name : ''
+  const photo = useSettings()?.photo
+  const picker = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function save(next: () => Promise<string | null>) {
+    setBusy(true)
+    setError('')
+    try {
+      await settingsRepo.setPhoto(await next())
+      setOpen(false)
+    } catch (e) {
+      setError(e instanceof Error && e.message.startsWith('That file') ? e.message : 'Could not save your photo. Please check your connection and try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <div className="flex items-center gap-4 mb-7">
-      <span className="w-16 h-16 rounded-full bg-primary text-onfill text-[24px] font-semibold flex items-center justify-center shrink-0">
-        {(name || user?.email || '?').trim()[0]?.toUpperCase()}
-      </span>
-      <div className="min-w-0">
-        {name && <p className="text-white text-[22px] font-semibold leading-tight tracking-[-0.015em] [overflow-wrap:anywhere]">{name}</p>}
-        <p className="text-secondary text-[15px] [overflow-wrap:anywhere]">{user?.email}</p>
+    <div className="mb-7">
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => (photo ? setOpen(true) : picker.current?.click())}
+          disabled={busy}
+          aria-label={photo ? 'Change your photo' : 'Add your photo'}
+          className="relative shrink-0 rounded-full transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-95"
+        >
+          <ProfilePhoto name={name || user?.email} size={64} textSize={24} />
+          <span className="absolute -right-1 -bottom-1 w-7 h-7 rounded-full bg-card text-white flex items-center justify-center shadow-[0_1px_4px_rgba(31,45,39,0.18)]">
+            {busy ? <Loader2 size={15} className="animate-spin" /> : <Camera size={15} />}
+          </span>
+        </button>
+        <div className="min-w-0">
+          {name && <p className="text-white text-[22px] font-semibold leading-tight tracking-[-0.015em] [overflow-wrap:anywhere]">{name}</p>}
+          <p className="text-secondary text-[15px] [overflow-wrap:anywhere]">{user?.email}</p>
+        </div>
       </div>
+      {error && <p role="alert" className="text-danger text-[14px] mt-3">{error}</p>}
+      <input
+        ref={picker}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        aria-label="Choose a photo"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) void save(() => squarePhoto(file))
+        }}
+      />
+      <BottomSheet open={open} onClose={() => setOpen(false)} label="Your photo">
+        <h2 className="text-white text-[22px] font-semibold tracking-[-0.015em] mb-2">Your photo</h2>
+        <p className="text-secondary text-[15px] leading-relaxed mb-5">It is encrypted like your other records.</p>
+        <div className="flex flex-col gap-3">
+          <Button onClick={() => picker.current?.click()} disabled={busy}>Choose another photo</Button>
+          <Button variant="secondary" onClick={() => void save(async () => null)} disabled={busy} className="text-danger!">Remove photo</Button>
+        </div>
+      </BottomSheet>
     </div>
   )
 }

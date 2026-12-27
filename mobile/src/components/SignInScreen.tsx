@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { AccessibilityInfo, Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
+import { AccessibilityInfo, Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, TextInput, View } from 'react-native'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react-native'
 import {
   EMAIL_RE,
@@ -269,9 +268,9 @@ export function SignInScreen() {
             borderRadius: 32,
             overflow: 'hidden',
             boxShadow: CARD_SHADOW,
+            backgroundColor: '#E1F0E7',
           }}
         >
-          <LinearGradient colors={['#FFFFFF', '#D6EBDF']} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={StyleSheet.absoluteFill} />
           <Image source={require('@/assets/images/icon.png')} style={{ width: 60, height: 60, borderRadius: 18, marginBottom: 20 }} accessibilityIgnoresInvertColors />
           <Txt size={32} weight="semibold" style={{ letterSpacing: -0.96 }}>{APP_NAME}</Txt>
           <Txt size={16} color={t.secondary} style={{ marginTop: 6, lineHeight: 22 }}>Manage your money wisely, with a grateful heart.</Txt>
@@ -331,7 +330,7 @@ export function SignInScreen() {
               </View>
             )}
 
-            <Button variant="gradient" title={title} onPress={submit} loading={busy} style={{ marginTop: 4 }} />
+            <Button title={title} onPress={submit} loading={busy} style={{ marginTop: 4 }} />
           </View>
 
           <View style={{ alignItems: 'center', marginTop: 12 }}>

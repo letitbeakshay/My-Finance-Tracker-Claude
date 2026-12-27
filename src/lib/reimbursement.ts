@@ -28,3 +28,9 @@ export function isReimbursementIncome(income: Pick<Income, 'source'>) {
 export function earnedOnly<T extends Pick<Income, 'source'>>(incomes: T[]) {
   return incomes.filter((i) => !isReimbursementIncome(i))
 }
+
+/** The line under the total waiting to come back: how many expenses and how many splits with friends. */
+export function waitingLine(expenses: number, splits: number) {
+  const parts = [expenses && `${expenses} ${expenses === 1 ? 'expense' : 'expenses'}`, splits && `${splits} ${splits === 1 ? 'split' : 'splits'} with friends`].filter(Boolean)
+  return parts.length ? `${parts.join(' and ')} waiting` : 'Nothing pending. All paid back.'
+}

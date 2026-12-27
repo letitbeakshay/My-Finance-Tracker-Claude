@@ -238,7 +238,7 @@ export function IncomeForm({ open, onClose, bankAccounts, givingPercent, onGive,
         type="button"
         onClick={handleSave}
         disabled={!canSave}
-        className={clsx('w-full h-14 mt-8 rounded-[28px] text-[17px] font-semibold active:scale-[0.98] transition-transform', canSave ? 'fp-gradient' : 'bg-[#D6E2DA] text-[#7E8A83]')}
+        className={clsx('w-full h-14 mt-8 rounded-[28px] text-[17px] font-semibold active:scale-[0.98] transition-transform', canSave ? 'fp-action' : 'bg-[#D6E2DA] text-[#7E8A83]')}
       >
         {isReimb ? 'Record money paid back' : 'Add income'}
       </button>

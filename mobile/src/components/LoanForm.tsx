@@ -85,7 +85,7 @@ export function LoanForm({ loan, onClose }: { loan?: Loan; onClose: () => void }
         </Txt>
       )}
       {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
-      <Button variant="gradient" title={loan ? 'Save changes' : 'Add loan'} onPress={save} loading={busy} />
+      <Button title={loan ? 'Save changes' : 'Add loan'} onPress={save} loading={busy} />
     </Sheet>
   )
 }

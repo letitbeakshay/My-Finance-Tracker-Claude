@@ -79,6 +79,7 @@ export interface AppSettingsRow {
   saving_percent?: number
   pause_threshold?: number
   giving_seeded?: boolean
+  photo?: string | null
 }
 
 export interface ReflectionRow {

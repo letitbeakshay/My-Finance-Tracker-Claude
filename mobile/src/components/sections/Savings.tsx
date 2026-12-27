@@ -262,7 +262,7 @@ export function PlanForm({ plan, onClose }: { plan?: SavingsPlan; onClose: () =>
       </View>
       <Input label="Matures on (optional)" value={maturity} onChangeText={setMaturity} placeholder="2027-03-31" />
       {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
-      <Button variant="gradient" title={plan ? 'Save changes' : 'Add plan'} onPress={save} loading={busy} />
+      <Button title={plan ? 'Save changes' : 'Add plan'} onPress={save} loading={busy} />
       {plan && <Button variant="secondary" title={plan.closed ? 'Open it again' : 'Close this plan (matured or stopped)'} onPress={() => setClosed(!plan.closed)} />}
       {plan && <Button variant="danger" title="Delete plan" onPress={remove} />}
     </Sheet>

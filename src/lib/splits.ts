@@ -78,6 +78,26 @@ export interface PaidNote {
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
+/** True where people write 3,45 for three and forty-five hundredths, so their number keys have a comma. */
+const COMMA_DECIMAL = (() => {
+  try {
+    return new Intl.NumberFormat().format(1.5).includes(',')
+  } catch {
+    return false
+  }
+})()
+
+/** An amount as it is being typed: digits, one decimal point and two decimals. "3." stays "3."; "1,200" is 1200. */
+export function typedAmount(text: string, commaDecimal = COMMA_DECIMAL) {
+  const [whole, ...rest] = text.replace(/,/g, commaDecimal ? '.' : '').replace(/[^\d.]/g, '').split('.')
+  return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole
+}
+
+/** The number in a typed amount, or undefined while there is none yet ("" or "."). */
+export function amountValue(text: string) {
+  return /\d/.test(text) ? Number(text) : undefined
+}
+
 /**
  * Each person's share, in the order given. Rupees are kept whole where possible; any rounding left over goes to
  * the first people so the shares always add up to the bill exactly.
@@ -195,6 +215,28 @@ export function summarize(split: Split, events: SplitEvent[]): SplitSummary {
   return { shares, toCome: round2(toCome), othersOwe: round2(othersOwe), youOwe: round2(youOwe), claims, done, owing, settled: owing > 0 ? done >= owing : true }
 }
 
+export interface PendingSplit {
+  split: Split
+  /** Still to come back to you. */
+  amount: number
+  /** How many friends have not paid yet. */
+  people: number
+}
+
+/**
+ * Splits you paid for that friends still owe you on, newest first. One made from an expense that is itself waiting
+ * to be reimbursed (`alreadyWaiting`) is left out, so the same money is not counted twice.
+ */
+export function pendingSplits(splits: (Split | null)[], eventsBySplit: Map<string, SplitEvent[]>, alreadyWaiting: Set<string>): PendingSplit[] {
+  const out: PendingSplit[] = []
+  for (const split of splits) {
+    if (!split || (split.expenseId && alreadyWaiting.has(split.expenseId))) continue
+    const sum = summarize(split, eventsBySplit.get(split.id) ?? [])
+    if (sum.toCome > 0) out.push({ split, amount: sum.toCome, people: sum.owing - sum.done })
+  }
+  return out.sort((a, b) => b.split.date.localeCompare(a.split.date))
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Ids, keys and links
 
@@ -242,11 +284,11 @@ export function inSentence(title: string) {
   return /^[A-Z][a-z]/.test(title) ? title[0].toLowerCase() + title.slice(1) : title
 }
 
-export function shareMessage(split: Split, person: SplitPerson, share: number, money: (n: number) => string, link: string) {
-  const what = split.place ? `${inSentence(split.title)} at ${split.place}` : inSentence(split.title)
+/** The message a friend gets; you can change it before sending. */
+export function shareMessage(split: Pick<Split, 'title'>, share: number, money: (n: number) => string, link: string) {
   return (
-    `Hi ${person.name}! Thank you for joining us for ${what}. I have added the bill so we can keep things clear between us. ` +
-    `Your share is ${money(share)}.\n\nYou can see the details here, no sign-in needed:\n${link}\n\nNo rush at all. Pay whenever it suits you. God bless!`
+    `Hi!\nJust a friendly reminder for the ${money(share)} we split on ${inSentence(split.title)}.\n\n` +
+    `You can see further details here. No sign-in needed:\n${link}\n\nNo rush, please pay me back when convenient!`
   )
 }
 

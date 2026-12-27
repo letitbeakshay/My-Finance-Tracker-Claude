@@ -170,7 +170,7 @@ export default function ImportScreen() {
             </View>
           )}
           {error ? <Txt size={14} color={t.danger} style={{ marginTop: 12 }}>{error}</Txt> : null}
-          <Button variant="gradient" title={busy === 'reading' ? 'Reading…' : 'Choose a PDF'} loading={busy === 'reading'} onPress={pick} icon={<FileUp size={18} color={t.onPrimary} />} style={{ marginTop: 18 }} />
+          <Button title={busy === 'reading' ? 'Reading…' : 'Choose a PDF'} loading={busy === 'reading'} onPress={pick} icon={<FileUp size={18} color={t.onPrimary} />} style={{ marginTop: 18 }} />
         </Card>
       ) : (
         <>
@@ -209,7 +209,7 @@ export default function ImportScreen() {
           </Card>
           {error ? <Txt size={14} color={t.danger} style={{ marginTop: 12 }}>{error}</Txt> : null}
           <View style={{ gap: 10, marginTop: 16 }}>
-            <Button variant="gradient" title={missing ? `${missing} still to fill in` : `Add ${chosen.length} ${chosen.length === 1 ? 'entry' : 'entries'}`} disabled={!!missing || !chosen.length} loading={busy === 'saving'} onPress={save} />
+            <Button title={missing ? `${missing} still to fill in` : `Add ${chosen.length} ${chosen.length === 1 ? 'entry' : 'entries'}`} disabled={!!missing || !chosen.length} loading={busy === 'saving'} onPress={save} />
             <Button variant="secondary" title="Choose another file" onPress={() => setLines(null)} />
           </View>
         </>

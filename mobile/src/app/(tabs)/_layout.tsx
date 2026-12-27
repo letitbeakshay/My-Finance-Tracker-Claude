@@ -3,7 +3,7 @@ import { Tabs, TabList, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'ex
 import { router, usePathname } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChartColumn, House, Plus, Settings, Users, type LucideIcon } from 'lucide-react-native'
-import { GradientCircle, Txt, useIsWide } from '@/components/ui'
+import { ActionCircle, Txt, useIsWide } from '@/components/ui'
 import { useTheme } from '@/theme'
 
 const openAdd = () => router.push('/add')
@@ -43,12 +43,12 @@ export default function TabsLayout() {
             <Txt weight="semibold" size={16}>Faithful Portion</Txt>
           </View>
           <Pressable onPress={openAdd} accessibilityRole="button" style={({ pressed }) => [{ marginBottom: 16 }, pressed && { transform: [{ scale: 0.97 }] }]}>
-            <GradientCircle size={48} width={SIDEBAR - 32}>
+            <ActionCircle size={48} width={SIDEBAR - 32}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Plus size={20} color="#fff" strokeWidth={2} />
                 <Txt weight="semibold" size={15} color="#fff">Add expense</Txt>
               </View>
-            </GradientCircle>
+            </ActionCircle>
           </Pressable>
           <TabTrigger name="index" href="/" asChild><SideItem icon={House} label="Home" on={place === 'home'} /></TabTrigger>
           <TabTrigger name="partner" href="/partner" asChild><SideItem icon={Users} label="Partner" on={place === 'partner'} /></TabTrigger>
@@ -86,9 +86,9 @@ export default function TabsLayout() {
         <TabTrigger name="index" href="/" asChild><BarItem icon={House} label="Home" on={place === 'home'} /></TabTrigger>
         <TabTrigger name="partner" href="/partner" asChild><BarItem icon={Users} label="Partner" on={place === 'partner'} /></TabTrigger>
         <Pressable onPress={openAdd} accessibilityRole="button" accessibilityLabel="Add expense" style={({ pressed }) => [pressed && { transform: [{ scale: 0.94 }] }]}>
-          <GradientCircle size={46} width={62}>
+          <ActionCircle size={46} width={62}>
             <Plus size={24} color="#fff" strokeWidth={2} />
-          </GradientCircle>
+          </ActionCircle>
         </Pressable>
         <TabTrigger name="insights" href="/insights" asChild><BarItem icon={ChartColumn} label="Analytics" on={place === 'insights'} /></TabTrigger>
         <TabTrigger name="settings" href="/settings" asChild><BarItem icon={Settings} label="Settings" on={place === 'settings'} /></TabTrigger>

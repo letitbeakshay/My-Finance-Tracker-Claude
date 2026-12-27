@@ -123,8 +123,8 @@ export default function ReportScreen() {
       </View>
 
       <View style={{ gap: 10, marginTop: 20 }}>
-        {Platform.OS !== 'web' && <Button variant="gradient" title="Share as a picture" onPress={sharePicture} loading={busy} icon={<ImageIcon size={18} color={t.onPrimary} />} />}
-        <Button variant={Platform.OS === 'web' ? 'gradient' : 'secondary'} title="Share as text" onPress={() => plan && shareText(buildReport(month, plan, owed, reflection), 'Stewardship report')} icon={<Share2 size={17} color={Platform.OS === 'web' ? t.onPrimary : t.text} />} />
+        {Platform.OS !== 'web' && <Button title="Share as a picture" onPress={sharePicture} loading={busy} icon={<ImageIcon size={18} color={t.onPrimary} />} />}
+        <Button variant={Platform.OS === 'web' ? 'primary' : 'secondary'} title="Share as text" onPress={() => plan && shareText(buildReport(month, plan, owed, reflection), 'Stewardship report')} icon={<Share2 size={17} color={Platform.OS === 'web' ? t.onPrimary : t.text} />} />
         <Txt size={12} color={t.tertiary} style={{ textAlign: 'center' }}>Only you choose who sees this.</Txt>
       </View>
     </Screen>

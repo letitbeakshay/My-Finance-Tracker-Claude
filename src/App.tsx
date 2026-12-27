@@ -22,7 +22,7 @@ import { AllDataScreen } from './components/data/AllDataScreen'
 import { SplitsScreen } from './components/splits/SplitsScreen'
 import { SplitPublicPage } from './components/splits/SplitPublic'
 import { splitLinkFromUrl } from './lib/splits'
-import { onOpenSplits } from './lib/splitNav'
+import { onOpenSplits, type SplitTarget } from './lib/splitNav'
 import { PartnerScreen } from './components/sharing/PartnerScreen'
 import type { Section } from './components/data/SectionNav'
 import type { AnalyticsSection } from './components/insights/InsightsScreen'
@@ -57,7 +57,7 @@ function SignedInApp({ name }: { name?: string }) {
   // An invite link opened now, or before signing in.
   const [invite, setInvite] = useState<string | null>(() => (DEMO ? null : takeInviteToken()))
   // Splits with friends: opened from Home, or from an expense ("Split it").
-  const [splitExpense, setSplitExpense] = useState<string | undefined>()
+  const [splitTarget, setSplitTarget] = useState<SplitTarget>({})
   const [splitFrom, setSplitFrom] = useState<Route>('home')
   const routeNow = useRef(route)
   useEffect(() => {
@@ -65,9 +65,9 @@ function SignedInApp({ name }: { name?: string }) {
   })
   useEffect(
     () =>
-      onOpenSplits((expenseId) => {
+      onOpenSplits((target) => {
         if (routeNow.current !== 'splits') setSplitFrom(routeNow.current)
-        setSplitExpense(expenseId)
+        setSplitTarget(target)
         setView('enter')
         setRoute('splits')
       }),
@@ -142,7 +142,7 @@ function SignedInApp({ name }: { name?: string }) {
   const isTab = route === 'home' || route === 'partner' || route === 'insights' || route === 'settings'
   const navActive: Tab | null = view === 'data' ? 'home' : isTab ? route : null
   const showNav = view === 'data' || isTab
-  // Full-screen pages start at the very top (their glow runs up under the status bar); the content keeps clear of it.
+  // Full-screen pages start at the very top (their colour runs up under the status bar); the content keeps clear of it.
   const overlay = 'flex-1 overflow-y-auto fixed inset-x-0 md:left-[232px] bottom-0 top-0 pt-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50'
   const tabPage = 'flex-1 overflow-y-auto pb-32 md:pb-12'
   const column = 'w-full max-w-[560px] mx-auto'
@@ -240,7 +240,7 @@ function SignedInApp({ name }: { name?: string }) {
         )}
         {route === 'splits' && (
           <motion.div key="splits" variants={panelReveal} initial="initial" animate="animate" exit="exit" className={overlay}>
-            <SplitsScreen key={splitExpense ?? 'home'} name={name} startExpenseId={splitExpense} onBack={() => { setSplitExpense(undefined); setRoute(splitFrom) }} />
+            <SplitsScreen key={splitTarget.expenseId ?? splitTarget.splitId ?? 'home'} name={name} startExpenseId={splitTarget.expenseId} startSplitId={splitTarget.splitId} onBack={() => { setSplitTarget({}); setRoute(splitFrom) }} />
           </motion.div>
         )}
         {route === 'budgets' && (

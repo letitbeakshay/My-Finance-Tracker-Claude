@@ -32,7 +32,7 @@ export function TrendChart({ points, onActive, height = 170 }: { points: TrendPo
         <EvilAreaChart.Grid stroke="rgba(255,255,255,0.16)" />
         <EvilAreaChart.XAxis dataKey="label" tick={{ fill: 'rgba(255,255,255,0.8)', fontSize: 11.5 }} />
         <EvilAreaChart.Tooltip variant="frosted-glass" roundness="lg" />
-        <EvilAreaChart.Area dataKey="value" variant="gradient" strokeVariant="solid" strokeWidth={2} />
+        <EvilAreaChart.Area dataKey="value" variant="solid" strokeVariant="solid" strokeWidth={2} />
       </EvilAreaChart>
     </div>
   )

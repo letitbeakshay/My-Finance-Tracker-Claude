@@ -177,7 +177,7 @@ export function CategoryPicker({
       {searching && visible.length === 0 && (
         <div className="rounded-[22px] border-[1.5px] border-dashed border-[#C9D3CD] px-4 py-6 text-center">
           <p className="text-secondary text-[14px] mb-3">No category matches “{query.trim()}”.</p>
-          <button type="button" onClick={() => setCreating(true)} className="h-11 px-5 rounded-[22px] fp-gradient text-[14px] font-semibold">
+          <button type="button" onClick={() => setCreating(true)} className="h-11 px-5 rounded-[22px] fp-action text-[14px] font-semibold">
             Create “{query.trim()}”
           </button>
         </div>

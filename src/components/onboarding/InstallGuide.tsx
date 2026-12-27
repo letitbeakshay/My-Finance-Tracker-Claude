@@ -32,13 +32,13 @@ function Scene({ platform, step }: { platform: Exclude<InstallPlatform, 'other'>
   const lines = (
     <div className="flex flex-col gap-2 p-4 pt-5">
       <span className="h-2.5 w-1/2 rounded-full bg-border" />
-      <span className="h-14 rounded-2xl bg-[linear-gradient(160deg,#18181b,#2a2a30)]" />
+      <span className="h-14 rounded-2xl bg-[#275542]" />
       <span className="h-2 w-3/4 rounded-full bg-border" />
       <span className="h-2 w-2/3 rounded-full bg-border" />
     </div>
   )
   const done = (
-    <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 grid grid-cols-4 gap-2.5 content-start p-4 bg-card bg-[radial-gradient(80%_60%_at_20%_0%,rgba(246,196,160,.55),transparent),radial-gradient(80%_60%_at_90%_10%,rgba(200,190,245,.65),transparent)]">
+    <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 grid grid-cols-4 gap-2.5 content-start p-4 bg-[#e1f0e7]">
       {Array.from({ length: 6 }, (_, i) => <span key={i} className="aspect-square rounded-[10px] bg-surface border border-border" />)}
       <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 18, delay: 0.15 }} className="flex flex-col items-center gap-1">
         <img src={ICON} alt="" className="aspect-square w-full rounded-[10px] shadow-[0_6px_16px_-6px_rgba(0,0,0,.4)]" />

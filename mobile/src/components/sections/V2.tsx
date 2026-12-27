@@ -4,19 +4,19 @@
  * src/components/insights/sections.tsx. Each only re-presents the records; the forms are the existing ones.
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Share, TextInput, View, type ViewStyle } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
+import { Pressable, ScrollView, Share, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import { format, isSameMonth, parseISO } from 'date-fns'
-import { ArrowDownLeft, Check, ChevronLeft, CreditCard, FileUp, Pencil, Plus, Search, Share2, Wallet, X } from 'lucide-react-native'
+import { ArrowDownLeft, Check, ChevronLeft, ChevronRight, CreditCard, FileUp, Pencil, Plus, Search, Share2, Wallet, X } from 'lucide-react-native'
 import { reflectionRepo, settingsRepo } from '@shared/db/repository'
-import { useLoans, usePaymentAccounts, useAllPaymentAccounts, useReflections, useSavingsPlans } from '@shared/hooks/useLiveData'
+import { useLoans, usePaymentAccounts, useAllPaymentAccounts, useReflections, useSavingsPlans, useSplitEvents, useSplits } from '@shared/hooks/useLiveData'
 import { formatCurrency } from '@shared/lib/currency'
 import { categoryPath } from '@shared/lib/categoryTree'
 import { loanStats } from '@shared/lib/loanMath'
-import { earnedOnly, pendingReimbursements, personalOnly, reimbursableIds } from '@shared/lib/reimbursement'
+import { earnedOnly, pendingReimbursements, personalOnly, reimbursableIds, waitingLine } from '@shared/lib/reimbursement'
 import { kindMeta, planProgress, planWhere } from '@shared/lib/savings'
 import { VERSES, verseOfTheDay } from '@shared/lib/scripture'
+import { pendingSplits } from '@shared/lib/splits'
 import { buildReport, debtSummary, monthPlan } from '@shared/lib/stewardship'
 import { ACCOUNT_ICONS } from '@shared/lib/dataIcons'
 import { PAYMENT_METHOD_LABELS, type Expense, type Income, type PaymentAccount, type SavingsPlan } from '@shared/types'
@@ -33,14 +33,13 @@ import { FONT } from '@/theme'
 const num = { fontVariant: ['tabular-nums' as const] }
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
 const openExpense = (e: Expense) => router.push({ pathname: '/add', params: { id: e.id } })
-const LAVENDER = ['#FFFFFF', '#E0DBF6'] as const
-const BLUE = ['#FFFFFF', '#DDE6FA'] as const
-const MINT = ['#FFFFFF', '#D6EBDF'] as const
+const LAVENDER = '#E9E5F8'
+const BLUE = '#E6ECFB'
+const MINT = '#E1F0E7'
 
-function Tinted({ colors, children, gap = 14 }: { colors: readonly [string, string]; children: ReactNode; gap?: number }) {
+function Tinted({ color, children, gap = 14 }: { color: string; children: ReactNode; gap?: number }) {
   return (
-    <ACard gap={gap} style={{ overflow: 'hidden' }}>
-      <LinearGradient colors={colors} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
+    <ACard gap={gap} style={{ backgroundColor: color }}>
       {children}
     </ACard>
   )
@@ -75,7 +74,7 @@ export function StewardV2({ month }: { month: Date }) {
         <Txt size={14} color={V2.muted}>{verse.ref}</Txt>
       </View>
 
-      <Tinted colors={LAVENDER}>
+      <Tinted color={LAVENDER}>
         <Head title="First fruits" sub={`${settings.givingPercent}% of what I receive, given first`} />
         {plan.income > 0 ? (
           <>
@@ -106,7 +105,7 @@ export function StewardV2({ month }: { month: Date }) {
         )}
       </ACard>
 
-      <Tinted colors={BLUE} gap={12}>
+      <Tinted color={BLUE} gap={12}>
         <Head title="Owe no one" sub="Loans I have borrowed" />
         {debt.owed <= 0 ? (
           <Txt weight="medium" size={16} color={V2.green}>No outstanding debt. Praise God.</Txt>
@@ -257,15 +256,18 @@ export function ReimbV2() {
   const [receiving, setReceiving] = useState<Expense | null>(null)
   const ids = useMemo(() => reimbursableIds(m.categories), [m.categories])
   const pending = useMemo(() => pendingReimbursements(m.expenses, ids).sort((a, b) => (a.date < b.date ? 1 : -1)), [m.expenses, ids])
-  const total = pending.reduce((s, e) => s + e.amount, 0)
+  const splits = useSplits()
+  const events = useSplitEvents()
+  const owed = useMemo(() => (splits && events ? pendingSplits(splits, events, new Set(pending.map((e) => e.id))) : []), [splits, events, pending])
+  const total = [...pending, ...owed].reduce((s, e) => s + e.amount, 0)
   return (
     <View style={{ gap: 28 }}>
       <DarkCard gap={8}>
         <Txt size={15} color={PALE}>Awaiting reimbursement</Txt>
         <BigAmount value={formatCurrency(total)} size={56} />
-        <Txt size={15} color={PALE}>{pending.length === 0 ? 'Nothing pending. All paid back.' : `${pending.length} ${pending.length === 1 ? 'expense' : 'expenses'}, not counted in your own spending`}</Txt>
+        <Txt size={15} color={PALE}>{waitingLine(pending.length, owed.length)}</Txt>
       </DarkCard>
-      {ids.size === 0 && <Txt size={15} color={V2.muted}>Mark a category as reimbursable in Settings, Categories, and what you spend there waits here until it is paid back.</Txt>}
+      {ids.size === 0 && owed.length === 0 && <Txt size={15} color={V2.muted}>Mark a category as reimbursable in Settings, Categories, and what you spend there waits here until it is paid back.</Txt>}
       {pending.map((e) => (
         <View key={e.id} style={{ backgroundColor: V2.white, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 16, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -278,6 +280,21 @@ export function ReimbV2() {
           <Btn size="lg" title="Mark received" onPress={() => setReceiving(e)} />
         </View>
       ))}
+      {owed.length > 0 && (
+        <View style={{ gap: 12 }}>
+          <H2>Split with friends</H2>
+          {owed.map(({ split, amount, people }) => (
+            <Pressable key={split.id} onPress={() => router.push({ pathname: '/splits', params: { split: split.id } })} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: V2.white, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.8 : 1 })}>
+              <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                <Txt weight="semibold" size={16} numberOfLines={1}>{split.title}</Txt>
+                <Txt size={13} color={V2.muted}>{format(parseISO(split.date), 'd MMM')}, {people} {people === 1 ? 'person' : 'people'} still to pay</Txt>
+              </View>
+              <Txt weight="semibold" size={16} style={num}>{formatCurrency(amount)}</Txt>
+              <ChevronRight size={18} color={V2.muted} />
+            </Pressable>
+          ))}
+        </View>
+      )}
       {receiving && <ReceivedForm key={receiving.id} expense={receiving} banks={(accounts ?? []).filter((a) => a.type === 'bank_account')} onClose={() => setReceiving(null)} />}
     </View>
   )
@@ -427,7 +444,7 @@ function IncomeCard({ month, incomes }: { month: Date; incomes: Income[] }) {
   const colors = ['#FFFFFF', '#F2C38B', '#8FD3B0']
   const parts = top.map(([label, value], k) => ({ label, value, color: colors[k] }))
   return (
-    <DarkCard deep gap={16}>
+    <DarkCard gap={16}>
       <CardTop title={`Received in ${format(month, 'MMMM')}`} pill={`${incomes.length} ${incomes.length === 1 ? 'payment' : 'payments'}`} total={total} />
       <ThinSplit parts={parts} label={parts.map((p) => `${p.label} ${pct(p.value, total)} percent`).join(', ') || 'No income yet'} />
       {parts.length > 0 && <SplitLegend parts={parts} />}
@@ -442,7 +459,7 @@ function ExpenseCard({ month, expenses, reimbursable }: { month: Date; expenses:
   const no = own.filter((e) => e.pleasesGod === false).reduce((s, e) => s + e.amount, 0)
   const back = expenses.filter((e) => reimbursable.has(e.categoryId)).reduce((s, e) => s + e.amount, 0)
   return (
-    <DarkCard deep gap={16}>
+    <DarkCard gap={16}>
       <CardTop title={`Spent in ${format(month, 'MMMM')}`} pill={`${own.length} ${own.length === 1 ? 'expense' : 'expenses'}`} total={total} />
       <ThinSplit parts={[{ value: yes, color: '#FFFFFF' }, { value: no, color: '#F2C38B' }]} label={`Necessary ${pct(yes, total)} percent, not necessary ${pct(no, total)} percent`} />
       <SplitLegend parts={[{ label: 'Necessary', value: yes, color: '#FFFFFF' }, { label: 'Not necessary', value: no, color: '#F2C38B' }, { label: 'Paid back', value: back, color: 'transparent', ring: true }]} />
@@ -555,7 +572,7 @@ export function SavingsV2({ month }: { month: Date }) {
           const sub = [plan.name === kindMeta(plan.kind).label ? null : kindMeta(plan.kind).label, where(plan)].filter(Boolean).join(', ') || kindMeta(plan.kind).label
           return (
             <Pressable key={plan.id} onPress={() => setOpenId(plan.id)} accessibilityRole="button" accessibilityLabel={plan.name} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-              <Tinted colors={MINT} gap={10}>
+              <Tinted color={MINT} gap={10}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: tone.tint, alignItems: 'center', justifyContent: 'center' }}>
                     <KindIcon plan={plan} size={19} color={tone.ink} />
@@ -660,7 +677,7 @@ export function LoansV2() {
 
       {open.length > 0 && (
         <>
-          <Tinted colors={BLUE} gap={12}>
+          <Tinted color={BLUE} gap={12}>
             <H2>Becoming debt-free</H2>
             <Txt size={15} color="#3A4741" style={{ lineHeight: 22 }}>Scripture warns us about debt and calls us to pay what we owe. This is not about shame: it is about being free to give, serve and trust God with your whole income.</Txt>
             <Quote text={VERSES.oweNoOne.text} refName={VERSES.oweNoOne.ref} />
@@ -686,11 +703,11 @@ export function LoansV2() {
 /* ───────────────────────── Cards and accounts ───────────────────────── */
 
 const CARD_BG = [
-  ['#2D6B4D', '#1F4837'],
-  ['#6473A0', '#414E72'],
-  ['#8C6A9E', '#5D4470'],
-  ['#A0705A', '#6E4636'],
-] as const
+  '#275542',
+  '#4F5D86',
+  '#705384',
+  '#845746',
+]
 const TONE: Record<string, { tint: string; ink: string }> = {
   credit_card: { tint: '#E3EFE8', ink: '#317352' },
   debit_card: { tint: '#E3EFE8', ink: '#317352' },
@@ -761,8 +778,7 @@ export function CardsV2({ month }: { month: Date }) {
             accessibilityLabel="Credit cards, swipe for the next"
           >
             {credit.map((a, k) => (
-              <Pressable key={a.id} onPress={() => setEditing(a)} accessibilityRole="button" accessibilityLabel={`Edit ${a.label}`} style={{ width: cardW, height: 198, padding: 20, borderRadius: 22, overflow: 'hidden', justifyContent: 'space-between' }}>
-                <LinearGradient colors={CARD_BG[k % CARD_BG.length]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: 'absolute', inset: 0 } as ViewStyle} />
+              <Pressable key={a.id} onPress={() => setEditing(a)} accessibilityRole="button" accessibilityLabel={`Edit ${a.label}`} style={{ width: cardW, height: 198, padding: 20, borderRadius: 22, backgroundColor: CARD_BG[k % CARD_BG.length], justifyContent: 'space-between' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Txt size={14} color="#E6F2EB" numberOfLines={1}>{a.bankName || 'Credit card'}</Txt>

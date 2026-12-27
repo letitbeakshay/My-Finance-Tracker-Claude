@@ -42,7 +42,7 @@ export function PaymentAccountPicker({
                 type="button"
                 onClick={() => onChange(a.id)}
                 aria-pressed={selected}
-                className={`min-h-[64px] py-3 rounded-[22px] flex items-center gap-3.5 px-[18px] text-left transition-colors active:scale-[0.99] ${selected ? 'fp-gradient' : 'bg-[#fff] text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]'}`}
+                className={`min-h-[64px] py-3 rounded-[22px] flex items-center gap-3.5 px-[18px] text-left transition-colors active:scale-[0.99] ${selected ? 'fp-action' : 'bg-[#fff] text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]'}`}
               >
                 <I size={22} className="shrink-0" />
                 <span className="min-w-0 flex-1">

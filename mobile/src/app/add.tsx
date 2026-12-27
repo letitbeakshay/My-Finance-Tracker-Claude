@@ -497,7 +497,7 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen bottomSpace={false} maxWidth={560} glow={kind === 'expense' ? 'peach' : 'mint'} footer={footer}>
+      <Screen bottomSpace={false} maxWidth={560} footer={footer}>
         <View style={{ gap: 22 }}>
           <StepHeader
             title={isEdit ? (kind === 'income' ? 'Change income' : 'Change expense') : wizard ? STEPS[step] : 'Income'}

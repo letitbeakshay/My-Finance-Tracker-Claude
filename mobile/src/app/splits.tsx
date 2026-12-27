@@ -3,16 +3,19 @@
  * src/components/splits/SplitsScreen.tsx, over the same shared code (src/lib/splits.ts).
  * The page your friends open from the link is on the web (they need no app).
  */
-import { useMemo, useState, type ReactNode } from 'react'
-import { Linking, Platform, Pressable, Share, TextInput, View } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react'
+import { Image, Linking, Platform, Pressable, Share, TextInput, View } from 'react-native'
+import { Asset } from 'expo-asset'
+import * as Sharing from 'expo-sharing'
+import { captureRef } from 'react-native-view-shot'
 import { useLocalSearchParams } from 'expo-router'
 import { format, parseISO } from 'date-fns'
-import { ArrowLeft, Check, ChevronRight, Copy, Eye, MessageCircle, Pencil, Plus, Search, Share2, Users, X } from 'lucide-react-native'
+import { ArrowLeft, Check, ChevronRight, Copy, Download, Eye, MessageCircle, Pencil, Plus, Search, Share2, Users, X } from 'lucide-react-native'
 import { useAllCategories, useExpenses, useSplitEvents, useSplits } from '@shared/hooks/useLiveData'
 import { formatCurrency, getCurrency } from '@shared/lib/currency'
 import { PAYMENT_METHOD_LABELS, type Category, type Expense } from '@shared/types'
 import {
+  amountValue,
   cleanPhone,
   computeShares,
   deleteSplit,
@@ -32,12 +35,14 @@ import {
   splitLink,
   splitProblem,
   summarize,
+  typedAmount,
   whatsappLink,
   type Split,
   type SplitEvent,
   type SplitMethod,
   type SplitPerson,
 } from '@shared/lib/splits'
+import { PICTURE_FOOTER, canSharePicture, drawSplitPicture, sharePicture, splitPictureText, type SplitPictureText } from '@shared/lib/splitPicture'
 import { PAID_METHOD_LABEL, avatarColors, peopleLine, waitingLabel } from '@shared/lib/splitLook'
 import { IconChip, NO_OUTLINE, Screen, Txt } from '@/components/ui'
 import { goBack, confirm, errorText } from '@/components/kit'
@@ -56,12 +61,13 @@ type Page =
 const num = { fontVariant: ['tabular-nums' as const] }
 const day = (iso: string) => format(parseISO(iso), 'd MMM')
 const money = (n: number) => formatCurrency(n)
-const BLUE_TINT = ['#FFFFFF', '#E4E9FA'] as const
+const BLUE_TINT = '#E6ECFB'
+const LOGO = require('../../assets/images/icon.png') as number
 
 export default function SplitsRoute() {
-  const p = useLocalSearchParams<{ expense?: string }>()
+  const p = useLocalSearchParams<{ expense?: string; split?: string }>()
   const { name } = useAuth()
-  const [page, setPage] = useState<Page>(p.expense ? { kind: 'edit', expenseId: p.expense } : { kind: 'home' })
+  const [page, setPage] = useState<Page>(p.expense ? { kind: 'edit', expenseId: p.expense } : p.split ? { kind: 'detail', id: p.split } : { kind: 'home' })
   const splits = useSplits()
   const eventsBy = useSplitEvents()
   const categories = useAllCategories()
@@ -90,11 +96,11 @@ export default function SplitsRoute() {
     )
   if (page.kind === 'detail') {
     const s = find(page.id)
-    if (s) body = <Detail split={s} events={events.get(s.id) ?? []} onBack={home} onEdit={() => setPage({ kind: 'edit', id: s.id })} onShare={(person) => setPage({ kind: 'share', id: s.id, person })} onConfirm={(person) => setPage({ kind: 'confirm', id: s.id, person })} />
+    if (s) body = <Detail split={s} events={events.get(s.id) ?? []} onBack={p.split === s.id ? goBack : home} onEdit={() => setPage({ kind: 'edit', id: s.id })} onShare={(person) => setPage({ kind: 'share', id: s.id, person })} onConfirm={(person) => setPage({ kind: 'confirm', id: s.id, person })} />
   }
   if (page.kind === 'share') {
     const s = find(page.id)
-    if (s) body = <ShareSplit split={s} owner={owner} first={page.person} onBack={() => setPage({ kind: 'detail', id: s.id })} />
+    if (s) body = <ShareSplit split={s} events={events.get(s.id) ?? []} owner={owner} first={page.person} onBack={() => setPage({ kind: 'detail', id: s.id })} />
   }
   if (page.kind === 'confirm') {
     const s = find(page.id)
@@ -204,8 +210,7 @@ function Home({ splits, events, byId, onOpen, onNew, onConfirm }: { splits: Spli
       )}
 
       {claims.length > 0 && (
-        <View style={{ borderRadius: 22, overflow: 'hidden', padding: 18, gap: 12, boxShadow: V2.shadow }}>
-          <LinearGradient colors={BLUE_TINT} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View style={{ borderRadius: 22, backgroundColor: BLUE_TINT, padding: 18, gap: 12, boxShadow: V2.shadow }}>
           <H2>Says they paid</H2>
           {claims.map((c) => (
             <View key={c.split.id + c.person.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -282,6 +287,8 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
   const [date, setDate] = useState(split?.date ?? format(new Date(), 'yyyy-MM-dd'))
   const [people, setPeople] = useState<SplitPerson[]>(split?.people ?? [ME])
   const [method, setMethod] = useState<SplitMethod>(split?.method ?? 'equal')
+  // What is in each person's box as typed ("3." on the way to "3.45"); the number itself is on the person.
+  const [typed, setTyped] = useState<Record<string, string>>({})
   const [paidBy, setPaidBy] = useState(split?.paidBy ?? ME.id)
   const [left, setLeft] = useState<Set<string>>(new Set())
   const [adding, setAdding] = useState(false)
@@ -363,7 +370,7 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1, gap: 6 }}>
               <Txt weight="medium" size={13} color={V2.muted}>Amount</Txt>
-              <Field value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d.]/g, ''))} placeholder="0" keyboardType="decimal-pad" style={{ backgroundColor: '#F3F4F1', height: 50 }} />
+              <Field value={amount} onChangeText={(v) => setAmount(typedAmount(v))} placeholder="0" keyboardType="decimal-pad" style={{ backgroundColor: '#F3F4F1', height: 50 }} />
             </View>
             <View style={{ flex: 1, gap: 6 }}>
               <Txt weight="medium" size={13} color={V2.muted}>Date</Txt>
@@ -408,7 +415,7 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
       )}
 
       <View style={{ marginTop: 8 }}><H2>How to split</H2></View>
-      <Seg value={method} label="How to split" onChange={(m) => { setMethod(m); setPeople(people.map((x) => ({ ...x, value: undefined }))) }} options={(['equal', 'exact', 'percent', 'shares'] as const).map((m) => [m, methodLabel[m]] as const)} />
+      <Seg value={method} label="How to split" onChange={(m) => { setMethod(m); setTyped({}); setPeople(people.map((x) => ({ ...x, value: undefined }))) }} options={(['equal', 'exact', 'percent', 'shares'] as const).map((m) => [m, methodLabel[m]] as const)} />
 
       <ACard gap={0}>
         {people.map((x) => {
@@ -439,13 +446,13 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
                   <TextInput
                     accessibilityLabel={`${x.name}: ${method === 'exact' ? 'amount' : method === 'percent' ? 'percent' : 'shares'}`}
                     keyboardType="decimal-pad"
-                    value={x.value == null ? '' : String(x.value)}
+                    value={typed[x.id] ?? (x.value == null ? '' : String(x.value))}
                     placeholder={method === 'shares' ? '1' : '0'}
                     placeholderTextColor="#8A948E"
-                    onChangeText={(t) => { const v = t.replace(/[^\d.]/g, ''); setPeople(people.map((y) => (y.id === x.id ? { ...y, value: v === '' ? undefined : Number(v) } : y))) }}
-                    style={[NO_OUTLINE, { width: 84, height: 40, borderRadius: 12, backgroundColor: '#F3F4F1', paddingHorizontal: 12, textAlign: 'right', fontFamily: FONT.semibold, fontSize: 15, color: V2.ink }]}
+                    onChangeText={(t) => { const v = typedAmount(t); setTyped({ ...typed, [x.id]: v }); setPeople(people.map((y) => (y.id === x.id ? { ...y, value: amountValue(v) } : y))) }}
+                    style={[NO_OUTLINE, { width: 104, height: 40, borderRadius: 12, backgroundColor: '#F3F4F1', paddingHorizontal: 12, textAlign: 'right', fontFamily: FONT.semibold, fontSize: 15, color: V2.ink }]}
                   />
-                  <Txt size={13} color={V2.muted} style={{ width: 14 }}>{method === 'percent' ? '%' : method === 'shares' ? '×' : ''}</Txt>
+                  {method !== 'exact' && <Txt size={13} color={V2.muted} style={{ width: 14 }}>{method === 'percent' ? '%' : '×'}</Txt>}
                 </View>
               )}
             </View>
@@ -454,7 +461,7 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
       </ACard>
 
       {people.length > 1 && total > 0 && (
-        <DarkCard deep gap={6}>
+        <DarkCard gap={6}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <Txt size={15} color={PALE}>{iPaid ? 'They owe you' : `You owe ${payer?.name ?? 'them'}`}</Txt>
             <Txt weight="semibold" size={28} color={V2.white} style={[{ letterSpacing: -0.8 }, num]}>{money(iPaid ? Math.max(0, total - myShare) : myShare)}</Txt>
@@ -577,17 +584,60 @@ function ContactForm({ taken, onAdd }: { taken: Set<string>; onAdd: (p: SplitPer
 
 // ---------------------------------------------------------------------------------------------------------------
 
-function ShareSplit({ split, owner, first, onBack }: { split: Split; owner: string; first?: string; onBack: () => void }) {
+function ShareSplit({ split, events, owner, first, onBack }: { split: Split; events: SplitEvent[]; owner: string; first?: string; onBack: () => void }) {
   const others = split.people.filter((x) => !x.me && x.id !== split.paidBy)
   const shares = summarize(split, []).shares
   const [to, setTo] = useState(first ?? others[0]?.id)
   const person = others.find((x) => x.id === to) ?? others[0]
   const link = person ? splitLink(split, person.id) : ''
-  const initial = person ? shareMessage(split, person, shares.get(person.id) ?? 0, money, link) : ''
+  const initial = person ? shareMessage(split, shares.get(person.id) ?? 0, money, link) : ''
   const [edited, setEdited] = useState<Record<string, string>>({})
   const message = person ? (edited[person.id] ?? initial) : ''
   const [copied, setCopied] = useState(false)
   const web = Platform.OS === 'web'
+
+  // The picture: on the web it is drawn ahead of time (browsers only open the share list straight after a tap);
+  // in the app the card on screen is captured when you send it.
+  const words = splitPictureText(split, events, money)
+  const wordsKey = JSON.stringify(words)
+  const [picture, setPicture] = useState<{ file: File; url: string } | null>(null)
+  const card = useRef<ComponentRef<typeof View>>(null)
+  const [shareError, setShareError] = useState('')
+  useEffect(() => {
+    if (!web) return
+    let url = ''
+    let live = true
+    drawSplitPicture(JSON.parse(wordsKey) as SplitPictureText, Asset.fromModule(LOGO).uri)
+      .then((file) => {
+        if (!live) return
+        url = URL.createObjectURL(file)
+        setPicture({ file, url })
+      })
+      .catch((e) => console.warn('Could not draw the picture', e))
+    return () => {
+      live = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [web, wordsKey])
+  const withPicture = !web || canSharePicture(picture?.file ?? null)
+
+  async function sendWithPicture() {
+    setShareError('')
+    try {
+      if (web) {
+        if (picture && (await sharePicture(picture.file, message))) void markShared()
+        return
+      }
+      const uri = await captureRef(card as unknown as Parameters<typeof captureRef>[0], { format: 'png', quality: 1, result: 'tmpfile' })
+      if (Platform.OS === 'ios') {
+        const done = await Share.share({ message, url: uri })
+        if (done.action !== Share.sharedAction) return
+      } else await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Send the picture' })
+      void markShared()
+    } catch {
+      setShareError('Could not share the picture. Send the message on its own instead.')
+    }
+  }
 
   async function markShared() {
     if (!person || split.sharedAt?.[person.id]) return
@@ -596,6 +646,11 @@ function ShareSplit({ split, owner, first, onBack }: { split: Split; owner: stri
     } catch {
       // Sharing still works; only the "shared" note is missing.
     }
+  }
+
+  const openWhatsApp = () => {
+    void Linking.openURL(whatsappLink(message, person?.phone))
+    void markShared()
   }
 
   if (!person)
@@ -637,8 +692,29 @@ function ShareSplit({ split, owner, first, onBack }: { split: Split; owner: stri
           <Txt size={13} color={V2.muted} style={{ lineHeight: 18 }}>Their share, who was there and the bill total. Not your other money.</Txt>
         </View>
       </ACard>
-      <Btn title="Send on WhatsApp" size="lg" icon={<MessageCircle size={19} color={V2.white} />} onPress={() => { void Linking.openURL(whatsappLink(message, person.phone)); void markShared() }} />
+      {(!web || picture) && (
+        <>
+          <Txt weight="semibold" size={14}>Picture</Txt>
+          <View style={{ alignSelf: 'center', width: '100%', maxWidth: 300 }}>
+            {picture ? (
+              <Image source={{ uri: picture.url }} accessibilityLabel={`${words.title}, total ${words.total}. ${words.owing}${words.settled ? '' : `, ${words.amount}`}.`} style={{ width: '100%', aspectRatio: 1, borderRadius: 22 }} />
+            ) : (
+              <View ref={card} collapsable={false}><PictureCard words={words} /></View>
+            )}
+          </View>
+        </>
+      )}
+      {withPicture && (
+        <>
+          <Btn title="Send with the picture" size="lg" icon={<Share2 size={18} color={V2.white} />} onPress={() => void sendWithPicture()} />
+          <Txt size={13} color={V2.muted} style={{ textAlign: 'center', lineHeight: 19 }}>
+            {Platform.OS === 'android' ? 'This sends the picture. Send the words with “Message only”.' : `Choose WhatsApp, then ${person.name}.${web ? ' If the words do not come along, paste them: they are already copied.' : ''}`}
+          </Txt>
+        </>
+      )}
+      {!withPicture && <Btn title="Send on WhatsApp" size="lg" icon={<MessageCircle size={19} color={V2.white} />} onPress={openWhatsApp} />}
       <View style={{ flexDirection: 'row', gap: 10 }}>
+        {withPicture && <Btn flex tone="white" size="lg" title="Message only" icon={<MessageCircle size={18} color={V2.ink} />} onPress={openWhatsApp} />}
         <Btn
           flex
           tone="white"
@@ -654,9 +730,51 @@ function ShareSplit({ split, owner, first, onBack }: { split: Split; owner: stri
             void markShared()
           }}
         />
-        <Btn flex tone="white" size="lg" title="More" icon={<Share2 size={18} color={V2.ink} />} onPress={async () => { try { await Share.share({ message }); void markShared() } catch { /* closed */ } }} />
+        {!withPicture && picture && (
+          <Btn
+            flex
+            tone="white"
+            size="lg"
+            title="Save picture"
+            icon={<Download size={18} color={V2.ink} />}
+            onPress={() => {
+              const a = document.createElement('a')
+              a.href = picture.url
+              a.download = 'split.png'
+              a.click()
+            }}
+          />
+        )}
       </View>
+      {!!shareError && <Txt size={14} color={V2.over} accessibilityRole="alert">{shareError}</Txt>}
     </>
+  )
+}
+
+/** The picture sent with a split, the same card the web app draws (src/lib/splitPicture.ts). */
+function PictureCard({ words }: { words: SplitPictureText }) {
+  return (
+    <View style={{ aspectRatio: 1, backgroundColor: '#DCECE2', padding: 18, justifyContent: 'space-between' }}>
+      <View style={{ flex: 1, backgroundColor: V2.white, borderRadius: 16, paddingTop: 16, paddingHorizontal: 14, paddingBottom: 13, justifyContent: 'space-between' }}>
+        <View style={{ paddingHorizontal: 4 }}>
+          <Txt weight="medium" size={11} color={V2.muted}>We split</Txt>
+          <Txt weight="semibold" size={23} numberOfLines={1} adjustsFontSizeToFit>{words.title}</Txt>
+          {!!words.place && <Txt size={11} color={V2.muted} numberOfLines={1}>{words.place}</Txt>}
+        </View>
+        <View style={{ paddingHorizontal: 4 }}>
+          <Txt weight="medium" size={11} color={V2.muted}>Total bill</Txt>
+          <Txt weight="semibold" size={29} numberOfLines={1} adjustsFontSizeToFit style={num}>{words.total}</Txt>
+        </View>
+        <View style={{ backgroundColor: V2.green, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 8 }}>
+          <Txt weight="medium" size={11} color="#D5E8DC">{words.owing}</Txt>
+          <Txt weight="semibold" size={24} color={V2.white} numberOfLines={1} adjustsFontSizeToFit style={num}>{words.settled ? 'Thank you!' : words.amount}</Txt>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 14 }}>
+        <Image source={LOGO} style={{ width: 20, height: 20, borderRadius: 5 }} />
+        <Txt weight="medium" size={11}>{PICTURE_FOOTER}</Txt>
+      </View>
+    </View>
   )
 }
 

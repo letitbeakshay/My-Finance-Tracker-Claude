@@ -1,7 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
-import { LinearGradient } from 'expo-linear-gradient'
 import { format, parseISO } from 'date-fns'
 import { ArrowDownLeft, Bell, CalendarDays, ChevronRight, CreditCard, FileText, HandHeart, PiggyBank, Plus, ReceiptText, Target, Users } from 'lucide-react-native'
 import { formatCurrency, setCurrency } from '@shared/lib/currency'
@@ -11,6 +10,7 @@ import { useHomeSummary, type Change, type RecentRow } from '@shared/hooks/useHo
 import { useSettings, useSplitEvents, useSplits } from '@shared/hooks/useLiveData'
 import { friendBalances, type Split } from '@shared/lib/splits'
 import { HeroFill, Screen, Txt, useIsWide } from '@/components/ui'
+import { ProfilePhoto } from '@/components/ProfilePhoto'
 import { notify } from '@/components/kit'
 import { openSection } from '@/components/section'
 import { useAuth } from '@/lib/auth'
@@ -38,8 +38,8 @@ export default function HomeScreen() {
 
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 48, marginBottom: 28 }}>
-      <Pressable onPress={() => router.navigate('/settings')} accessibilityRole="button" accessibilityLabel="Your profile" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <Txt weight="semibold" size={17} color={t.onPrimary}>{(name?.trim()[0] ?? 'Y').toUpperCase()}</Txt>
+      <Pressable onPress={() => router.navigate('/settings')} accessibilityRole="button" accessibilityLabel="Your profile" style={{ width: 44, height: 44, borderRadius: 22 }}>
+        <ProfilePhoto name={name} size={44} textSize={17} />
       </Pressable>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt size={13} color={t.secondary}>{greeting(now)}</Txt>
@@ -150,8 +150,7 @@ function ActionTile({ label, tone, icon, onPress }: { label: string; tone: keyof
   const c = ACTION_COLOR[tone]
   const plain = tone === 'plain'
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ flex: 1, minWidth: 0, height: 82, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fff', boxShadow: `inset 0px 0px 0px 1px ${c.ring}` }, pressed && { transform: [{ scale: 0.95 }] }]}>
-      {!plain && <LinearGradient colors={['#FFFFFF', c.tint]} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ flex: 1, minWidth: 0, height: 82, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.tint, boxShadow: `inset 0px 0px 0px 1px ${c.ring}` }, pressed && { transform: [{ scale: 0.95 }] }]}>
       <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: plain ? c.soft : c.ink }}>{icon(plain ? c.ink : '#fff')}</View>
       <Txt weight="semibold" size={13} color={t.text} numberOfLines={1}>{label}</Txt>
     </Pressable>
@@ -186,8 +185,7 @@ function SumTile({ label, value, tint, change, goodWhenUp, onPress }: { label: s
   const t = useTheme()
   const good = change ? change.up === goodWhenUp : true
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ flex: 1, minWidth: 0, borderRadius: 22, overflow: 'hidden', padding: 16, gap: 4, backgroundColor: '#fff', boxShadow: SHADOW }, pressed && { transform: [{ scale: 0.98 }] }]}>
-      <LinearGradient colors={['#FFFFFF', tint]} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ flex: 1, minWidth: 0, borderRadius: 22, overflow: 'hidden', padding: 16, gap: 4, backgroundColor: tint, boxShadow: SHADOW }, pressed && { transform: [{ scale: 0.98 }] }]}>
       <Txt size={14} color={t.secondary}>{label}</Txt>
       <Txt weight="semibold" size={23} numberOfLines={1} adjustsFontSizeToFit style={{ letterSpacing: -0.4, fontVariant: ['tabular-nums'] }}>{money(value)}</Txt>
       <Txt weight="medium" size={13} numberOfLines={2} color={change ? (good ? t.positive : t.danger) : t.secondary}>
@@ -222,8 +220,7 @@ function Glance({ tone, icon, label, value, status, onPress }: { tone: keyof typ
   const t = useTheme()
   const c = GLANCE_COLOR[tone]
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}, ${status}`} style={({ pressed }) => [{ flexBasis: '45%', flexGrow: 1, minWidth: 0, borderRadius: 22, overflow: 'hidden', padding: 16, gap: 10, backgroundColor: '#fff', boxShadow: SHADOW }, pressed && { transform: [{ scale: 0.98 }] }]}>
-      <LinearGradient colors={['#FFFFFF', c.tint]} start={{ x: 0.3, y: 0 }} end={{ x: 0.7, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}, ${status}`} style={({ pressed }) => [{ flexBasis: '45%', flexGrow: 1, minWidth: 0, borderRadius: 22, overflow: 'hidden', padding: 16, gap: 10, backgroundColor: c.tint, boxShadow: SHADOW }, pressed && { transform: [{ scale: 0.98 }] }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ink }}>{icon('#fff')}</View>
         <ChevronRight size={18} color={t.secondary} strokeWidth={1.75} />

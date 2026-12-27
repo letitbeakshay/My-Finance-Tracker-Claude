@@ -7,6 +7,7 @@ import {
   LayoutDashboard, PiggyBank, ReceiptText, Share2, Target, type LucideIcon,
 } from 'lucide-react-native'
 import { HeroCard, Pill, Txt, useIsWide } from '@/components/ui'
+import { ProfilePhoto } from '@/components/ProfilePhoto'
 import { Money } from '@/components/home'
 import { greeting } from '@/lib/month'
 import { useTheme } from '@/theme'
@@ -70,10 +71,7 @@ export function DashHeader({ section, month, onMonth, name, onAddLoan }: { secti
     <View style={{ gap: 16, marginBottom: 24, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', justifyContent: 'space-between' }}>
       {overview && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ position: 'absolute', inset: 0, backgroundColor: t.primary }} />
-            <Txt weight="semibold" size={17} color={t.onPrimary}>{(name?.trim()[0] ?? 'Y').toUpperCase()}</Txt>
-          </View>
+          <ProfilePhoto name={name} size={44} textSize={17} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Txt size={13} color={t.secondary}>{greeting()}</Txt>
             <Txt weight="semibold" size={wide ? 20 : 17} numberOfLines={1}>{name?.trim().split(/\s+/)[0] || 'Welcome back'}</Txt>
