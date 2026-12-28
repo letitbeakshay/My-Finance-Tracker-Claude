@@ -355,6 +355,17 @@ function showCodeStep(form: HTMLFormElement, email: string, source: string) {
 const params = new URLSearchParams(location.search)
 const campaign = params.get('utm_source') || params.get('ref') || ''
 
+// Count the visit: once a day per browser, only as a number per link. Nothing about the visitor is sent.
+try {
+  const today = new Date().toISOString().slice(0, 10) + ' ' + campaign
+  if (import.meta.env.PROD && localStorage.getItem('fp_counted') !== today) {
+    localStorage.setItem('fp_counted', today)
+    rpc('count_visit', { p_ref: campaign }).catch(() => undefined)
+  }
+} catch {
+  /* private mode: not counted */
+}
+
 document.querySelectorAll<HTMLFormElement>('form.join').forEach((form) => {
   const input = form.querySelector<HTMLInputElement>('input[name="email"]')!
   const note = form.querySelector<HTMLElement>('.form-note')!

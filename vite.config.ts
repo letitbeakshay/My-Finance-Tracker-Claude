@@ -10,10 +10,11 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
   build: {
     rollupOptions: {
-      // The app, plus the public landing page with the waiting list at /welcome/.
+      // The app, the public landing page with the waiting list at /welcome/, and the admin panel at /admin/.
       input: {
         main: path.resolve(__dirname, 'index.html'),
         welcome: path.resolve(__dirname, 'welcome/index.html'),
+        admin: path.resolve(__dirname, 'admin/index.html'),
       },
     },
   },
@@ -45,7 +46,9 @@ export default defineConfig({
       },
       workbox: {
         // Let the landing page load as itself instead of the app's offline page.
-        navigateFallbackDenylist: [/\/welcome(\/|$)/],
+        navigateFallbackDenylist: [/\/welcome(\/|$)/, /\/admin(\/|$)/],
+        // The admin panel is not part of the app people install.
+        globIgnores: ['**/node_modules/**/*', 'admin/**', 'assets/admin-*'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
         // A new version takes over at once and old copies are cleared away.
         skipWaiting: true,

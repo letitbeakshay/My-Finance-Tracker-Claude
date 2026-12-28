@@ -290,16 +290,16 @@ function useCountdown(sentAt: number | null) {
 /**
  * Sign in with the email first: we email a code, and the password is there for anyone who prefers it.
  * Making an account needs an invite code. `inviteToken`: they opened a sharing invite link, which counts as one; it is
- * accepted once they are signed in.
+ * accepted once they are signed in. `joinCode`: they opened a link with an invite code in it, already filled in for them.
  */
-export function AuthScreen({ inviteToken = null }: { inviteToken?: string | null }) {
+export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?: string | null; joinCode?: string }) {
   const [linkProblem] = useState(linkProblemFromUrl)
-  const [step, setStep] = useState<Step>(linkProblem ? 'forgot' : 'email')
+  const [step, setStep] = useState<Step>(linkProblem ? 'forgot' : joinCode ? 'invite' : 'email')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
-  const [invite, setInvite] = useState('')
+  const [invite, setInvite] = useState(joinCode.toUpperCase())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(linkProblem ?? '')
   const [info, setInfo] = useState('')

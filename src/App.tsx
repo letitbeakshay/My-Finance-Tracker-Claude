@@ -331,6 +331,7 @@ function Welcome({ name }: { name?: string }) {
 function App() {
   const legal = legalPageFromUrl()
   const [splitLink] = useState(splitLinkFromUrl)
+  const [joinCode] = useState(() => (DEMO ? '' : (new URLSearchParams(location.search).get('join') ?? '').slice(0, 40)))
   const [inviteToken] = useState(() => (DEMO ? null : takeInviteToken()))
   const { loading, user, recovering, clearRecovery } = useAuth()
   const [emailLink, setEmailLink] = useState(() => (DEMO ? null : emailLinkFromUrl()))
@@ -348,7 +349,7 @@ function App() {
   if (splitLink) return <SplitPublicPage token={splitLink.token} person={splitLink.person} splitKey={splitLink.key} />
   if (loading) return <div className="fixed inset-0 fp-page" aria-busy="true" />
   if (emailLink) return <EmailLinkScreen link={emailLink} onDone={() => setEmailLink(null)} />
-  if (!user) return <AuthScreen inviteToken={inviteToken} />
+  if (!user) return <AuthScreen inviteToken={inviteToken} joinCode={joinCode} />
   if (recovering) return <RecoveryScreen onDone={clearRecovery} />
 
   const name = typeof user.user_metadata?.name === 'string' ? user.user_metadata.name : undefined

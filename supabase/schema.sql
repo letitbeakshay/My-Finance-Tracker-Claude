@@ -962,6 +962,22 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function vault_key_of(uuid) from public, anon, authenticated;
 
+-- Which days each person opened the app, for the admin panel's counts: the day only, nothing about what they did.
+do $$
+begin
+  if to_regclass('public.member_days') is null then
+    create table member_days (
+      user_id uuid not null references auth.users(id) on delete cascade,
+      day date not null default current_date,
+      primary key (user_id, day)
+    );
+    -- Before this was counted: the days they added an expense.
+    insert into member_days (user_id, day) select distinct user_id, created_at::date from expenses where user_id is not null and created_at is not null;
+  end if;
+end $$;
+alter table member_days enable row level security;
+revoke all on member_days from anon, authenticated;
+
 -- The signed-in person's own key, made the first time they ask.
 create or replace function vault_open() returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -973,6 +989,7 @@ begin
     if not exists (select 1 from shares where lower(invite_email) = share_me_email()) then raise exception 'invite_needed'; end if;
     insert into app_members (user_id, code) values (me, 'shared') on conflict do nothing;
   end if;
+  insert into member_days (user_id) values (me) on conflict do nothing;
   insert into vault_keys (user_id) values (me) on conflict do nothing;
   select * into k from vault_keys where user_id = me for update;
   if k.secret_id is null then
@@ -1343,6 +1360,232 @@ begin
 end $$;
 revoke all on function redeem_invite(text) from public, anon;
 grant execute on function redeem_invite(text) to authenticated;
+
+-- ---------------------------------------------------------------- Admin panel (/admin/)
+-- Counts, emails and dates only: nobody's records or amounts are readable here (they are encrypted anyway).
+-- Add an admin with: node scripts/add-admin.mjs someone@example.com
+create table if not exists admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  first_hash text,                            -- the password we made for them; until it changes they can only change it
+  created_at timestamptz not null default now()
+);
+alter table admins enable row level security;
+revoke all on admins from anon, authenticated;
+
+alter table invite_codes add column if not exists made_by text;
+alter table invite_codes add column if not exists for_email text;   -- the person on the wait list it was made for
+alter table invite_codes add column if not exists ref text;         -- the affiliate link it belongs to
+
+-- Affiliate links: https://faithfulportion.site/?ref=<slug>
+create table if not exists ref_links (
+  slug text primary key check (slug ~ '^[a-z0-9-]{2,40}$'),
+  name text not null,
+  active boolean not null default true,
+  made_by text,
+  created_at timestamptz not null default now()
+);
+alter table ref_links enable row level security;
+revoke all on ref_links from anon, authenticated;
+
+-- How many people opened the front page each day, and through which link ('' is no link). Only a count is kept.
+create table if not exists site_visits (
+  day date not null default current_date,
+  ref text not null default '',
+  visits int not null default 0,
+  primary key (day, ref)
+);
+alter table site_visits enable row level security;
+revoke all on site_visits from anon, authenticated;
+
+create or replace function count_visit(p_ref text default '') returns void
+language plpgsql security definer set search_path = public as $$
+declare r text := lower(trim(coalesce(p_ref, '')));
+begin
+  if not exists (select 1 from ref_links where slug = r and active) then r := ''; end if;
+  insert into site_visits (day, ref, visits) values (current_date, r, 1)
+  on conflict (day, ref) do update set visits = site_visits.visits + 1;
+end $$;
+revoke all on function count_visit(text) from public;
+grant execute on function count_visit(text) to anon, authenticated;
+
+-- Internal: stops anyone who is not an admin, or who has not yet replaced the password they were given.
+create or replace function admin_guard() returns text
+language plpgsql stable security definer set search_path = public as $$
+declare a admins; u auth.users;
+begin
+  select * into a from admins where user_id = auth.uid();
+  if not found then raise exception 'not_admin'; end if;
+  select * into u from auth.users where id = a.user_id;
+  if a.first_hash is not null and a.first_hash = u.encrypted_password then raise exception 'change_password'; end if;
+  return u.email;
+end $$;
+revoke all on function admin_guard() from public, anon, authenticated;
+
+create or replace function admin_me() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('admin', a.user_id is not null, 'email', u.email,
+    'must_change', a.first_hash is not null and a.first_hash = u.encrypted_password)
+  from auth.users u left join admins a on a.user_id = u.id where u.id = auth.uid()
+$$;
+
+create or replace function admin_overview(p_days int default 30) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare n int := least(greatest(p_days, 7), 90); since date := current_date - (least(greatest(p_days, 7), 90) - 1);
+begin
+  perform admin_guard();
+  return jsonb_build_object(
+    'members', (select count(*) from app_members),
+    'waitlist', (select count(*) from waitlist),
+    'waitlist_confirmed', (select count(*) from waitlist where verified_at is not null),
+    'active_week', (select count(distinct user_id) from member_days where day > current_date - 7),
+    'codes_left', (select coalesce(sum(max_uses - uses), 0) from invite_codes where expires_at is null or expires_at > now()),
+    'visits_since', (select min(day) from site_visits),
+    'days', (select jsonb_agg(jsonb_build_object('day', d::date,
+        'visits', (select coalesce(sum(visits), 0) from site_visits where day = d::date),
+        'joins', (select count(*) from waitlist where created_at::date = d::date),
+        'accounts', (select count(*) from app_members m join auth.users u on u.id = m.user_id where u.created_at::date = d::date),
+        'active', (select count(*) from member_days where day = d::date)) order by d)
+      from generate_series(since, current_date, interval '1 day') d));
+end $$;
+
+create or replace function admin_codes() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  return coalesce((select jsonb_agg(jsonb_build_object('code', c.code, 'label', c.label, 'uses', c.uses, 'max_uses', c.max_uses,
+      'expires_at', c.expires_at, 'created_at', c.created_at, 'made_by', c.made_by, 'for_email', c.for_email, 'ref', c.ref,
+      'stopped', c.expires_at is not null and c.expires_at <= now(),
+      'used_by', (select coalesce(jsonb_agg(u.email order by m.joined_at), '[]') from app_members m join auth.users u on u.id = m.user_id where m.code = c.code))
+      order by c.created_at desc, c.code)
+    from invite_codes c), '[]');
+end $$;
+
+create or replace function admin_make_codes(p_count int, p_label text default null, p_uses int default 1, p_days int default null)
+returns text[]
+language plpgsql security definer set search_path = public as $$
+declare me text := admin_guard(); made text[];
+begin
+  if p_count not between 1 and 50 then raise exception 'You can make up to 50 codes at a time.'; end if;
+  if p_uses not between 1 and 1000 then raise exception 'A code can be for up to 1,000 people.'; end if;
+  if p_days is not null and p_days not between 1 and 365 then raise exception 'Choose between 1 and 365 days.'; end if;
+  select array_agg(code) into made from make_invite_codes(p_count, nullif(left(trim(coalesce(p_label, '')), 80), ''), p_uses, p_days);
+  update invite_codes set made_by = me where code = any (made);
+  return made;
+end $$;
+
+create or replace function admin_stop_code(p_code text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  update invite_codes set expires_at = now() where code = p_code and (expires_at is null or expires_at > now());
+end $$;
+
+create or replace function admin_links() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  return coalesce((select jsonb_agg(jsonb_build_object('slug', l.slug, 'name', l.name, 'active', l.active, 'created_at', l.created_at,
+      'code', (select c.code from invite_codes c where c.ref = l.slug and c.uses < c.max_uses and (c.expires_at is null or c.expires_at > now()) order by c.created_at desc limit 1),
+      'visits', (select coalesce(sum(visits), 0) from site_visits where ref = l.slug),
+      'joins', (select count(*) from waitlist w where lower(split_part(w.source, ':', 2)) = l.slug),
+      'accounts', (select count(*) from app_members m join auth.users u on u.id = m.user_id
+        where exists (select 1 from invite_codes c where c.code = m.code and c.ref = l.slug)
+           or exists (select 1 from waitlist w where lower(w.email) = lower(u.email) and lower(split_part(w.source, ':', 2)) = l.slug)))
+      order by l.created_at desc)
+    from ref_links l), '[]');
+end $$;
+
+-- With p_people, the link also gets its own invite code for that many people, so they can skip the wait list.
+create or replace function admin_make_link(p_name text, p_slug text, p_people int default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare me text := admin_guard(); c text; s text := lower(trim(coalesce(p_slug, ''))); n text := left(trim(coalesce(p_name, '')), 80);
+begin
+  if n = '' then raise exception 'Please enter a name.'; end if;
+  if s !~ '^[a-z0-9-]{2,40}$' then raise exception 'Use 2 to 40 letters, numbers or dashes for the link.'; end if;
+  if p_people is not null and p_people not between 1 and 1000 then raise exception 'A link can let in up to 1,000 people.'; end if;
+  if exists (select 1 from ref_links where slug = s) then raise exception 'There is already a link ending in %.', s; end if;
+  insert into ref_links (slug, name, made_by) values (s, n, me);
+  if p_people is not null then
+    select code into c from make_invite_codes(1, n, p_people);
+    update invite_codes set ref = s, made_by = me where code = c;
+  end if;
+  return s;
+end $$;
+
+-- Turning a link off stops counting it and stops its invite code. What it already brought in is kept.
+create or replace function admin_set_link(p_slug text, p_active boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  update ref_links set active = p_active where slug = p_slug;
+  if not p_active then update invite_codes set expires_at = now() where ref = p_slug and (expires_at is null or expires_at > now()); end if;
+end $$;
+
+create or replace function admin_waitlist() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  return coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'email', w.email, 'created_at', w.created_at,
+      'confirmed', w.verified_at is not null, 'ref', nullif(split_part(coalesce(w.source, ''), ':', 2), ''),
+      'code', (select c.code from invite_codes c where lower(c.for_email) = lower(w.email) and c.uses < c.max_uses and (c.expires_at is null or c.expires_at > now()) order by c.created_at desc limit 1),
+      'joined', exists (select 1 from app_members m join auth.users u on u.id = m.user_id where lower(u.email) = lower(w.email)))
+      order by w.created_at desc)
+    from waitlist w), '[]');
+end $$;
+
+-- A code for one person on the wait list; asking again gives the same one while it is unused.
+create or replace function admin_invite_waiting(p_id bigint) returns text
+language plpgsql security definer set search_path = public as $$
+declare me text := admin_guard(); w waitlist; c text;
+begin
+  select * into w from waitlist where id = p_id for update;
+  if not found then raise exception 'That person is no longer on the list.'; end if;
+  select code into c from invite_codes where lower(for_email) = lower(w.email) and uses < max_uses and (expires_at is null or expires_at > now()) limit 1;
+  if c is null then
+    select code into c from make_invite_codes(1, w.email);
+    update invite_codes set for_email = w.email, made_by = me where code = c;
+  end if;
+  return c;
+end $$;
+
+create or replace function admin_people() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  return coalesce((select jsonb_agg(jsonb_build_object('email', u.email, 'name', u.raw_user_meta_data->>'name', 'created_at', u.created_at,
+      'member', m.user_id is not null, 'admin', exists (select 1 from admins a where a.user_id = u.id),
+      'via', case when m.code = 'shared' then 'Shared by a member' else (select coalesce(c.label, 'Invite code') from invite_codes c where c.code = m.code) end,
+      'last_day', (select max(day) from member_days d where d.user_id = u.id),
+      'days_30', (select count(*) from member_days d where d.user_id = u.id and day > current_date - 30))
+      order by u.created_at desc)
+    from auth.users u left join app_members m on m.user_id = u.id), '[]');
+end $$;
+
+create or replace function admin_activity() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  return coalesce((select jsonb_agg(to_jsonb(x) order by x.at desc) from (
+    select * from (
+      select 'account' as kind, u.created_at as at, u.email::text as who, null::text as detail from auth.users u join app_members m on m.user_id = u.id
+      union all select 'waitlist', w.created_at, w.email, nullif(split_part(coalesce(w.source, ''), ':', 2), '') from waitlist w
+      union all select 'code', min(c.created_at), c.made_by, count(*)::text || case when count(*) = 1 then ' code' else ' codes' end || coalesce(' for ' || c.label, '')
+        from invite_codes c where c.made_by is not null group by c.made_by, c.label, c.created_at
+      union all select 'link', l.created_at, l.made_by, l.name from ref_links l
+      union all select 'feedback', f.created_at, u.email, f.message from feedback f left join auth.users u on u.id = f.user_id
+    ) e order by e.at desc limit 150) x), '[]');
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['admin_me()', 'admin_overview(int)', 'admin_codes()', 'admin_make_codes(int,text,int,int)', 'admin_stop_code(text)',
+    'admin_links()', 'admin_make_link(text,text,int)', 'admin_set_link(text,boolean)', 'admin_waitlist()', 'admin_invite_waiting(bigint)',
+    'admin_people()', 'admin_activity()'] loop
+    execute 'revoke all on function ' || f || ' from public, anon';
+    execute 'grant execute on function ' || f || ' to authenticated';
+  end loop;
+end $$;
 
 -- Make the API pick up any new tables and columns straight away.
 notify pgrst, 'reload schema';

@@ -3,6 +3,7 @@
 //
 //   /            the landing page with the waiting list
 //   /app/        the app
+//   /admin/      the admin panel (not linked from anywhere, and kept out of search results)
 //   /welcome/    old landing-page address, sends people to /
 //   /sw.js       retires the app's old offline worker that was briefly installed at the root
 //
@@ -56,6 +57,14 @@ writeFileSync(
     '<meta http-equiv="refresh" content="0; url=/"><link rel="canonical" href="/">' +
     '<script>location.replace("/" + location.search + location.hash)</script>',
 )
+
+// The admin panel sits at the top level, outside the app's offline worker.
+mkdirSync(join(dist, 'admin'))
+writeFileSync(
+  join(dist, 'admin', 'index.html'),
+  readFileSync(join(app, 'admin', 'index.html'), 'utf8').replace(/<link rel="manifest"[^>]*>/g, ''),
+)
+rmSync(join(app, 'admin'), { recursive: true })
 
 // 5. For a short while the app's offline worker lived at /sw.js and claimed the whole site. This
 //    replacement removes itself and reloads open pages, so those visitors see the landing page.

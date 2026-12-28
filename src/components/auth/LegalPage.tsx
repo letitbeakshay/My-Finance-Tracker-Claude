@@ -4,7 +4,7 @@ import { APP_NAME, SUPPORT_EMAIL } from '../../lib/config'
 
 export type LegalKind = 'privacy' | 'terms'
 
-const UPDATED = '16 November 2026'
+const UPDATED = '28 December 2026'
 
 function H({ children }: { children: ReactNode }) {
   return <h2 className="text-white text-[18px] font-bold mt-8 mb-2">{children}</h2>
@@ -67,7 +67,7 @@ function Privacy() {
         Your records are tied to your account, and other people who use the app cannot see yours unless you choose to share with them. Amounts, names, notes and similar details are encrypted in the app before they are saved, so our database holds only scrambled text, and we do not look at your records. The keys are stored separately and are given to your app when you sign in. That is what lets you get back to your records after resetting your password. It also means that opening someone's records on our side is technically possible, but only as a deliberate step, which we would not take without your permission unless the law required it.
       </P>
       <P>
-        Without opening anything, we can see some basics: your email address and first name, the dates on your records, how many there are, and which ones belong together. Feedback you send us is readable, so we can answer it.
+        Without opening anything, we can see some basics: your email address and first name, the dates on your records, how many there are, and which ones belong together. We also keep which days you opened the app, how you were invited, and how many people visit our front page each day (a number only). Feedback you send us is readable, so we can answer it.
       </P>
 
       <H>Where it is kept</H>
