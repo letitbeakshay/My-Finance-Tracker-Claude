@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { BottomSheet } from '../ui/BottomSheet'
 import { Button } from '../ui/button'
@@ -15,52 +15,79 @@ interface NewCategorySheetProps {
   parents?: Category[]
   /** A starting name for a new category (e.g. what you just searched for). */
   defaultName?: string
+  /** Adds a sub-category inside this group, instead of asking where it goes. */
+  under?: Category
 }
 
-export function NewCategorySheet({ open, onClose, onCreated, initial, parents, defaultName }: NewCategorySheetProps) {
+export function NewCategorySheet({ open, onClose, onCreated, initial, parents, defaultName, under }: NewCategorySheetProps) {
   const [name, setName] = useState(initial?.name ?? '')
   const [icon, setIcon] = useState(initial?.icon ?? 'i:box')
   const [parentId, setParentId] = useState<string | null>(initial?.parentId ?? null)
 
-  // Opening to add a category you just searched for starts with that name filled in.
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  // Set at once, before the button has time to look disabled, so quick repeated taps save only one.
+  const busy = useRef(false)
+
+  // A new category starts fresh each time: with the name you just searched for, and inside the group you opened it from.
+  const underId = under?.id ?? null
+  const underIcon = under?.icon?.startsWith('i:') ? under.icon : 'i:box'
   useEffect(() => {
-    if (open && !initial && defaultName) setName(defaultName)
-  }, [open, initial, defaultName])
+    if (!open || initial) return
+    setName(defaultName ?? '')
+    setParentId(underId)
+    setIcon(underIcon)
+    setError('')
+  }, [open, initial, defaultName, underId, underIcon])
 
   async function handleSave() {
-    if (!name.trim()) return
-    if (initial) {
-      await categoryRepo.rename(initial.id, name.trim(), icon)
-      if (parents && (initial.parentId ?? null) !== parentId) await categoryRepo.setParent(initial.id, parentId)
-      onCreated({ ...initial, name: name.trim(), icon, parentId: parentId ?? undefined })
-    } else {
-      const category = await categoryRepo.add({ name: name.trim(), icon, ...(parentId ? { parentId } : {}) })
-      onCreated(category)
+    const clean = name.trim()
+    if (!clean || busy.current) return
+    busy.current = true
+    setSaving(true)
+    setError('')
+    try {
+      const moved = !!initial && !!parents && (initial.parentId ?? null) !== parentId
+      const renamed = !initial || clean.toLowerCase() !== initial.name.trim().toLowerCase()
+      if ((renamed || moved) && (await categoryRepo.isNameTaken(clean, parentId, initial?.id))) {
+        setError(`You already have “${clean}” here. Choose another name.`)
+        return
+      }
+      if (initial) {
+        await categoryRepo.rename(initial.id, clean, icon)
+        if (moved) await categoryRepo.setParent(initial.id, parentId)
+        onCreated({ ...initial, name: clean, icon, parentId: parentId ?? undefined })
+      } else {
+        onCreated(await categoryRepo.add({ name: clean, icon, ...(parentId ? { parentId } : {}) }))
+      }
+    } catch {
+      setError('Could not save. Check your internet and try again.')
+    } finally {
+      busy.current = false
+      setSaving(false)
     }
-    setName('')
-    setIcon('i:box')
-    setParentId(null)
   }
+
+  const title = initial ? 'Edit category' : under ? 'New sub-category' : 'New category'
 
   const pill = (on: boolean) =>
     `h-10 px-4 rounded-full text-[14px] font-medium transition-colors duration-[var(--duration-quick)] ${on ? 'bg-primary text-onfill' : 'bg-card text-white'}`
 
   return (
-    <BottomSheet open={open} onClose={onClose} label={initial ? 'Edit category' : 'New category'}>
-      <h2 className="text-white text-[22px] font-semibold leading-tight tracking-[-0.015em] mb-[18px]">
-        {initial ? 'Edit category' : 'New category'}
-      </h2>
+    <BottomSheet open={open} onClose={onClose} label={title}>
+      <h2 className="text-white text-[22px] font-semibold leading-tight tracking-[-0.015em]">{title}</h2>
+      {under && !initial && <p className="text-secondary text-[14px] mt-1">Inside {under.name}</p>}
 
       <Input
         autoFocus
         value={name}
         onChange={(e) => setName(e.target.value)}
-        aria-label="Category name"
-        placeholder="Category name"
-        className="w-full h-[58px] bg-card border-0 rounded-[18px] px-[18px] text-white text-[17px] font-[550] shadow-[inset_0_0_0_2px_#317352] mb-[18px]"
+        aria-label={under ? 'Sub-category name' : 'Category name'}
+        placeholder={under ? 'Sub-category name' : 'Category name'}
+        className="mt-[18px] w-full h-[58px] bg-card border-0 rounded-[18px] px-[18px] text-white text-[17px] font-[550] shadow-[inset_0_0_0_2px_#317352] mb-[18px]"
       />
 
-      {parents && parents.length > 0 && (
+      {!under && parents && parents.length > 0 && (
         <div className="mb-[18px]">
           <p className="text-secondary text-[14px] font-medium mb-2.5">Place it under</p>
           <div className="flex flex-wrap gap-2">
@@ -98,8 +125,9 @@ export function NewCategorySheet({ open, onClose, onCreated, initial, parents, d
         })}
       </div>
 
-      <Button onClick={handleSave} disabled={!name.trim()} className="disabled:opacity-100 disabled:bg-[#d6e2da] disabled:text-secondary">
-        {initial ? 'Save changes' : 'Create category'}
+      {error && <p role="alert" className="text-danger text-[14px] mb-3">{error}</p>}
+      <Button onClick={handleSave} disabled={!name.trim() || saving} className="disabled:opacity-100 disabled:bg-[#d6e2da] disabled:text-secondary">
+        {saving ? 'Saving…' : initial ? 'Save changes' : under ? 'Add sub-category' : 'Create category'}
       </Button>
     </BottomSheet>
   )

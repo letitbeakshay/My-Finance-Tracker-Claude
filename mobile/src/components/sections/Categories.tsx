@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, TextInput, View, type GestureResponderHandlers } from 'react-native'
 import { ChevronDown, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react-native'
 import { categoryRepo } from '@shared/db/repository'
@@ -38,6 +38,7 @@ export function CategoryManager({ adding, onAddClose }: { adding: boolean; onAdd
   const tree = useMemo(() => buildTree(m.categories.filter((c) => !c.archived)), [m.categories])
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<Category | null>(null)
+  const [under, setUnder] = useState<Category | null>(null)
   const [removing, setRemoving] = useState<{ category: Category; children: Category[] } | null>(null)
   const tops = tree.map((n) => n.category)
 
@@ -62,12 +63,14 @@ export function CategoryManager({ adding, onAddClose }: { adding: boolean; onAdd
             handle={handle}
             open={open.has(node.category.id)}
             onToggle={() => toggle(node.category.id)}
+            onAdd={() => setUnder(node.category)}
             onEdit={setEditing}
             onDelete={(c, children) => setRemoving({ category: c, children })}
           />
         )}
       />
-      {adding && <CategoryForm key="new" tops={tops} onClose={onAddClose} />}
+      {adding && <CategoryForm key="new" tops={tops} onClose={onAddClose} onSaved={(c) => c.parentId && setOpen((s) => new Set(s).add(c.parentId as string))} />}
+      {under && <CategoryForm key={`under-${under.id}`} under={under} onClose={() => setUnder(null)} />}
       {editing && (
         <CategoryForm
           key={editing.id}
@@ -97,7 +100,7 @@ function Grip({ handle, name, gapRight = 0 }: { handle: GestureResponderHandlers
   )
 }
 
-function GroupCard({ node, handle, open, onToggle, onEdit, onDelete }: { node: CategoryNode; handle: GestureResponderHandlers; open: boolean; onToggle: () => void; onEdit: (c: Category) => void; onDelete: (c: Category, children: Category[]) => void }) {
+function GroupCard({ node, handle, open, onToggle, onAdd, onEdit, onDelete }: { node: CategoryNode; handle: GestureResponderHandlers; open: boolean; onToggle: () => void; onAdd: () => void; onEdit: (c: Category) => void; onDelete: (c: Category, children: Category[]) => void }) {
   const t = useTheme()
   const { category, children } = node
   const [progress] = useState(() => new Animated.Value(open ? 1 : 0))
@@ -134,7 +137,7 @@ function GroupCard({ node, handle, open, onToggle, onEdit, onDelete }: { node: C
       <Animated.View style={{ height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, contentH] }), opacity: progress, overflow: 'hidden' }} aria-hidden={!open}>
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0 }} onLayout={(e) => setContentH(e.nativeEvent.layout.height)} pointerEvents={open ? 'auto' : 'none'}>
           {children.length === 0 ? (
-            <Txt size={14} color={t.secondary} style={{ paddingLeft: 40, paddingRight: 12, paddingTop: 4, paddingBottom: 12 }}>No sub-categories. Tap + to add one under {category.name}.</Txt>
+            <Txt size={14} color={t.secondary} style={{ paddingLeft: 40, paddingRight: 12, paddingTop: 4, paddingBottom: 4 }}>No sub-categories yet.</Txt>
           ) : (
             <DragList<Category>
               items={children}
@@ -155,6 +158,10 @@ function GroupCard({ node, handle, open, onToggle, onEdit, onDelete }: { node: C
               )}
             />
           )}
+          <Pressable onPress={onAdd} accessibilityRole="button" accessibilityLabel={`Add sub-category to ${category.name}`} style={({ pressed }) => ({ alignSelf: 'flex-start', height: 44, marginLeft: 36, marginTop: 4, marginBottom: 8, paddingLeft: 12, paddingRight: 16, borderRadius: 22, backgroundColor: '#EDF3EF', flexDirection: 'row', alignItems: 'center', gap: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <Plus size={18} color={t.text} strokeWidth={2} />
+            <Txt weight="semibold" size={14}>Add sub-category</Txt>
+          </Pressable>
         </View>
       </Animated.View>
     </View>
@@ -192,47 +199,64 @@ function RemoveSheet({ category, children, onClose }: { category: Category; chil
   )
 }
 
-/** The V2 New category sheet: a name, where it sits, and an icon. */
-function CategoryForm({ initial, tops, onClose }: { initial?: Category; tops?: Category[]; onClose: () => void }) {
+/** The V2 New category sheet: a name, where it sits, and an icon. With `under`, it adds a sub-category inside that group. */
+export function CategoryForm({ initial, tops, under, defaultName = '', onClose, onSaved }: { initial?: Category; tops?: Category[]; under?: Category; defaultName?: string; onClose: () => void; onSaved?: (c: Category) => void }) {
   const t = useTheme()
-  const [name, setName] = useState(initial?.name ?? '')
-  const [icon, setIcon] = useState(initial?.icon?.startsWith('i:') ? initial.icon : 'i:tag')
-  const [parentId, setParentId] = useState<string | undefined>(initial?.parentId)
+  const [name, setName] = useState(initial?.name ?? defaultName)
+  const [icon, setIcon] = useState([initial?.icon, under?.icon].find((i) => i?.startsWith('i:')) ?? 'i:tag')
+  const [parentId, setParentId] = useState<string | undefined>(initial?.parentId ?? under?.id)
   const [busy, setBusy] = useState(false)
+  // Set at once, before the button has time to look disabled, so quick repeated taps save only one.
+  const saving = useRef(false)
   const [error, setError] = useState('')
   const [gridW, setGridW] = useState(0)
 
   async function save() {
-    if (!name.trim()) return setError('Give it a name.')
+    const clean = name.trim()
+    if (!clean) return setError('Give it a name.')
+    if (saving.current) return
+    saving.current = true
     setBusy(true)
+    setError('')
     try {
-      if (initial) {
-        await categoryRepo.rename(initial.id, name.trim(), icon)
-        if (tops && (initial.parentId ?? undefined) !== parentId) await categoryRepo.setParent(initial.id, parentId ?? null)
+      const moved = !!initial && !!tops && (initial.parentId ?? undefined) !== parentId
+      const renamed = !initial || clean.toLowerCase() !== initial.name.trim().toLowerCase()
+      if ((renamed || moved) && (await categoryRepo.isNameTaken(clean, parentId ?? null, initial?.id))) {
+        setError(`You already have “${clean}” here. Choose another name.`)
       } else {
-        await categoryRepo.add({ name: name.trim(), icon, ...(parentId ? { parentId } : {}) })
+        let saved: Category
+        if (initial) {
+          await categoryRepo.rename(initial.id, clean, icon)
+          if (moved) await categoryRepo.setParent(initial.id, parentId ?? null)
+          saved = { ...initial, name: clean, icon, parentId }
+        } else {
+          saved = await categoryRepo.add({ name: clean, icon, ...(parentId ? { parentId } : {}) })
+        }
+        onSaved?.(saved)
+        onClose()
       }
-      onClose()
     } catch (e) {
       setError(errorText(e))
-      setBusy(false)
     }
+    saving.current = false
+    setBusy(false)
   }
 
   const pill = (on: boolean) => ({ height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center' as const, backgroundColor: on ? t.primary : t.card })
   const otherTops = (tops ?? []).filter((c) => c.id !== initial?.id)
   return (
-    <Sheet open onClose={onClose} title={initial ? 'Edit category' : 'New category'}>
+    <Sheet open onClose={onClose} title={initial ? 'Edit category' : under ? 'New sub-category' : 'New category'}>
+      {under && <Txt size={14} color={t.secondary} style={{ marginTop: -12 }}>{`Inside ${under.name}`}</Txt>}
       <TextInput
         value={name}
         onChangeText={setName}
-        placeholder="Category name"
+        placeholder={under ? 'Sub-category name' : 'Category name'}
         placeholderTextColor={t.tertiary}
-        accessibilityLabel="Category name"
+        accessibilityLabel={under ? 'Sub-category name' : 'Category name'}
         autoFocus={!initial}
         style={[{ height: 58, paddingHorizontal: 18, borderRadius: 18, backgroundColor: t.card, borderWidth: 2, borderColor: t.primary, fontFamily: FONT.medium, fontSize: 17, color: t.text }, NO_OUTLINE]}
       />
-      {tops && otherTops.length > 0 && (
+      {!under && tops && otherTops.length > 0 && (
         <View>
           <Txt weight="medium" size={14} color={t.secondary} style={{ marginBottom: 10 }}>Place it under</Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -261,7 +285,7 @@ function CategoryForm({ initial, tops, onClose }: { initial?: Category; tops?: C
         </View>
       </View>
       {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
-      <Button title={initial ? 'Save changes' : 'Create category'} onPress={save} loading={busy} disabled={!name.trim()} style={{ height: 56 }} />
+      <Button title={initial ? 'Save changes' : under ? 'Add sub-category' : 'Create category'} onPress={save} loading={busy} disabled={!name.trim()} style={{ height: 56 }} />
     </Sheet>
   )
 }

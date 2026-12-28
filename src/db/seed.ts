@@ -30,10 +30,10 @@ export const seededBefore = (uid: string) => cacheGet(`seeded:${uid}`) === '1'
 export function ensureSeededFor(uid: string) {
   return ensureSeeded().then(() => {
     cacheSet(`seeded:${uid}`, '1')
-    // Accounts set up twice by an older version have every category double: put them right, without holding up the app.
-    if (cacheGet(`merged:${uid}`) !== '1')
+    // Categories doubled by an older version (a double set-up, or repeated taps on Save) are put right, without holding up the app.
+    if (cacheGet(`merged2:${uid}`) !== '1')
       mergeDoubledCategories()
-        .then(() => cacheSet(`merged:${uid}`, '1'))
+        .then(() => cacheSet(`merged2:${uid}`, '1'))
         .catch((err) => console.warn('Could not tidy up double categories', err))
   })
 }

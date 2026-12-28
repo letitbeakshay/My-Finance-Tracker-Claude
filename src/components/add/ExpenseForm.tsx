@@ -106,7 +106,7 @@ export function ExpenseForm({ onDone, onCancel, editExpense }: ExpenseFormProps)
             <CategoryPicker
               categories={categories}
               value={effectiveCategoryId}
-              onChange={setCategoryId}
+              onChange={(id) => setCategoryId(id)}
             />
           )}
         </div>

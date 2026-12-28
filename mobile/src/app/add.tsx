@@ -21,6 +21,7 @@ import { NO_OUTLINE, Screen, Txt } from '@/components/ui'
 import { Choice, ChoiceRow, Sheet, confirm, errorText, goBack, toAmount } from '@/components/kit'
 import { CatIcon, DateBox, Field, GreenFill, Label, PillSwitch, Ruler, StepFooter, StepHeader, StepTitle, V2 } from '@/components/addkit'
 import { DragList } from '@/components/DragList'
+import { CategoryForm } from '@/components/sections/Categories'
 import { useMonth } from '@/lib/month'
 import { FONT } from '@/theme'
 
@@ -694,11 +695,17 @@ function Frequent({ m, onSaved }: { m: ReturnType<typeof useMonth>; onSaved: (te
 }
 
 /** "Where did it go?": a card per group with its budget, opening to the kinds below it; or the order to drag. */
-function CategoryCards({ categories, byId, value, onPick, lines, amount }: { categories: Category[]; byId: Map<string, Category>; value?: string; onPick: (c: Category) => void; lines: Map<string, BudgetLine>; amount: number }) {
+function CategoryCards({ categories: saved, byId: savedById, value, onPick, lines, amount }: { categories: Category[]; byId: Map<string, Category>; value?: string; onPick: (c: Category) => void; lines: Map<string, BudgetLine>; amount: number }) {
+  // Ones made here show at once, without waiting for the saved list to catch up.
+  const [made, setMade] = useState<Category[]>([])
+  const categories = useMemo(() => [...saved, ...made.filter((c) => !savedById.has(c.id))], [saved, savedById, made])
+  const byId = useMemo(() => new Map([...savedById, ...categories.map((c) => [c.id, c] as const)]), [savedById, categories])
   const tree = useMemo(() => buildTree(categories), [categories])
   const [query, setQuery] = useState('')
   const [ordering, setOrdering] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  /** Making a new one without leaving the expense: a category, or a sub-category inside `under`. */
+  const [adding, setAdding] = useState<{ under?: Category } | null>(null)
   const chosen = value ? byId.get(value) : undefined
   const effectiveOpen = openId ?? chosen?.parentId ?? null
 
@@ -756,7 +763,14 @@ function CategoryCards({ categories, byId, value, onPick, lines, amount }: { cat
         </View>
       ) : (
         <View style={{ gap: 12 }}>
-          {tokens.length > 0 && visible.length === 0 && <Txt size={14} color={V2.muted} style={{ textAlign: 'center', paddingVertical: 16 }}>{`No category matches “${query.trim()}”.`}</Txt>}
+          {tokens.length > 0 && visible.length === 0 && (
+            <View style={{ borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: V2.dashed, paddingHorizontal: 16, paddingVertical: 22, alignItems: 'center', gap: 12 }}>
+              <Txt size={14} color={V2.muted} style={{ textAlign: 'center' }}>{`No category matches “${query.trim()}”.`}</Txt>
+              <Pressable onPress={() => setAdding({})} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 22, backgroundColor: V2.green, justifyContent: 'center' }}>
+                <Txt weight="semibold" size={14} color={V2.white}>{`Create “${query.trim()}”`}</Txt>
+              </Pressable>
+            </View>
+          )}
           {visible.map(({ category: c, children, shown, parentHit }) => {
             const line = lines.get(c.id)
             const hasKids = children.length > 0
@@ -785,6 +799,12 @@ function CategoryCards({ categories, byId, value, onPick, lines, amount }: { cat
                   </View>
                   {line && <CardBar line={line} amount={amount} selected={selected} />}
                 </Pressable>
+                {/* A group with nothing inside it yet still offers to add the first sub-category, once you pick it. */}
+                {!hasKids && !tokens.length && value === c.id && (
+                  <View style={{ paddingHorizontal: 18, paddingBottom: 16, marginTop: -4, flexDirection: 'row' }}>
+                    <AddKindChip dark group={c.name} onPress={() => setAdding({ under: c })} />
+                  </View>
+                )}
                 {hasKids && isOpen && (
                   <View style={{ paddingHorizontal: 18, paddingBottom: 16, marginTop: -4 }}>
                     <Txt weight="medium" size={14} color={selected ? V2.greenPale : V2.muted} style={{ marginBottom: 10 }}>What kind?</Txt>
@@ -793,6 +813,7 @@ function CategoryCards({ categories, byId, value, onPick, lines, amount }: { cat
                         <KindChip key={k.id} on={value === k.id} dark={selected} onPress={() => onPick(k)} label={k.name} category={k} />
                       ))}
                       {parentHit && <KindChip on={value === c.id} dark={selected} onPress={() => onPick(c)} label="General" />}
+                      <AddKindChip dark={selected} group={c.name} onPress={() => setAdding({ under: c })} />
                     </View>
                   </View>
                 )}
@@ -800,14 +821,39 @@ function CategoryCards({ categories, byId, value, onPick, lines, amount }: { cat
             )
           })}
           {!tokens.length && (
-            <Pressable onPress={() => router.push('/categories')} accessibilityRole="button" style={{ height: 56, borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: V2.dashed, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Pressable onPress={() => setAdding({})} accessibilityRole="button" style={{ height: 56, borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: V2.dashed, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Plus size={18} color={V2.ink} />
               <Txt weight="semibold" size={15}>New category</Txt>
             </Pressable>
           )}
         </View>
       )}
+      {adding && (
+        <CategoryForm
+          under={adding.under}
+          tops={tree.map((n) => n.category)}
+          defaultName={adding.under ? '' : query.trim()}
+          onClose={() => setAdding(null)}
+          onSaved={(c) => {
+            setQuery('')
+            setMade((x) => [...x, c])
+            setOpenId(c.parentId ?? null)
+            onPick(c)
+          }}
+        />
+      )}
     </View>
+  )
+}
+
+/** The dashed pill after the choices: makes a new sub-category without leaving the expense. */
+function AddKindChip({ dark, group, onPress }: { dark: boolean; group: string; onPress: () => void }) {
+  const fg = dark ? V2.white : V2.ink
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add sub-category to ${group}`} style={({ pressed }) => ({ height: 44, paddingHorizontal: 15, borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: dark ? '#A9CDB9' : '#AEBBB3', flexDirection: 'row', alignItems: 'center', gap: 7, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <Plus size={17} color={fg} />
+      <Txt weight="medium" size={14} color={fg}>Add sub-category</Txt>
+    </Pressable>
   )
 }
 

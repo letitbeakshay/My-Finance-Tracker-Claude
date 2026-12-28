@@ -305,10 +305,10 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                     value={categoryId}
                     budgetLines={budgetLines}
                     amount={numericAmount}
-                    onChange={(id) => {
+                    onChange={(id, created) => {
                       setCategoryId(id)
                       // Suggest the usual type for this category, unless you already chose one.
-                      const sug = suggestedType(categoryById.get(id), categoryById)
+                      const sug = suggestedType(created ?? categoryById.get(id), categoryById)
                       if (sug && !typeTouched) setType(sug)
                     }}
                   />

@@ -34,6 +34,8 @@ export function CategoriesPage({ onBack }: { onBack: () => void }) {
   const [childIds, setChildIds] = useState<Record<string, string[]>>({})
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [creating, setCreating] = useState(false)
+  /** The group a new sub-category goes into; undefined when adding from the + at the top. */
+  const [under, setUnder] = useState<Category | undefined>()
   const [editing, setEditing] = useState<Category | null>(null)
   const [removing, setRemoving] = useState<{ category: Category; children: Category[] } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -51,6 +53,11 @@ export function CategoriesPage({ onBack }: { onBack: () => void }) {
       else next.add(id)
       return next
     })
+  }
+
+  function add(group?: Category) {
+    setUnder(group)
+    setCreating(true)
   }
 
   const saveGroupOrder = () => categoryRepo.reorder(order.map((n) => n.category.id)).catch(() => undefined)
@@ -79,7 +86,7 @@ export function CategoriesPage({ onBack }: { onBack: () => void }) {
         onBack={onBack}
         className="mb-2.5"
         right={
-          <button type="button" onClick={() => setCreating(true)} aria-label="Add category" className={`${ICON_BTN} bg-primary text-onfill`}>
+          <button type="button" onClick={() => add()} aria-label="Add category" className={`${ICON_BTN} bg-primary text-onfill`}>
             <Plus size={20} strokeWidth={2} />
           </button>
         }
@@ -93,6 +100,7 @@ export function CategoriesPage({ onBack }: { onBack: () => void }) {
             open={open.has(node.category.id)}
             onToggle={() => toggle(node.category.id)}
             onDragEnd={saveGroupOrder}
+            onAdd={() => add(node.category)}
             onEdit={setEditing}
             onDelete={(c, children) => setRemoving({ category: c, children })}
             onChildReorder={(ids) => setChildIds((m) => ({ ...m, [node.category.id]: ids }))}
@@ -105,7 +113,17 @@ export function CategoriesPage({ onBack }: { onBack: () => void }) {
         <p className="text-secondary text-[15px] text-center mt-10">No categories yet. Tap + to add one.</p>
       )}
 
-      <NewCategorySheet open={creating} onClose={() => setCreating(false)} onCreated={() => setCreating(false)} parents={parents} />
+      <NewCategorySheet
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={(c) => {
+          setCreating(false)
+          // Show the new one: open the group it went into.
+          if (c.parentId) setOpen((s) => new Set(s).add(c.parentId as string))
+        }}
+        parents={parents}
+        under={under}
+      />
       <NewCategorySheet
         key={editing?.id ?? 'none'}
         open={!!editing}
@@ -141,13 +159,14 @@ interface GroupCardProps {
   open: boolean
   onToggle: () => void
   onDragEnd: () => void
+  onAdd: () => void
   onEdit: (c: Category) => void
   onDelete: (c: Category, children: Category[]) => void
   onChildReorder: (ids: string[]) => void
   onChildDragEnd: () => void
 }
 
-function GroupCard({ node, open, onToggle, onDragEnd, onEdit, onDelete, onChildReorder, onChildDragEnd }: GroupCardProps) {
+function GroupCard({ node, open, onToggle, onDragEnd, onAdd, onEdit, onDelete, onChildReorder, onChildDragEnd }: GroupCardProps) {
   const controls = useDragControls()
   const { category, children } = node
   const panelId = `cat-panel-${category.id}`
@@ -199,9 +218,9 @@ function GroupCard({ node, open, onToggle, onDragEnd, onEdit, onDelete, onChildR
       </div>
 
       <div className="t-acc-panel" id={panelId}>
-        <div className="t-acc-panel-inner">
+        <div className="t-acc-panel-inner" inert={!open}>
           {children.length === 0 ? (
-            <p className="text-secondary text-[14px] pl-10 pr-3 pt-1 pb-3">No sub-categories. Tap + to add one under {category.name}.</p>
+            <p className="text-secondary text-[14px] pl-10 pr-3 pt-1 pb-1">No sub-categories yet.</p>
           ) : (
             <Reorder.Group axis="y" values={children.map((c) => c.id)} onReorder={onChildReorder}>
               {children.map((c) => (
@@ -209,6 +228,14 @@ function GroupCard({ node, open, onToggle, onDragEnd, onEdit, onDelete, onChildR
               ))}
             </Reorder.Group>
           )}
+          <button
+            type="button"
+            onClick={onAdd}
+            aria-label={`Add sub-category to ${category.name}`}
+            className="ml-7 min-[22.5em]:ml-9 mt-1 mb-2 h-11 pl-3 pr-4 rounded-[22px] bg-[#EDF3EF] inline-flex items-center gap-2 text-white text-[14px] font-semibold transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-[0.97]"
+          >
+            <Plus size={18} strokeWidth={2} /> Add sub-category
+          </button>
         </div>
       </div>
     </Reorder.Item>

@@ -16,7 +16,8 @@ import { formatCurrency } from '../../lib/currency'
 interface CategoryPickerProps {
   categories: Category[]
   value: string | null
-  onChange: (categoryId: string) => void
+  /** `created` is passed when the category was made just now, before the lists have caught up. */
+  onChange: (categoryId: string, created?: Category) => void
   /** `cards` is the step-by-step screen: top-level cards that open to show what is below them. */
   variant?: 'chips' | 'cards'
   /** This month's budget progress by category id (cards variant). */
@@ -26,14 +27,19 @@ interface CategoryPickerProps {
 }
 
 export function CategoryPicker({
-  categories,
+  categories: saved,
   value,
   onChange,
   variant = 'chips',
   budgetLines,
   amount = 0,
 }: CategoryPickerProps) {
+  // Ones made here show at once, without waiting for the saved list to catch up.
+  const [made, setMade] = useState<Category[]>([])
+  const categories = useMemo(() => [...saved, ...made.filter((c) => !saved.some((s) => s.id === c.id))], [saved, made])
   const [creating, setCreating] = useState(false)
+  /** The group a new sub-category goes into; undefined for "New category". */
+  const [under, setUnder] = useState<Category | undefined>()
   const [reordering, setReordering] = useState(false)
   const [query, setQuery] = useState('')
   const tree = useMemo(() => buildTree(categories), [categories])
@@ -66,6 +72,11 @@ export function CategoryPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tree, query])
 
+  function add(group?: Category) {
+    setUnder(group)
+    setCreating(true)
+  }
+
   async function handleDone() {
     setReordering(false)
     await categoryRepo.reorder(order.map((c) => c.id))
@@ -89,12 +100,16 @@ export function CategoryPicker({
   const sheet = (
     <NewCategorySheet
       open={creating}
-      defaultName={query.trim()}
+      defaultName={under ? '' : query.trim()}
+      parents={tree.map((n) => n.category)}
+      under={under}
       onClose={() => setCreating(false)}
       onCreated={(category) => {
         setCreating(false)
         setQuery('')
-        onChange(category.id)
+        setMade((m) => [...m, category])
+        setOpenId(category.parentId ?? null)
+        onChange(category.id, category)
       }}
     />
   )
@@ -148,7 +163,7 @@ export function CategoryPicker({
 
   if (variant === 'chips') {
     // Edit form: every category on one screen, sub-categories labelled with their parent.
-    const flat = tree.flatMap((n) => (n.children.length ? n.children : [n.category]))
+    const flat = tree.flatMap((n) => (n.children.length ? [...(value === n.category.id ? [n.category] : []), ...n.children] : [n.category]))
     return (
       <>
         {header}
@@ -159,7 +174,7 @@ export function CategoryPicker({
               <span>{categoryPath(c, byId)}</span>
             </Chip>
           ))}
-          <Chip onClick={() => setCreating(true)} className="h-10 px-3.5 text-[14px]">
+          <Chip onClick={() => add()} className="h-10 px-3.5 text-[14px]">
             <span>＋</span>
             <span>New</span>
           </Chip>
@@ -177,7 +192,7 @@ export function CategoryPicker({
       {searching && visible.length === 0 && (
         <div className="rounded-[22px] border-[1.5px] border-dashed border-[#C9D3CD] px-4 py-6 text-center">
           <p className="text-secondary text-[14px] mb-3">No category matches “{query.trim()}”.</p>
-          <button type="button" onClick={() => setCreating(true)} className="h-11 px-5 rounded-[22px] fp-action text-[14px] font-semibold">
+          <button type="button" onClick={() => add()} className="h-11 px-5 rounded-[22px] fp-action text-[14px] font-semibold">
             Create “{query.trim()}”
           </button>
         </div>
@@ -190,6 +205,8 @@ export function CategoryPicker({
           const isOpen = searching ? hasChildren : effectiveOpen === category.id
           const chosenChild = children.find((c) => c.id === value)
           const selected = value === category.id || !!chosenChild
+          // A group with nothing inside it yet still offers to add the first sub-category, once you pick it.
+          const canAddFirst = !hasChildren && !searching && value === category.id
           const kind = KIND_COLOR[categoryKind(category, byId)]
           return (
             <div
@@ -230,6 +247,12 @@ export function CategoryPicker({
                 {line && <CardBar line={line} amount={amount} selected={selected} />}
               </button>
 
+              {canAddFirst && (
+                <div className="px-[18px] pb-4 -mt-1">
+                  <AddKindChip dark group={category.name} onClick={() => add(category)} />
+                </div>
+              )}
+
               {hasChildren && isOpen && (
                 <div className="px-[18px] pb-4 -mt-1">
                   <p className={clsx('text-[14px] font-medium mb-2.5', selected ? 'text-[#E6F2EB]' : 'text-secondary')}>What kind?</p>
@@ -260,6 +283,7 @@ export function CategoryPicker({
                         <span>General</span>
                       </KindChip>
                     )}
+                    <AddKindChip dark={selected} group={category.name} onClick={() => add(category)} />
                   </div>
                 </div>
               )}
@@ -270,7 +294,7 @@ export function CategoryPicker({
         {!searching && (
           <button
             type="button"
-            onClick={() => setCreating(true)}
+            onClick={() => add()}
             className="h-14 rounded-[22px] border-[1.5px] border-dashed border-[#C9D3CD] flex items-center justify-center gap-2 text-[15px] font-semibold text-white"
           >
             <Plus size={18} /> New category
@@ -295,6 +319,23 @@ function KindChip({ on, dark, onClick, children }: { on: boolean; dark: boolean;
       )}
     >
       {children}
+    </button>
+  )
+}
+
+/** The dashed pill after the choices: makes a new sub-category without leaving the expense. */
+function AddKindChip({ dark, group, onClick }: { dark: boolean; group: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Add sub-category to ${group}`}
+      className={clsx(
+        'inline-flex items-center gap-[7px] h-11 px-[15px] rounded-[22px] border-[1.5px] border-dashed text-[14px] font-medium whitespace-nowrap transition-transform active:scale-[0.97]',
+        dark ? 'border-[#A9CDB9] text-[#fff]' : 'border-[#AEBBB3] text-white',
+      )}
+    >
+      <Plus size={17} /> Add sub-category
     </button>
   )
 }

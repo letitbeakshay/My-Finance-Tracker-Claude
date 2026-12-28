@@ -133,6 +133,16 @@ export const categoryRepo = {
     return ((data ?? []) as { id: string; name: string }[]).find((c) => c.name?.toLowerCase() === name.toLowerCase())?.id
   },
 
+  /** Whether a category with this name (any case) is already in the same place: the top level, or under `parentId`. */
+  async isNameTaken(name: string, parentId: string | null, exceptId?: string) {
+    const { data, error } = await supabase.from('categories').select('id,name,parent_id').eq('archived', false)
+    if (error) throw error
+    const wanted = name.trim().toLowerCase()
+    return ((data ?? []) as { id: string; name: string; parent_id: string | null }[]).some(
+      (c) => c.id !== exceptId && (c.parent_id ?? null) === parentId && c.name?.trim().toLowerCase() === wanted,
+    )
+  },
+
   async add(input: Omit<Category, 'id' | 'createdAt'>) {
     const id = generateId()
     let sortOrder = input.sortOrder
