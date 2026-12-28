@@ -8,22 +8,25 @@ import {
   EMAIL_RE,
   type EmailLink,
   changePassword,
+  checkInvite,
   clearEmailLinkFromUrl,
   openEmailLink,
   friendlyAuthError,
   passwordProblem,
+  redeemInvite,
   resendConfirmation,
   sendLoginCode,
   sendPasswordReset,
   signIn,
+  signOut,
   signUp,
   verifyLoginCode,
 } from '../../lib/accounts'
 import { APP_NAME } from '../../lib/config'
 import { VERSES } from '../../lib/scripture'
 
-/** email → code (or password) to sign in; signup and forgot are their own steps. */
-type Step = 'email' | 'code' | 'password' | 'signup' | 'forgot'
+/** email → code (or password) to sign in; invite → signup for someone new; forgot is its own step. */
+type Step = 'email' | 'code' | 'password' | 'invite' | 'signup' | 'forgot'
 
 const FIELD =
   'w-full h-14 bg-[#fff] border-0 rounded-[18px] px-4 text-white text-[16px] font-[550] placeholder:text-tertiary placeholder:font-normal outline-none shadow-[0_1px_3px_rgba(31,45,39,0.05)] focus-visible:ring-0 focus:shadow-[inset_0_0_0_2px_#317352] transition-shadow'
@@ -156,6 +159,76 @@ function PasswordField({
   )
 }
 
+function InviteField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div>
+      <Label htmlFor="invite">Invite code</Label>
+      <Input
+        id="invite"
+        value={value}
+        onChange={(e) => onChange(e.target.value.toUpperCase().slice(0, 40))}
+        autoComplete="off"
+        autoCapitalize="characters"
+        autoCorrect="off"
+        spellCheck={false}
+        autoFocus
+        placeholder="ABCD-1234"
+        className={`${FIELD} text-[20px] tracking-[0.12em] text-center placeholder:tracking-[0.12em]`}
+      />
+    </div>
+  )
+}
+
+/** Where to ask for a code. */
+function NoCode() {
+  return (
+    <p className="text-secondary text-[15px] text-center mt-5">
+      No code yet?{' '}
+      <a href="/#join" className="text-white font-semibold inline-flex items-center h-11 px-1">
+        Join the wait list
+      </a>
+    </p>
+  )
+}
+
+/** Signed in, but not let in yet (they only marked a split as paid before): asks for the invite code. */
+export function InviteCodeScreen({ onDone }: { onDone: () => void }) {
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    if (!code.trim()) return setError('Please enter your invite code.')
+    setBusy(true)
+    setError('')
+    try {
+      await redeemInvite(code)
+      onDone()
+    } catch (err) {
+      setError(friendlyAuthError(err as { message?: string }))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Shell>
+      <Heading title="Enter your invite code" sub={`${APP_NAME} is invite only for now.`} />
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <InviteField value={code} onChange={setCode} />
+        {error && <Notice tone="error">{error}</Notice>}
+        <Submit busy={busy}>Continue</Submit>
+      </form>
+      <NoCode />
+      <div className="flex justify-center">
+        <button type="button" onClick={() => signOut()} className="text-secondary text-[14px] font-medium h-11 px-1">Sign out</button>
+      </div>
+    </Shell>
+  )
+}
+
 function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
     <Button type="submit" disabled={busy} className="fp-action mt-1">
@@ -216,15 +289,17 @@ function useCountdown(sentAt: number | null) {
 
 /**
  * Sign in with the email first: we email a code, and the password is there for anyone who prefers it.
- * `invited`: they opened a sharing invite link; it is accepted once they are signed in.
+ * Making an account needs an invite code. `inviteToken`: they opened a sharing invite link, which counts as one; it is
+ * accepted once they are signed in.
  */
-export function AuthScreen({ invited = false }: { invited?: boolean }) {
+export function AuthScreen({ inviteToken = null }: { inviteToken?: string | null }) {
   const [linkProblem] = useState(linkProblemFromUrl)
   const [step, setStep] = useState<Step>(linkProblem ? 'forgot' : 'email')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
+  const [invite, setInvite] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(linkProblem ?? '')
   const [info, setInfo] = useState('')
@@ -274,9 +349,24 @@ export function AuthScreen({ invited = false }: { invited?: boolean }) {
     else setInfo(`We sent a new code to ${email.trim()}.`)
   }
 
+  /** Someone new: straight to the form when their sharing link is good, otherwise ask for the code first. */
+  const startSignUp = () =>
+    run(async () => {
+      if (!inviteToken || !(await checkInvite(inviteToken))) return go('invite')
+      setInvite(inviteToken)
+      go('signup')
+    })
+
   function submit(e: FormEvent) {
     e.preventDefault()
     setNoAccount(false)
+    if (step === 'invite') {
+      if (!invite.trim()) return setError('Please enter your invite code.')
+      return run(async () => {
+        if (!(await checkInvite(invite))) throw { message: 'bad invite', code: 'bad_invite' }
+        go('signup')
+      })
+    }
     if (step === 'email') {
       if (!emailOk()) return
       // A code sent moments ago is still good: go straight to it instead of sending another.
@@ -297,7 +387,7 @@ export function AuthScreen({ invited = false }: { invited?: boolean }) {
       const problem = passwordProblem(password)
       if (problem) return setError(problem)
       return run(async () => {
-        const { signedIn } = await signUp({ email, password, name })
+        const { signedIn } = await signUp({ email, password, name, invite })
         if (!signedIn) {
           // The project asks people to confirm their email first.
           go('email')
@@ -322,8 +412,8 @@ export function AuthScreen({ invited = false }: { invited?: boolean }) {
     <>
       {error && <Notice tone="error">{error}</Notice>}
       {noAccount && (
-        <Button type="button" variant="outline" onClick={() => go('signup')} className="!bg-[#fff]">
-          Create an account with this email
+        <Button type="button" variant="outline" onClick={startSignUp} disabled={busy} className="!bg-[#fff]">
+          I have an invite code
         </Button>
       )}
       {info && <Notice tone="ok">{info}</Notice>}
@@ -337,7 +427,7 @@ export function AuthScreen({ invited = false }: { invited?: boolean }) {
 
   return (
     <Shell>
-      {invited && (
+      {inviteToken && (
         <p className="mb-5 rounded-[18px] bg-accent-soft text-accent-ink px-4 py-3 text-[14px] leading-snug">
           You have been invited to share. Sign in or create an account with the email the invite was sent to, and you can accept it straight after.
         </p>
@@ -348,7 +438,7 @@ export function AuthScreen({ invited = false }: { invited?: boolean }) {
         animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
         transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
       >
-        {step === 'signup' || step === 'forgot' || step === 'code' || step === 'password' ? (
+        {step !== 'email' ? (
           <button
             type="button"
             onClick={() => go('email')}
@@ -371,10 +461,12 @@ export function AuthScreen({ invited = false }: { invited?: boolean }) {
           />
         )}
         {step === 'password' && <Heading title="Enter your password" />}
+        {step === 'invite' && <Heading title="Enter your invite code" sub={`${APP_NAME} is invite only for now. You need a code to create an account.`} />}
         {step === 'signup' && <Heading title="Create your account" sub="Start giving, saving and spending with a plan." />}
         {step === 'forgot' && <Heading title="Reset your password" sub="Enter your email and we will send you a link to choose a new one. Your records stay as they are." />}
 
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          {step === 'invite' && <InviteField value={invite} onChange={setInvite} />}
           {step === 'signup' && (
             <div>
               <Label htmlFor="name">Your name (optional)</Label>
@@ -423,7 +515,7 @@ export function AuthScreen({ invited = false }: { invited?: boolean }) {
           {notices}
 
           <Submit busy={busy}>
-            {step === 'email' ? 'Continue' : step === 'signup' ? 'Create account' : step === 'forgot' ? 'Send reset link' : 'Sign in'}
+            {step === 'email' || step === 'invite' ? 'Continue' : step === 'signup' ? 'Create account' : step === 'forgot' ? 'Send reset link' : 'Sign in'}
           </Submit>
         </form>
 
@@ -465,12 +557,13 @@ export function AuthScreen({ invited = false }: { invited?: boolean }) {
         {step === 'email' && (
           <p className="text-secondary text-[15px] text-center mt-5">
             New here?{' '}
-            <button type="button" onClick={() => go('signup')} className="text-white font-semibold h-11 px-1">
-              Create account
+            <button type="button" onClick={startSignUp} disabled={busy} className="text-white font-semibold h-11 px-1">
+              Use your invite code
             </button>
           </p>
         )}
 
+        {step === 'invite' && <NoCode />}
         {step === 'signup' && (
           <>
             <p className="text-secondary text-[13px] text-center mt-4 leading-relaxed">

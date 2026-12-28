@@ -4,6 +4,7 @@ import { ensureSeededFor, seededBefore } from '@shared/db/seed'
 import { signOut } from '@shared/lib/accounts'
 import { IS_DEMO } from '@shared/lib/env'
 import { openVault, primeVault, useVault } from '@shared/lib/vault'
+import { InviteCodeScreen } from '@/components/SignInScreen'
 import { Button, Txt } from '@/components/ui'
 import { useTheme } from '@/theme'
 
@@ -31,6 +32,7 @@ export function VaultGate({ userId, children }: { userId: string; children: Reac
   }, [status, userId])
 
   if (status === 'open' && seeded) return children
+  if (status === 'invite') return <InviteCodeScreen onDone={() => openVault(userId)} />
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 }}>
       {status === 'error' ? (

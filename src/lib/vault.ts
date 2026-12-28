@@ -14,8 +14,8 @@ import { fromBase64 } from './vaultCrypto'
 import { cacheGet, cacheSet, cacheClear } from './localCache'
 
 export interface VaultState {
-  /** sealing: older records are being encrypted, once per person. */
-  status: 'opening' | 'sealing' | 'open' | 'error'
+  /** sealing: older records are being encrypted, once per person. invite: signed in, but still needs an invite code. */
+  status: 'opening' | 'sealing' | 'open' | 'error' | 'invite'
   /** 0 to 1 while sealing. */
   progress: number
 }
@@ -93,6 +93,10 @@ export function openVault(uid: string) {
 async function open(uid: string, primed: boolean) {
   try {
     const { data, error } = await supabase.rpc('vault_open')
+    if (error?.message?.includes('invite_needed')) {
+      if (userId === uid) set({ status: 'invite' })
+      return
+    }
     if (error) throw error
     const { key: text, sealed } = data as { key: string; sealed: boolean }
     const key = fromBase64(text)

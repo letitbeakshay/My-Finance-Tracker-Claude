@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { signOut } from '../../lib/accounts'
 import { openVault, primeVault, useVault } from '../../lib/vault'
 import { Button } from '../ui/button'
+import { InviteCodeScreen } from './AuthScreen'
 
 /** Shows the app once the person's encrypted records can be opened. Normally that takes a moment, with nothing to do. */
 export function VaultGate({ userId, children }: { userId: string; children: ReactNode }) {
@@ -14,6 +15,7 @@ export function VaultGate({ userId, children }: { userId: string; children: Reac
   }, [userId])
 
   if (status === 'open') return children
+  if (status === 'invite') return <InviteCodeScreen onDone={() => openVault(userId)} />
   if (status === 'error')
     return (
       <div className="fixed inset-0 fp-page flex items-center justify-center px-6">

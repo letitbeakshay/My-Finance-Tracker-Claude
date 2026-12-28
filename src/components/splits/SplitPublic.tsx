@@ -91,6 +91,7 @@ export function SplitPublicPage({ token, person, splitKey }: { token: string; pe
   if (view === 'signin' || (view === 'paid' && !saidPaid && !received))
     return shell(
       <MarkPaid
+        token={token}
         owner={ownerName}
         signedIn={signedIn}
         onDone={async (note) => {
@@ -175,7 +176,7 @@ export function SplitPublicPage({ token, person, splitKey }: { token: string; pe
   )
 }
 
-function MarkPaid({ owner, signedIn, onDone }: { owner: string; signedIn: boolean; onDone: (note: PaidNote) => Promise<void> }) {
+function MarkPaid({ token, owner, signedIn, onDone }: { token: string; owner: string; signedIn: boolean; onDone: (note: PaidNote) => Promise<void> }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
@@ -201,7 +202,7 @@ function MarkPaid({ owner, signedIn, onDone }: { owner: string; signedIn: boolea
   async function sendCode() {
     if (!EMAIL_RE.test(email.trim())) return setError('Please enter your email address.')
     await run(async () => {
-      const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, emailRedirectTo: appUrl() } })
+      const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true, data: { split: token }, emailRedirectTo: appUrl() } })
       if (error) throw error
       setSent(true)
     })

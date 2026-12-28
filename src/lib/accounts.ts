@@ -75,6 +75,7 @@ export function friendlyAuthError(error: { message?: string; status?: number; co
   const code = error?.code ?? ''
   if (error?.status === 429 || m.includes('rate limit') || code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit')
     return 'Too many tries. Please wait a few minutes and try again.'
+  if (code === 'bad_invite') return 'That invite code is not right, or has already been used. If someone invited you to share, use the email they invited.'
   if (code === 'no_account') return 'There is no account with this email yet.'
   if (code === 'otp_expired' || m.includes('token has expired') || m.includes('otp has expired') || m.includes('invalid otp'))
     return 'That code is not right or has expired. Check the newest email, or send a new code.'
@@ -103,12 +104,28 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 export { appUrl } from './env'
 
-export async function signUp(input: { email: string; password: string; name?: string }) {
+/** Whether an invite code (or the code in a sharing link) can still be used. The database checks it again at sign-up. */
+export async function checkInvite(code: string) {
+  const { data, error } = await supabase.rpc('check_invite', { p_code: code.trim() })
+  if (error) throw error
+  return data === true
+}
+
+/** For someone already signed in who has not been let in yet. Throws `{ code: 'bad_invite' }` when it does not work. */
+export async function redeemInvite(code: string) {
+  const { data, error } = await supabase.rpc('redeem_invite', { p_code: code.trim() })
+  if (error) throw error
+  if (data !== true) throw { message: 'bad invite', code: 'bad_invite' }
+}
+
+/** The app is invite only: without a good `invite` the database refuses to make the account. */
+export async function signUp(input: { email: string; password: string; name?: string; invite: string }) {
   const { data, error } = await supabase.auth.signUp({
     email: input.email.trim(),
     password: input.password,
-    options: { data: input.name?.trim() ? { name: input.name.trim() } : {}, emailRedirectTo: appUrl() },
+    options: { data: { ...(input.name?.trim() ? { name: input.name.trim() } : {}), invite_code: input.invite.trim() }, emailRedirectTo: appUrl() },
   })
+  if (error && /database error saving new user|invite_needed/i.test(error.message)) throw { message: 'bad invite', code: 'bad_invite' }
   if (error) throw error
   // A fake "user" with no identities means the email is already registered (Supabase hides that on purpose).
   if (data.user && data.user.identities?.length === 0) throw { message: 'already registered', code: 'user_already_exists' }

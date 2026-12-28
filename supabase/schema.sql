@@ -775,6 +775,7 @@ declare
   sent boolean := false;
 begin
   if me is null then raise exception 'Please sign in first.'; end if;
+  if not exists (select 1 from app_members where user_id = me) then raise exception 'You need an invite code first.'; end if;
   if p_kind not in ('couple', 'accountability') then raise exception 'Unknown kind of sharing.'; end if;
   if char_length(e) > 254 or e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Please enter a valid email address.'; end if;
   if e = share_me_email() then raise exception 'That is your own email address.'; end if;
@@ -967,6 +968,11 @@ language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); k vault_keys; secret text;
 begin
   if me is null then raise exception 'Please sign in first.'; end if;
+  -- Invite only (see invite_codes at the end). Someone a member asked to share with is let in by that.
+  if not exists (select 1 from app_members where user_id = me) then
+    if not exists (select 1 from shares where lower(invite_email) = share_me_email()) then raise exception 'invite_needed'; end if;
+    insert into app_members (user_id, code) values (me, 'shared') on conflict do nothing;
+  end if;
   insert into vault_keys (user_id) values (me) on conflict do nothing;
   select * into k from vault_keys where user_id = me for update;
   if k.secret_id is null then
@@ -1231,6 +1237,112 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Invite only: nobody can make an account without an invite code. The check is here, in the database, so it cannot
+-- be skipped by going around the sign-up screen. Make and see codes with: node scripts/invite-codes.mjs
+create table if not exists invite_codes (
+  code text primary key,                      -- capitals and digits only, see invite_norm()
+  label text,                                 -- who it is for, just for you
+  max_uses int not null default 1 check (max_uses > 0),
+  uses int not null default 0,
+  expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table invite_codes enable row level security;
+revoke all on invite_codes from anon, authenticated;
+
+-- Who may use the app. Everyone who already had an account when this was added is in.
+do $$
+begin
+  if to_regclass('public.app_members') is null then
+    create table app_members (
+      user_id uuid primary key references auth.users(id) on delete cascade,
+      code text,
+      joined_at timestamptz not null default now()
+    );
+    insert into app_members (user_id) select id from auth.users;
+  end if;
+end $$;
+alter table app_members enable row level security;
+revoke all on app_members from anon, authenticated;
+
+-- "abcd-ef0h" and "ABCD EFOH" are the same code: spaces, dashes and capitals do not matter, nor O for 0 or I and L for 1.
+create or replace function invite_norm(p_code text) returns text
+language sql immutable set search_path = public as $$
+  select translate(upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')), 'OIL', '011')
+$$;
+revoke all on function invite_norm(text) from public, anon, authenticated;
+
+-- Makes codes for you. Not reachable through the app.
+create or replace function make_invite_codes(p_count int, p_label text default null, p_uses int default 1, p_days int default null)
+returns setof invite_codes
+language plpgsql security definer set search_path = public as $$
+declare i int; j int; b bytea; c text; made invite_codes;
+begin
+  for i in 1..least(greatest(p_count, 1), 200) loop
+    b := sha256(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()));
+    c := '';
+    for j in 0..7 loop
+      c := c || substr('0123456789ABCDEFGHJKMNPQRSTVWXYZ', (get_byte(b, j) % 32) + 1, 1);
+    end loop;
+    insert into invite_codes (code, label, max_uses, expires_at)
+    values (c, p_label, p_uses, case when p_days is null then null else now() + make_interval(days => p_days) end)
+    returning * into made;
+    return next made;
+  end loop;
+end $$;
+revoke all on function make_invite_codes(int, text, int, int) from public, anon, authenticated;
+
+-- Can this code still be used? Also true for the link someone was sent to share with a member.
+create or replace function check_invite(p_code text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from invite_codes where code = invite_norm(p_code) and uses < max_uses and (expires_at is null or expires_at > now()))
+      or exists (select 1 from shares where token = trim(p_code) and status = 'pending')
+$$;
+revoke all on function check_invite(text) from public;
+grant execute on function check_invite(text) to anon, authenticated;
+
+-- Internal: uses up one go of a code and lets the person in. False when the code is no good.
+create or replace function admit_member(p_user uuid, p_email text, p_code text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare c text := invite_norm(p_code);
+begin
+  if exists (select 1 from app_members where user_id = p_user) then return true; end if;
+  if exists (select 1 from shares where token = trim(p_code) and status = 'pending' and lower(invite_email) = lower(p_email)) then
+    insert into app_members (user_id, code) values (p_user, 'shared') on conflict do nothing;
+    return true;
+  end if;
+  update invite_codes set uses = uses + 1
+  where code = c and uses < max_uses and (expires_at is null or expires_at > now());
+  if not found then return false; end if;
+  insert into app_members (user_id, code) values (p_user, c) on conflict do nothing;
+  return true;
+end $$;
+revoke all on function admit_member(uuid, text, text) from public, anon, authenticated;
+
+-- Runs as each account is made; refusing here stops the account from being made at all.
+create or replace function require_invite() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if admit_member(new.id, new.email, new.raw_user_meta_data->>'invite_code') then return new; end if;
+  -- A friend opening a split link may sign in to mark their share as paid. That does not open the app itself.
+  if exists (select 1 from splits where token = new.raw_user_meta_data->>'split') then return new; end if;
+  raise exception 'invite_needed';
+end $$;
+revoke all on function require_invite() from public, anon, authenticated;
+drop trigger if exists require_invite on auth.users;
+create trigger require_invite after insert on auth.users for each row execute function require_invite();
+
+-- Someone signed in without being let in yet (they only marked a split as paid) enters their code.
+create or replace function redeem_invite(p_code text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Please sign in first.'; end if;
+  return admit_member(me, share_me_email(), p_code);
+end $$;
+revoke all on function redeem_invite(text) from public, anon;
+grant execute on function redeem_invite(text) to authenticated;
 
 -- Make the API pick up any new tables and columns straight away.
 notify pgrst, 'reload schema';

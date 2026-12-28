@@ -3,12 +3,15 @@ import { AccessibilityInfo, Animated, Easing, Image, KeyboardAvoidingView, Linki
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react-native'
 import {
   EMAIL_RE,
+  checkInvite,
   friendlyAuthError,
   passwordProblem,
+  redeemInvite,
   resendConfirmation,
   sendLoginCode,
   sendPasswordReset,
   signIn,
+  signOut,
   signUp,
   verifyLoginCode,
 } from '@shared/lib/accounts'
@@ -17,10 +20,11 @@ import { VERSES } from '@shared/lib/scripture'
 import { Button, NO_OUTLINE, Screen, Txt } from '@/components/ui'
 import { FONT, useTheme } from '@/theme'
 
-/** email → code (or password) to sign in; signup and forgot are their own steps. */
-type Step = 'email' | 'code' | 'password' | 'signup' | 'forgot'
+/** email → code (or password) to sign in; invite → signup for someone new; forgot is its own step. */
+type Step = 'email' | 'code' | 'password' | 'invite' | 'signup' | 'forgot'
 
 const WEB = 'https://faithfulportion.site/app/'
+const WAIT_LIST = 'https://faithfulportion.site/#join'
 const RESEND_WAIT = 60
 const CARD_SHADOW = '0px 1px 3px rgba(31,45,39,0.05)'
 
@@ -156,7 +160,61 @@ function useCountdown(sentAt: number | null) {
   return Math.max(0, RESEND_WAIT - Math.floor((now - sentAt) / 1000))
 }
 
-/** Sign in with the email first: we email a code, and the password is there for anyone who prefers it. */
+const tidyInvite = (v: string) => v.toUpperCase().slice(0, 40)
+
+/** Where to ask for a code. */
+function NoCode() {
+  const t = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+      <Txt size={15} color={t.secondary}>No code yet? </Txt>
+      <Pressable onPress={() => Linking.openURL(WAIT_LIST)} accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+        <Txt size={15} weight="semibold">Join the wait list</Txt>
+      </Pressable>
+    </View>
+  )
+}
+
+/** Signed in, but not let in yet (they only marked a split as paid before): asks for the invite code. */
+export function InviteCodeScreen({ onDone }: { onDone: () => void }) {
+  const t = useTheme()
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function submit() {
+    if (!code.trim()) return setError('Please enter your invite code.')
+    setBusy(true)
+    setError(null)
+    try {
+      await redeemInvite(code)
+      onDone()
+    } catch (e) {
+      setError(friendlyAuthError(e as { message?: string }))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen bottomSpace={false} maxWidth={460}>
+        <View style={{ marginTop: 48 }}>
+          <Heading title="Enter your invite code" sub={`${APP_NAME} is invite only for now.`} />
+          <View style={{ gap: 16 }}>
+            <Field label="Invite code" value={code} onChangeText={(v) => setCode(tidyInvite(v))} autoComplete="off" placeholder="ABCD-1234" autoFocus big />
+            {error && <Notice tone="error">{error}</Notice>}
+            <Button title="Continue" onPress={submit} loading={busy} />
+          </View>
+          <View style={{ alignItems: 'center', marginTop: 12 }}>
+            <NoCode />
+            <TextLink title="Sign out" weight="medium" color={t.secondary} onPress={() => signOut()} />
+          </View>
+        </View>
+      </Screen>
+    </KeyboardAvoidingView>
+  )
+}
+
+/** Sign in with the email first: we email a code, and the password is there for anyone who prefers it. An account needs an invite code. */
 export function SignInScreen() {
   const t = useTheme()
   const [step, setStep] = useState<Step>('email')
@@ -164,6 +222,7 @@ export function SignInScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
+  const [invite, setInvite] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -214,6 +273,13 @@ export function SignInScreen() {
 
   function submit() {
     setNoAccount(false)
+    if (step === 'invite') {
+      if (!invite.trim()) return setError('Please enter your invite code.')
+      return run(async () => {
+        if (!(await checkInvite(invite))) throw { message: 'bad invite', code: 'bad_invite' }
+        go('signup')
+      })
+    }
     if (step === 'email') {
       if (!emailOk()) return
       // A code sent moments ago is still good: go straight to it instead of sending another.
@@ -234,7 +300,7 @@ export function SignInScreen() {
       const weak = passwordProblem(password)
       if (weak) return setError(weak)
       return run(async () => {
-        const { signedIn } = await signUp({ email, password, name })
+        const { signedIn } = await signUp({ email, password, name, invite })
         if (!signedIn) {
           go('email')
           setNeedsConfirm(true)
@@ -254,7 +320,7 @@ export function SignInScreen() {
       setNotice(`We sent the confirmation link to ${email.trim()} again.`)
     })
 
-  const title = step === 'email' ? 'Continue' : step === 'signup' ? 'Create account' : step === 'forgot' ? 'Send reset link' : 'Sign in'
+  const title = step === 'email' || step === 'invite' ? 'Continue' : step === 'signup' ? 'Create account' : step === 'forgot' ? 'Send reset link' : 'Sign in'
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -286,10 +352,12 @@ export function SignInScreen() {
           {step === 'email' && <Heading title="Welcome back" sub="Enter your email. We will send you a code to sign in." />}
           {step === 'code' && <Heading title="Check your email" sub={`We sent a code to ${email.trim()}. Enter it below, or tap the link in the email.`} />}
           {step === 'password' && <Heading title="Enter your password" />}
+          {step === 'invite' && <Heading title="Enter your invite code" sub={`${APP_NAME} is invite only for now. You need a code to create an account.`} />}
           {step === 'signup' && <Heading title="Create your account" sub="Start giving, saving and spending with a plan." />}
           {step === 'forgot' && <Heading title="Reset your password" sub="Enter your email and we will send you a link to choose a new one. Your records stay as they are." />}
 
           <View style={{ gap: 16 }}>
+            {step === 'invite' && <Field label="Invite code" value={invite} onChangeText={(v) => setInvite(tidyInvite(v))} autoComplete="off" placeholder="ABCD-1234" autoFocus big />}
             {step === 'signup' && <Field label="Your name (optional)" value={name} onChangeText={setName} autoComplete="name" placeholder="e.g. Priya" />}
             {(step === 'email' || step === 'signup' || step === 'forgot') && (
               <Field label="Email" value={email} onChangeText={setEmail} keyboard="email-address" autoComplete="email" placeholder="you@example.com" />
@@ -322,7 +390,7 @@ export function SignInScreen() {
             )}
 
             {error && <Notice tone="error">{error}</Notice>}
-            {noAccount && <Button variant="secondary" title="Create an account with this email" onPress={() => go('signup')} />}
+            {noAccount && <Button variant="secondary" title="I have an invite code" onPress={() => go('invite')} />}
             {notice && <Notice tone="ok">{notice}</Notice>}
             {needsConfirm && (
               <View style={{ alignItems: 'flex-start' }}>
@@ -345,11 +413,12 @@ export function SignInScreen() {
             {step === 'email' && (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                 <Txt size={15} color={t.secondary}>New here? </Txt>
-                <Pressable onPress={() => go('signup')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
-                  <Txt size={15} weight="semibold">Create account</Txt>
+                <Pressable onPress={() => go('invite')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+                  <Txt size={15} weight="semibold">Use your invite code</Txt>
                 </Pressable>
               </View>
             )}
+            {step === 'invite' && <NoCode />}
             {step === 'signup' && (
               <>
                 <Txt size={13} color={t.secondary} style={{ textAlign: 'center', marginTop: 4, lineHeight: 19 }}>
