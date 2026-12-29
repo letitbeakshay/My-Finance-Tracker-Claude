@@ -169,18 +169,23 @@ async function sealEverything(key: Uint8Array) {
     }
   }
   for (let attempt = 0; attempt < 4; attempt++) {
-    for (const [i, table] of tables.entries()) {
-      const todo = (await rawRows(table)).filter((r) => !isLocked(table, r))
-      for (let at = 0; at < todo.length; at += PAGE) {
-        const { error } = await supabase.rpc('vault_store', { p_table: table, p_rows: todo.slice(at, at + PAGE).map((r) => ({ id: r.id, enc: lockRow(key, table, r) })) })
-        if (error) throw error
-      }
-      if (userId !== uid) throw new Error('Signed out.')
-      set({ progress: (i + 0.5) / tables.length })
-    }
+    // All tables at once: one after another kept a new person waiting several seconds for empty lists.
+    let done = 0
+    await Promise.all(
+      tables.map(async (table) => {
+        const todo = (await rawRows(table)).filter((r) => !isLocked(table, r))
+        for (let at = 0; at < todo.length; at += PAGE) {
+          const { error } = await supabase.rpc('vault_store', { p_table: table, p_rows: todo.slice(at, at + PAGE).map((r) => ({ id: r.id, enc: lockRow(key, table, r) })) })
+          if (error) throw error
+        }
+        if (userId !== uid) throw new Error('Signed out.')
+        set({ progress: ++done / (tables.length * 2) })
+      }),
+    )
     // Read it all back from the server and compare.
-    let allMatch = true
-    for (const table of tables) if (!(await rawRows(table)).every((r) => isLocked(table, r))) allMatch = false
+    const matches = await Promise.all(tables.map(async (table) => (await rawRows(table)).every((r) => isLocked(table, r))))
+    if (userId !== uid) throw new Error('Signed out.')
+    const allMatch = matches.every(Boolean)
     if (!allMatch) continue
     const { data, error } = await supabase.rpc('vault_finish')
     if (error) throw error
