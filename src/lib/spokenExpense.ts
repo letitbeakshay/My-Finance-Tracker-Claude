@@ -1,5 +1,5 @@
 import { addDays, format, isAfter, startOfDay, subDays, subMonths, subYears } from 'date-fns'
-import type { Category, Expense, ExpenseType, PaymentAccount, PaymentMethod } from '../types'
+import type { Category, Expense, ExpenseType, PaymentAccount, PaymentAccountType, PaymentMethod, SavingsPlan } from '../types'
 import { suggestedType } from './categoryTree'
 import { normaliseNote } from './frequent'
 import { suggestFor } from './statementImport'
@@ -14,7 +14,9 @@ export interface SpokenExpense {
   type?: ExpenseType
   paymentMethod?: PaymentMethod
   accountId?: string
+  /** Was it necessary? */
   pleasesGod?: boolean
+  savingsPlanId?: string
 }
 
 export interface SpokenResult {
@@ -27,6 +29,7 @@ interface Known {
   categories: Category[]
   expenses: Expense[]
   accounts: PaymentAccount[]
+  plans?: SavingsPlan[]
   today?: Date
 }
 
@@ -166,41 +169,123 @@ const METHODS: [RegExp, PaymentMethod][] = [
   [new RegExp(`\\b${BY}(?:hard )?cash\\b`, 'i'), 'cash'],
 ]
 const PLAIN_CARD = new RegExp(`\\b(?:by|using|via|with|through|from|on) (?:my |the )?card\\b`, 'i')
-const GENERIC = new Set(['bank', 'card', 'credit', 'debit', 'savings', 'saving', 'account', 'current', 'salary', 'my', 'the', 'of', 'and'])
+const GENERIC = new Set(['bank', 'card', 'credit', 'debit', 'savings', 'saving', 'account', 'current', 'salary', 'my', 'the', 'of', 'and', 'india', 'national', 'main', 'joint', 'personal'])
+
+/** The same bank said in full or by its letters. */
+const BANKS: [RegExp, string][] = [
+  [/\bstate bank(?: of india)?\b/gi, 'sbi'],
+  [/\bpunjab national(?: bank)?\b/gi, 'pnb'],
+  [/\bbank of baroda\b/gi, 'bob'],
+  [/\bindian overseas(?: bank)?\b/gi, 'iob'],
+  [/\bcity union(?: bank)?\b/gi, 'cub'],
+  [/\bbank of america\b/gi, 'bofa'],
+]
+/** "H D F C" and "S.B.I." come back from some phones letter by letter. */
+const sameBank = (text: string) =>
+  BANKS.reduce((t, [re, short]) => t.replace(re, short), text.replace(/\b(?:[a-z][ .]){2,5}[a-z]\b\.?/gi, (m) => (/^(?:i|a) /i.test(m) ? m : m.replace(/[ .]/g, ''))))
+
+const KIND = '(?: bank)?(?: (?:savings?|salary|current|credit|debit))?(?: ?(?:bank )?(?:card|account))?'
+
+/** The account meant: most of its own words said, then the right kind of account for how it was paid. */
+function findAccount(text: string, accounts: PaymentAccount[], method?: PaymentMethod) {
+  const said = new Set(normaliseNote(text).split(' '))
+  const wanted: PaymentAccountType[] | undefined = /\bcredit ?card\b/i.test(text)
+    ? ['credit_card']
+    : /\bdebit ?card\b/i.test(text)
+      ? ['debit_card', 'bank_account']
+      : method === 'upi' || method === 'bank_transfer' || /\baccount\b/i.test(text)
+        ? ['bank_account']
+        : undefined
+  let best: { account: PaymentAccount; name: string; score: number } | undefined
+  for (const account of accounts) {
+    if (account.archived) continue
+    const words = [...new Set(normaliseNote(sameBank(`${account.label} ${account.bankName ?? ''}`)).split(' '))]
+    const own = words.filter((w) => w.length >= 3 && !GENERIC.has(w) && said.has(w))
+    const digits = account.last4 && said.has(account.last4) ? account.last4 : undefined
+    const name = own[0] ?? digits
+    if (!name) continue
+    const fits = !wanted ? (account.type === 'bank_account' ? 1 : 0) : wanted.includes(account.type) ? 15 - wanted.indexOf(account.type) : -15
+    const score = own.length * 10 + (digits ? 20 : 0) + words.filter((w) => GENERIC.has(w) && said.has(w)).length * 2 + fits
+    if (!best || score > best.score) best = { account, name, score }
+  }
+  return best
+}
 
 function takePayment(text: string, accounts: PaymentAccount[]): { text: string; method?: PaymentMethod; accountId?: string } {
-  let out = text
-  let method: PaymentMethod | undefined
+  let out = sameBank(text)
+  let method = METHODS.find(([re]) => re.test(out))?.[1]
   let account: PaymentAccount | undefined
-  const active = accounts.filter((a) => !a.archived)
 
-  // "from HDFC", "on my ICICI credit card": the account by its own name.
-  for (const a of active) {
-    const own = normaliseNote(`${a.label} ${a.bankName ?? ''}`).split(' ').filter((w) => w.length >= 3 && !GENERIC.has(w))
-    const name = own.find((w) => new RegExp(`\\b${w}\\b`, 'i').test(out))
-    if (!name) continue
-    const kind = /\bcredit ?card\b/i.test(out) ? 'credit_card' : /\bdebit ?card\b/i.test(out) ? 'debit_card' : undefined
-    const better = active.find((b) => b.type === kind && normaliseNote(`${b.label} ${b.bankName ?? ''}`).split(' ').includes(name))
-    // Only when it is said as a way of paying, so "Axis mall" or "SBI exam fee" stays in the note.
-    const phrase = new RegExp(`\\b(?:by|using|via|with|through|from|on|in) (?:my |the )?${name}\\b(?: bank)?(?: (?:credit|debit))?(?: ?card| account)?|\\b${name}(?: bank)? (?:credit ?card|debit ?card|card|account|upi)\\b`, 'i')
-    if (!phrase.test(out)) continue
-    account = better ?? a
-    method = kind ?? (account.type === 'credit_card' ? 'credit_card' : account.type === 'debit_card' ? 'debit_card' : undefined)
-    out = out.replace(phrase, ' ')
-    break
+  const hit = findAccount(out, accounts, method)
+  if (hit) {
+    const { name } = hit
+    const end = `${KIND}(?: (?:ending|number|no)(?: (?:in|with))?)?(?: ${hit.account.last4 || 'x'})?`
+    // Only when it is said as a way of paying ("from HDFC", "HDFC account", "UPI HDFC", or last of all), so
+    // "Axis mall" and "SBI exam fee" stay in the note.
+    const phrase = [
+      `\\b(?:(?:paid|pay|paying) )?(?:(?:by|using|via|with|through|from|on) )?(?:my |the )?(?:credit |debit )?card (?:(?:of|from|ending|number)(?: (?:in|with))? )?${name}\\b(?: bank)?`,
+      `\\b(?:(?:and )?(?:i )?(?:paid|pay|paying) )?(?:(?:it )?(?:was |is )?(?:by|using|via|with|through|thru|from|on|in|out of) )(?:my |the )?(?:bank )?(?:account )?(?:is )?${name}\\b${end}`,
+      `\\b(?:my |the )?(?:bank|account|bank account|card) (?:is |was |used (?:is |was )?)?${name}\\b${end}`,
+      `\\b${name}\\b(?: bank)?(?: (?:savings?|salary|current|credit|debit))? ?(?:card|account|upi|g ?pay|phone ?pe)\\b`,
+      `(?<=\\b(?:g ?pay|google ?pay|phone ?pe|paytm|bhim|upi|card|cash)[ ,]+)${name}\\b${end}`,
+      `\\b${name}\\b${end}\\s*[.,!]*\\s*$`,
+    ].map((x) => new RegExp(x, 'i')).find((re) => re.test(out))
+    if (phrase) {
+      account = hit.account
+      // Whether a card or UPI was said is still needed below, so it is looked at before the words go.
+      if (/\bcredit ?card\b/i.test(out)) method = 'credit_card'
+      else if (/\bdebit ?card\b/i.test(out)) method = 'debit_card'
+      else if (!method && account.type !== 'bank_account') method = account.type
+      out = out.replace(phrase, (m) => (/\b(?:upi|g ?pay|phone ?pe)\b/i.test(m) ? ' upi ' : ' '))
+    }
   }
-  for (const [re, m] of METHODS) {
-    if (!re.test(out)) continue
-    method ??= m
-    out = out.replace(re, ' ')
-    break
-  }
+  for (const [re] of METHODS) out = out.replace(re, ' ')
   if (!method && PLAIN_CARD.test(out)) {
+    const active = accounts.filter((a) => !a.archived)
     method = active.some((a) => a.type === 'credit_card') && !active.some((a) => a.type === 'debit_card') ? 'credit_card' : 'debit_card'
     out = out.replace(PLAIN_CARD, ' ')
   }
+  // Cash does not come out of a bank account.
+  if (method === 'cash') account = undefined
   if (account && !method) method = 'upi'
   return { text: out, method, accountId: account?.id }
+}
+
+/* ---------------- need, want, savings or giving, and whether it was necessary ---------------- */
+const ITS = "(?:(?:and |so )?(?:it|this|that|these|they|both|all|everything)(?: of (?:them|these))?(?:'s|’s|s| is| was| are| were)? |(?:mark|put|add|keep|count)(?: (?:it|this|them))? )"
+const TYPE_WORD = '(needs?|wants?|savings?|giving)'
+const TYPE_SAID = new RegExp(`\\b(?:${ITS}(?:(?:as|under|in|for|a|an|my|the|type|category) )*|(?:as|under|type(?: is)?) (?:a |an |my )?)${TYPE_WORD}\\b(?! (?:account|bank|card|to)\\b)`, 'i')
+/** Phones often hear "wants" as "once" or "ones". */
+const HEARD_ONCE = new RegExp(`\\b(?:${ITS}(?:(?:as|under|a) )*|(?:as|under) )(?:once|ones)\\b`, 'i')
+const TYPE_LAST = new RegExp(`(?:^|[\\s,])${TYPE_WORD}\\s*[.,!]*\\s*$`, 'i')
+const NOT_NEEDED = new RegExp(`\\b(?:${ITS})?(?:not (?:really )?(?:necessary|needed|required)|unnecessary|(?:wasn|isn)['’]?t (?:really )?(?:necessary|needed|required))\\b`, 'i')
+const WAS_NEEDED = new RegExp(`\\b(?:${ITS})?(?:really |very )?necessary\\b`, 'i')
+
+const typeOf = (w: string): ExpenseType => (/^need/i.test(w) ? 'need' : /^want/i.test(w) ? 'want' : /^sav/i.test(w) ? 'savings' : 'giving')
+
+function takeType(text: string): { text: string; type?: ExpenseType; necessary?: boolean; all: boolean } {
+  let out = text
+  let type: ExpenseType | undefined
+  let necessary: boolean | undefined
+  const all = /\b(?:both|all|everything)\b/i.test(text)
+  if (NOT_NEEDED.test(out)) {
+    necessary = false
+    out = out.replace(NOT_NEEDED, ' ')
+  } else if (WAS_NEEDED.test(out)) {
+    necessary = true
+    out = out.replace(WAS_NEEDED, ' ')
+  }
+  const m = out.match(TYPE_SAID) ?? out.match(TYPE_LAST)
+  if (m) {
+    type = typeOf(m[1])
+    const rest = `${out.slice(0, m.index)} ${out.slice(m.index! + m[0].length)}`
+    // "5000 for savings": the word is also all there is to call it, so it stays as the note.
+    out = (type === 'savings' || type === 'giving') && !tidy(rest.replace(/[\d.₹$£€]+/g, ' ')) && /\d/.test(rest) ? out : rest
+  } else if (HEARD_ONCE.test(out)) {
+    type = 'want'
+    out = out.replace(HEARD_ONCE, ' ')
+  }
+  return { text: out, type, necessary, all }
 }
 
 /* ---------------- the amount ---------------- */
@@ -231,7 +316,7 @@ function takeAmount(text: string): { text: string; amount?: number; first?: bool
 }
 
 /* ---------------- the note ---------------- */
-const LEAD = /^(?:(?:hey|ok|okay|please|so|um|uh|and|then|also|plus|i|we|i've|ive|have|has|had|just|got|spent|spend|spending|paid|pay|bought|buy|purchased|ordered|took|add|added|adding|log|logged|record|save|an?|the|my|some|new|expense|expenses|of|on|for|to|at|in|from|by|with|it|was|were|is|cost|costs|me|us|total|about|around|like|amount|rupees|rs)\b[\s,.:-]*)+/i
+const LEAD = /^(?:(?:(?:need|want|wanted|have|like) to|let me|can you|put|into|hey|ok|okay|please|so|um|uh|and|then|also|plus|i|we|i've|ive|have|has|had|just|got|spent|spend|spending|paid|pay|bought|buy|purchased|ordered|took|add|added|adding|log|logged|record|save|an?|the|my|some|new|expense|expenses|of|on|for|to|at|in|from|by|with|it|was|were|is|cost|costs|me|us|total|about|around|like|amount|rupees|rs)\b[\s,.:-]*)+/i
 const TRAIL = /(?:[\s,.:-]*\b(?:and|then|also|plus|i|for|on|of|to|at|in|from|by|with|via|using|the|an?|my|was|it|cost|costs|me|spent|paid|pay|rupees|rs|please|each|only|total|about|worth|is))+[\s,.!?:-]*$/i
 
 function tidy(text: string): string {
@@ -269,7 +354,7 @@ const SAID: [RegExp, string[]][] = [
   [/\b(?:books?|stationery|notebooks?|course)\b/, ['Books & courses', 'Education']],
   [/\b(?:dentist|doctor|hospital|clinic|scan|blood test)\b/, ['Doctor', 'Health']],
   [/\b(?:medicines?|tablets?|pharmacy|syrup)\b/, ['Medicines', 'Health']],
-  [/\b(?:shirts?|t-?shirts?|jeans|dress|shoes|saree|clothes|clothing|slippers)\b/, ['Clothing', 'Shopping']],
+  [/\b(?:shirts?|t-?shirts?|jeans|jackets?|dress|shoes|saree|clothes|clothing|slippers)\b/, ['Clothing', 'Shopping']],
   [/\b(?:laptop|headphones?|earphones?|charger|mobile phone|phone cover|keyboard)\b/, ['Electronics', 'Shopping']],
   [/\b(?:movies?|cinema|concert|tickets?|games?)\b/, ['Movies & events', 'Entertainment']],
   [/\b(?:tithe)\b/, ['Tithe', 'Giving']],
@@ -326,6 +411,16 @@ function place(note: string, known: Known): Pick<SpokenExpense, 'categoryId' | '
   return {}
 }
 
+/** A savings plan said by name ("into my emergency fund"). */
+function findPlan(said: string, plans: SavingsPlan[]) {
+  const words = new Set(wordsOf(said))
+  return plans
+    .filter((p) => !p.closed)
+    .map((p) => ({ p, own: wordsOf(p.name).filter((w) => w.length >= 2 && !GENERIC.has(w) && w !== 'plan' && w !== 'fund') }))
+    .filter(({ own }) => own.length > 0 && own.every((w) => words.has(w)))
+    .sort((a, b) => b.own.length - a.own.length)[0]?.p
+}
+
 /* ---------------- a whole sentence ---------------- */
 const INCOME = /\b(?:received|salary (?:came|credited|received)|got (?:my )?(?:salary|paid)|credited|earned|income|refund(?:ed)?)\b/i
 
@@ -340,19 +435,29 @@ export function understand(said: string, known: Known): SpokenResult {
     .split(/\s*(?:[,;]|\.(?=\s|$)|\band\b|\bthen\b|\bplus\b|\balso\b|&|\n)\s*/i)
     .map((p) => p.trim())
     .filter(Boolean)
-  const parts: { text: string; amount?: number; first?: boolean; date?: Date; method?: PaymentMethod; accountId?: string }[] = []
+  const parts: { text: string; amount?: number; first?: boolean; date?: Date; method?: PaymentMethod; accountId?: string; type?: ExpenseType; necessary?: boolean }[] = []
+  // "Both are needs" is about everything said before it.
+  let everyType: ExpenseType | undefined
+  let everyNecessary: boolean | undefined
   let waiting = ''
   for (const piece of pieces) {
     const d = takeDate(piece, today)
     const p = takePayment(d.text, known.accounts)
-    const a = takeAmount(p.text)
+    const t = takeType(p.text)
+    const a = takeAmount(t.text)
+    if (t.all) {
+      everyType = t.type ?? everyType
+      everyNecessary = t.necessary ?? everyNecessary
+    }
     const prev = parts.at(-1)
     if (a.amount === undefined) {
-      const rest = tidy(a.text)
+      const rest = t.all || p.method || p.accountId ? tidy(a.text).replace(/^(?:both|all|everything)(?: of (?:them|these))?$/i, '') : tidy(a.text)
       if (prev) {
         prev.date ??= d.date
         prev.method ??= p.method
         prev.accountId ??= p.accountId
+        prev.type ??= t.type
+        prev.necessary ??= t.necessary
       }
       if (rest) {
         // "250 for tea and snacks" belongs to what came before; "auto 80, tea and snacks 50" to what comes next.
@@ -360,9 +465,10 @@ export function understand(said: string, known: Known): SpokenResult {
         else waiting = waiting ? `${waiting} and ${rest}` : rest
       }
       if (!prev && (d.date || p.method)) parts.push({ text: '', date: d.date, method: p.method, accountId: p.accountId })
+      if (!prev && t.type) everyType ??= t.type
       continue
     }
-    parts.push({ text: waiting ? `${waiting} and ${tidy(a.text)}` : a.text, amount: a.amount, first: a.first, date: d.date, method: p.method, accountId: p.accountId })
+    parts.push({ text: waiting ? `${waiting} and ${tidy(a.text)}` : a.text, amount: a.amount, first: a.first, date: d.date, method: p.method, accountId: p.accountId, type: t.type, necessary: t.necessary })
     waiting = ''
   }
   const withAmount = parts.filter((p) => p.amount !== undefined)
@@ -381,12 +487,17 @@ export function understand(said: string, known: Known): SpokenResult {
     const note = sentence(tidy(p.text))
     const guess = place(note, known)
     const paid = p.method ?? method
+    const type = p.type ?? everyType ?? guess.type
+    const plan = type === 'savings' ? findPlan(said, known.plans ?? []) : undefined
     return {
       ...guess,
       amount: p.amount!,
       note,
       date: format(p.date ?? date ?? today, 'yyyy-MM-dd'),
-      // What was said wins over how it was paid last time.
+      // What was said wins over what was usual before.
+      type,
+      pleasesGod: p.necessary ?? everyNecessary ?? (type === 'giving' ? true : guess.type === type ? guess.pleasesGod : undefined),
+      savingsPlanId: plan?.id,
       paymentMethod: paid ?? guess.paymentMethod,
       accountId: paid ? (p.accountId ?? accountId) : guess.accountId,
     }

@@ -16,6 +16,8 @@ import { QuickRepeat } from './QuickRepeat'
 import { suggestFromNote } from '../../lib/suggest'
 import { CountTheCostSheet } from './CountTheCostSheet'
 import { SpeakExpense } from './SpeakExpense'
+import { ExpensePreview } from './ExpensePreview'
+import type { SpokenExpense } from '../../lib/spokenExpense'
 import { PleasesGodPicker } from './PleasesGodPicker'
 import type { AddExpensePreset } from './AddExpenseScreen'
 import { RulerSlider } from './RulerSlider'
@@ -70,6 +72,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
   const expenses = useExpenses()
 
   const amountRef = useRef<HTMLInputElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
   const [step, setStep] = useState(0)
   const [direction, setDirection] = useState(1)
   const [amount, setAmount] = useState(preset?.amount ?? '')
@@ -91,6 +94,11 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
   const [reflection, setReflection] = useState<Reflection | undefined>()
   const [pausing, setPausing] = useState(false)
   const [speaking, setSpeaking] = useState(false)
+  // Said by voice: the words, and the expenses still to come when several were said at once.
+  const [spoken, setSpoken] = useState<{ said: string; list: SpokenExpense[]; at: number } | null>(null)
+  const [saveError, setSaveError] = useState('')
+  // Changing one thing from the preview: one tap comes straight back to it.
+  const [editing, setEditing] = useState(false)
 
   const numericAmount = parseFloat(amount) || 0
   const accountType = PAYMENT_METHOD_ACCOUNT_TYPE[paymentMethod]
@@ -154,11 +162,45 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
     else if (numericAmount > 0) go(1)
   }
 
-  const valid = [numericAmount > 0 && !!date, !!categoryId && pleasesGod !== null, !!type, true][step]
+  function edit(at: number) {
+    setEditing(true)
+    go(at)
+  }
+
+  /** Fills in every step from what was said and shows the last one, with the preview. What was not said keeps its usual value. */
+  function fillIn(e: SpokenExpense) {
+    const method = e.paymentMethod ?? 'upi'
+    setAmount(String(e.amount))
+    setNotes(e.note)
+    setDate(e.date)
+    setCategoryId(e.categoryId ?? null)
+    setType(e.type ?? null)
+    setTypeTouched(!!e.type)
+    setPleasesGod(e.pleasesGod ?? null)
+    if (e.savingsPlanId) setSavingsPlanId(e.savingsPlanId)
+    if (method !== paymentMethod) keepAccount.current = true
+    setPaymentMethod(method)
+    setAccountId(e.accountId ?? defaultAccount(method))
+    setSaveError('')
+    scroller.current?.scrollTo({ top: 0 })
+    go(3)
+  }
+
+  /** After one of several: the next one, or done when that was the last. Returns whether there was another. */
+  function nextSpoken() {
+    const next = spoken?.list[spoken.at + 1]
+    if (!spoken || !next) return false
+    setSpoken({ ...spoken, at: spoken.at + 1 })
+    fillIn(next)
+    return true
+  }
+
+  const valid = [numericAmount > 0 && !!date, !!categoryId && (pleasesGod !== null || editing || !!spoken), !!type, numericAmount > 0 && !!categoryId && !!type][step]
 
   function go(next: number) {
     setDirection(next > step ? 1 : -1)
     setStep(next)
+    if (next === STEPS.length - 1) setEditing(false)
   }
 
   // Until the saved plan has loaded, use the default so a fast save can't skip the pause.
@@ -172,6 +214,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
     }
     setPausing(false)
     setSaving(true)
+    setSaveError('')
     const saved = await expenseRepo.add({
       amount: numericAmount,
       categoryId,
@@ -182,10 +225,19 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
       date,
       pleasesGod: pleasesGod ?? undefined,
       savingsPlanId: type === 'savings' && savingsPlans?.some((p) => p.id === savingsPlanId) ? savingsPlanId ?? undefined : undefined,
-    })
+    }).catch(() => null)
+    if (!saved) {
+      setSaving(false)
+      setSaveError('Could not save. Check your connection and try again.')
+      return
+    }
     showUndo(`Saved ${formatCurrency(numericAmount)}${notes.trim() ? ` · ${notes.trim()}` : category ? ` · ${category.name}` : ''}`, () => expenseRepo.remove(saved.id))
     rememberAccount(paymentMethod, accountId)
     if (type === 'savings') rememberAccount('savings_plan', savingsPlanId)
+    if (nextSpoken()) {
+      setSaving(false)
+      return
+    }
     // What to say now: encouragement when it was necessary, a gentle nudge when it was not.
     if (pleasesGod !== null && type) {
       const plan = type === 'savings' ? savingsPlans?.find((p) => p.id === savingsPlanId) : undefined
@@ -218,6 +270,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
   const isLast = step === STEPS.length - 1
   const kindOf = (t: ExpenseType) => KIND_COLOR[t]
   const reduce = useReducedMotion()
+  const several = !!spoken && spoken.list.length > 1
 
   return (
     <div
@@ -233,7 +286,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
         <StepHeader title={STEPS[step]} step={step} total={STEPS.length} onClose={onCancel} />
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 pt-[22px] pb-6">
+      <div ref={scroller} className="flex-1 overflow-y-auto overflow-x-hidden px-5 pt-[22px] pb-6">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
             key={step}
@@ -417,21 +470,63 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                     <PaymentAccountPicker accounts={accounts} big accountType={accountType} value={accountId} onChange={setAccountId} />
                   </div>
                 )}
+
+                <div>
+                  <StepTitle
+                    right={
+                      several && (
+                        <button type="button" onClick={() => nextSpoken() || onDone()} className="text-secondary text-[14px] font-medium h-11 -my-3 px-1">
+                          Leave this one out
+                        </button>
+                      )
+                    }
+                  >
+                    {several ? `Preview, ${spoken!.at + 1} of ${spoken!.list.length}` : 'Preview'}
+                  </StepTitle>
+                  {spoken && <p className="text-secondary text-[14px] leading-snug -mt-1.5 mb-3 [overflow-wrap:anywhere]">You said “{spoken.said}”</p>}
+                  <ExpensePreview
+                    rows={[
+                      { label: 'Amount', value: numericAmount > 0 ? formatCurrency(numericAmount) : undefined, onEdit: () => edit(0) },
+                      { label: 'Note', value: notes.trim() || 'None', onEdit: () => edit(0) },
+                      { label: 'Date', value: format(parseISO(date), 'EEE, d MMM yyyy'), onEdit: () => edit(0) },
+                      { label: 'Category', value: category ? categoryPath(category, categoryById) : undefined, onEdit: () => edit(1) },
+                      { label: 'Type', value: type ? EXPENSE_TYPE_LABELS[type] : undefined, onEdit: () => edit(2) },
+                      { label: 'Paid by', value: [PAYMENT_METHOD_LABELS[paymentMethod], accountType && accounts?.find((a) => a.id === accountId)?.label].filter(Boolean).join(' · '), onEdit: () => scroller.current?.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }) },
+                    ]}
+                    necessary={pleasesGod}
+                    onNecessary={setPleasesGod}
+                  />
+                  {saveError && <p role="alert" className="text-danger text-[14px] mt-3">{saveError}</p>}
+                </div>
               </div>
             )}
           </motion.div>
         </AnimatePresence>
       </div>
 
+      {isLast && !valid && (
+        <button type="button" onClick={() => edit(numericAmount <= 0 ? 0 : !categoryId ? 1 : 2)} className="mx-5 mt-2 shrink-0 min-h-12 rounded-[18px] bg-[#FBEEDC] text-[#8A4B12] text-[15px] font-semibold px-4">
+          {numericAmount <= 0 ? 'Enter the amount to save' : !categoryId ? 'Choose a category to save' : 'Choose the type to save'}
+        </button>
+      )}
+
       <StepFooter
         onBack={step > 0 ? () => go(step - 1) : undefined}
-        onNext={() => (isLast ? handleSave() : go(step + 1))}
-        nextLabel={isLast ? 'Save expense' : 'Next'}
+        onNext={() => (isLast ? handleSave() : go(editing ? STEPS.length - 1 : step + 1))}
+        nextLabel={!isLast ? (editing ? 'Back to preview' : 'Next') : several && spoken!.at + 1 < spoken!.list.length ? 'Save and see the next' : 'Save expense'}
         disabled={!valid}
         busy={saving}
       />
 
-      <SpeakExpense open={speaking} onClose={() => setSpeaking(false)} onSaved={onDone} />
+      <SpeakExpense
+        open={speaking}
+        onClose={() => setSpeaking(false)}
+        onUnderstood={(list, said) => {
+          setSpeaking(false)
+          setSpoken({ said, list, at: 0 })
+          fillIn(list[0])
+        }}
+      />
 
       {pausing && (
         <CountTheCostSheet
