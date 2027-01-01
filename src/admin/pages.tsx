@@ -17,15 +17,16 @@ export function OverviewPage() {
   const [span, setSpan] = useState(30)
   const from = useLoad(() => api.overview(span), String(span))
   const [table, setTable] = useState(false)
+  const back = span ? `Last ${span} days` : 'All time'
   return (
     <>
       <Heading
         title="Overview"
         action={
           <div className="flex gap-1.5" role="group" aria-label="How far back">
-            {[7, 30, 90].map((n) => (
+            {[7, 30, 90, 0].map((n) => (
               <button key={n} type="button" aria-pressed={span === n} onClick={() => setSpan(n)} className={clsx('h-10 px-4 rounded-full text-[14px] font-semibold', span === n ? 'bg-primary text-onfill' : 'bg-card text-white')}>
-                {n} days
+                {n ? `${n} days` : 'All time'}
               </button>
             ))}
           </div>
@@ -45,23 +46,23 @@ export function OverviewPage() {
               <Tile label="Places left" value={o.codes_left} note="On your invite codes" href="#codes" />
             </div>
             <div className="grid lg:grid-cols-2 gap-3 lg:[&>*:last-child]:col-span-2">
-              <DayChart title="Active users" note="Average a day" days={o.days} of="active" average />
-              <DayChart title="Transactions entered" note={`Last ${span} days`} days={o.days} of="entries" />
-              <DayChart title="Front page visits" note={o.visits_since ? `Counted since ${day(o.visits_since)}` : 'Counting starts now'} days={o.days} of="visits" />
-              <DayChart title="Joined the wait list" note={`Last ${span} days`} days={o.days} of="joins" />
-              <DayChart title="New accounts" note={`Last ${span} days`} days={o.days} of="accounts" />
+              <DayChart title="Active users" note={`Average a ${o.unit ?? 'day'}`} unit={o.unit} days={o.days} of="active" average />
+              <DayChart title="Transactions entered" note={back} unit={o.unit} days={o.days} of="entries" />
+              <DayChart title="Front page visits" note={o.visits_since ? `Counted since ${day(o.visits_since)}` : 'Counting starts now'} unit={o.unit} days={o.days} of="visits" />
+              <DayChart title="Joined the wait list" note={back} unit={o.unit} days={o.days} of="joins" />
+              <DayChart title="New accounts" note={back} unit={o.unit} days={o.days} of="accounts" />
             </div>
             <button type="button" onClick={() => setTable(!table)} aria-expanded={table} className="text-white text-[14px] font-semibold h-11 mt-3">{table ? 'Hide the table' : 'Show as a table'}</button>
             {table && (
               <Card className="overflow-x-auto p-2">
                 <table className="w-full text-[14px] text-white tabular-nums">
                   <thead>
-                    <tr className="text-secondary text-left">{['Day', 'Visits', 'Wait list', 'Accounts', 'Active users', 'Transactions'].map((h) => <th key={h} scope="col" className="font-medium px-3 py-2">{h}</th>)}</tr>
+                    <tr className="text-secondary text-left">{[o.unit === 'month' ? 'Month' : o.unit === 'week' ? 'Week from' : 'Day', 'Visits', 'Wait list', 'Accounts', 'Active users', 'Transactions'].map((h) => <th key={h} scope="col" className="font-medium px-3 py-2">{h}</th>)}</tr>
                   </thead>
                   <tbody>
                     {[...o.days].reverse().map((d) => (
                       <tr key={d.day} className="border-t border-border">
-                        <td className="px-3 py-2 whitespace-nowrap">{format(parseISO(d.day), 'd MMM')}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">{format(parseISO(d.day), o.unit === 'month' ? 'MMM yyyy' : 'd MMM')}</td>
                         <td className="px-3 py-2">{d.visits}</td>
                         <td className="px-3 py-2">{d.joins}</td>
                         <td className="px-3 py-2">{d.accounts}</td>

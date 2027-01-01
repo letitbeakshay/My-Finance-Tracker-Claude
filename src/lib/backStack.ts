@@ -10,6 +10,9 @@ interface Entry {
 }
 
 const stack: Entry[] = []
+/** True while a page or sheet is open on top of the main pages. */
+export const somethingOpen = () => stack.length > 0
+
 const depthOf = (state: unknown) => (state as { fpDepth?: number } | null)?.fpDepth ?? 0
 
 /** How deep the history was when the app opened (not 0 after a reload), and how deep it is now. */

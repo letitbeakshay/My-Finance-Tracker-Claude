@@ -36,6 +36,7 @@ import { DEMO, emailLinkFromUrl, useAuth } from './lib/accounts'
 import { useAccountLook } from './lib/look'
 import { useSettings } from './hooks/useLiveData'
 import { keepSessionFresh, writeSession } from './lib/session'
+import { showingHome } from './lib/appUpdate'
 import { useBack } from './lib/backStack'
 
 type Route = Tab | 'add' | 'stewardship' | 'budgets' | 'shared' | 'splits'
@@ -153,6 +154,13 @@ function SignedInApp({ name, welcomed, invite, setInvite }: { name?: string; /**
   const showNav = view === 'data' || isTab
   // Full-screen pages start at the very top (their colour runs up under the status bar); the content keeps clear of it.
   // Back on the phone: from any page to where it was opened from, and from the other tabs to Home.
+  // Home is the only place where a waiting update may reload the app, once it is put away.
+  const resting = route === 'home' && view === 'enter' && welcomed && !invite
+  useEffect(() => {
+    showingHome(resting)
+    return () => showingHome(false)
+  }, [resting])
+
   useBack(route !== 'home', () => {
     setAddPreset(null)
     setRoute(route === 'shared' ? sharedFrom : route === 'splits' ? splitFrom : 'home')

@@ -44,6 +44,7 @@ export const auth = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
 })
 
 export interface Me { admin: boolean; email: string; must_change: boolean }
+export type Unit = 'day' | 'week' | 'month'
 export interface Day { day: string; visits: number; joins: number; accounts: number; active: number; entries: number }
 export interface Overview {
   members: number
@@ -57,6 +58,8 @@ export interface Overview {
   feedback_new: number
   codes_left: number
   visits_since: string | null
+  /** What one entry of `days` covers. */
+  unit?: Unit
   days: Day[]
 }
 export interface Code {
@@ -106,6 +109,7 @@ async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 
 export const api = {
   me: () => call<Me | null>('admin_me'),
+  /** The last `days` days, or 0 for all time. */
   overview: (days: number) => call<Overview>('admin_overview', { p_days: days }),
   codes: () => call<Code[]>('admin_codes'),
   makeCodes: (count: number, label: string, uses: number, days: number | null) =>

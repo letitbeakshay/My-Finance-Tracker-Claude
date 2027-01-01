@@ -1573,11 +1573,19 @@ language sql stable security definer set search_path = public as $$
   from auth.users u left join admins a on a.user_id = u.id where u.id = auth.uid()
 $$;
 
+-- p_days 0 is all time: counted by week, or by month once that is more than two years.
 create or replace function admin_overview(p_days int default 30) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare n int := least(greatest(p_days, 7), 90); since date := current_date - (least(greatest(p_days, 7), 90) - 1);
+declare since date := current_date - (least(greatest(p_days, 7), 90) - 1); unit text := 'day'; step interval;
 begin
   perform admin_guard();
+  if p_days = 0 then
+    since := least((select min(created_at)::date from expenses), (select min(created_at)::date from incomes), (select min(day) from member_days),
+      (select min(created_at)::date from auth.users), (select min(created_at)::date from waitlist), (select min(day) from site_visits), current_date);
+    unit := case when current_date - since > 730 then 'month' else 'week' end;
+    since := date_trunc(unit, since)::date;
+  end if;
+  step := ('1 ' || unit)::interval;
   return jsonb_build_object(
     'members', (select count(*) from app_members),
     'waitlist', (select count(*) from waitlist),
@@ -1591,16 +1599,17 @@ begin
     'feedback_new', (select count(*) from feedback where done_at is null),
     'codes_left', (select coalesce(sum(max_uses - uses), 0) from invite_codes where expires_at is null or expires_at > now()),
     'visits_since', (select min(day) from site_visits),
-    'days', (select jsonb_agg(jsonb_build_object('day', d::date,
-        'visits', (select coalesce(sum(visits), 0) from site_visits where day = d::date),
-        'joins', (select count(*) from waitlist where created_at::date = d::date),
-        'accounts', (select count(*) from app_members m join auth.users u on u.id = m.user_id where u.created_at::date = d::date),
-        'active', (select count(*) from member_days where day = d::date),
-        'entries', coalesce(e.n, 0)) order by d)
-      from generate_series(since, current_date, interval '1 day') d
-      left join (select at::date as day, count(*) as n from (
+    'unit', unit,
+    'days', (select jsonb_agg(jsonb_build_object('day', b.d,
+        'visits', (select coalesce(sum(visits), 0) from site_visits where day >= b.d and day < b.e),
+        'joins', (select count(*) from waitlist where created_at::date >= b.d and created_at::date < b.e),
+        'accounts', (select count(*) from app_members m join auth.users u on u.id = m.user_id where u.created_at::date >= b.d and u.created_at::date < b.e),
+        'active', (select count(distinct user_id) from member_days where day >= b.d and day < b.e),
+        'entries', coalesce(t.n, 0)) order by b.d)
+      from (select g::date as d, (g + step)::date as e from generate_series(since::timestamp, current_date::timestamp, step) g) b
+      left join (select date_trunc(unit, x.at)::date as day, count(*) as n from (
           select created_at as at from expenses where created_at >= since union all select created_at from incomes where created_at >= since) x
-        group by 1) e on e.day = d::date));
+        group by 1) t on t.day = b.d));
 end $$;
 
 create or replace function admin_codes() returns jsonb
@@ -1874,6 +1883,8 @@ select s.seed, s.title, s.details, s.area, s.status, s.released_on::date from (v
   ('partner-terms', 'Partner invites with terms', 'The invite comes first, with terms to agree to. Both people are told when it is sent, accepted or declined.', 'Partners', 'released', '2027-01-01'),
   ('board', 'Product board', 'What is requested, planned, in progress and released, with every note from users.', 'Admin', 'released', '2027-01-01'),
   ('partner-loading', 'Partner page no longer gets stuck', 'It loads once, says when the connection is the problem, and has a Try again button. In the phone app, both people in a couple can open each other''s page.', 'Partners', 'released', '2027-01-02'),
+  ('overview-all-time', 'All time in the admin overview', 'See every count since the start, week by week.', 'Admin', 'released', '2027-01-02'),
+  ('calm-updates', 'The app no longer reloads while you use it', 'A new version waits until you put the app away or open it again.', 'Home', 'released', '2027-01-02'),
   ('voice-phone', 'Say an expense in the phone app', 'Voice entry is in the web app only.', 'Phone app', 'requested', null),
   ('split-share', 'Count only your share of a split', 'The whole bill counts as your spending today.', 'Splits', 'requested', null)
 ) s(seed, title, details, area, status, released_on)

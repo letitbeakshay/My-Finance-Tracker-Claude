@@ -4,7 +4,7 @@ import { AlertCircle, Check, Copy, Loader2 } from 'lucide-react'
 import { format, formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { Button } from '../components/ui/button'
 import type { FeedbackKind } from '../lib/feedback'
-import type { Day, Feedback } from './api'
+import type { Day, Feedback, Unit } from './api'
 
 export const FIELD =
   'w-full h-12 bg-[#fff] rounded-[16px] px-4 text-white text-[16px] font-medium placeholder:text-tertiary placeholder:font-normal outline-none border border-border focus:border-primary focus:shadow-[inset_0_0_0_1px_#317352]'
@@ -122,8 +122,8 @@ export function Search({ value, onChange, label }: { value: string; onChange: (v
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-secondary text-[15px] text-center py-12">{children}</p>
 
-/** One measure, one column per day, with its own scale. Point at a day (or use the arrow keys) to read it. */
-export function DayChart({ title, note, days, of, average }: { title: string; note: string; days: Day[]; of: keyof Omit<Day, 'day'>; /** Show the daily average instead of the total: adding up the same people day after day means nothing. */ average?: boolean }) {
+/** One measure, one column per day (or week, or month), with its own scale. Point at one (or use the arrow keys) to read it. */
+export function DayChart({ title, note, days, unit = 'day', of, average }: { title: string; note: string; days: Day[]; unit?: Unit; of: keyof Omit<Day, 'day'>; /** Show the daily average instead of the total: adding up the same people day after day means nothing. */ average?: boolean }) {
   const [at, setAt] = useState<number | null>(null)
   const values = days.map((d) => d[of])
   const total = values.reduce((a, b) => a + b, 0)
@@ -134,13 +134,13 @@ export function DayChart({ title, note, days, of, average }: { title: string; no
     <Card className="p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-white text-[15px] font-semibold">{title}</h2>
-        <span className="text-secondary text-[13px]" aria-live="polite">{shown ? format(parseISO(shown.day), 'EEE d MMM') : note}</span>
+        <span className="text-secondary text-[13px]" aria-live="polite">{shown ? unit === 'month' ? format(parseISO(shown.day), 'MMMM yyyy') : unit === 'week' ? `Week from ${format(parseISO(shown.day), 'd MMM')}` : format(parseISO(shown.day), 'EEE d MMM') : note}</span>
       </div>
       <p className="text-white text-[28px] font-semibold leading-tight mt-1 mb-3">{(shown ? shown[of] : headline).toLocaleString()}</p>
       <div
         tabIndex={0}
         role="img"
-        aria-label={`${title}: ${average ? `${headline} a day on average` : total} over ${days.length} days, at most ${top} in a day. Use the arrow keys to read each day.`}
+        aria-label={`${title}: ${average ? `${headline} a ${unit} on average` : total} over ${days.length} ${unit}s, at most ${top} in a ${unit}. Use the arrow keys to read each ${unit}.`}
         className="relative h-[92px] flex items-stretch gap-[2px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         onPointerLeave={() => setAt(null)}
         onBlur={() => setAt(null)}
@@ -163,8 +163,8 @@ export function DayChart({ title, note, days, of, average }: { title: string; no
         ))}
       </div>
       <div className="flex justify-between text-secondary text-[12px] mt-1.5">
-        <span>{format(parseISO(days[0].day), 'd MMM')}</span>
-        <span>Today</span>
+        <span>{format(parseISO(days[0].day), unit === 'month' ? 'MMM yyyy' : 'd MMM')}</span>
+        <span>{unit === 'day' ? 'Today' : `This ${unit}`}</span>
       </div>
     </Card>
   )
