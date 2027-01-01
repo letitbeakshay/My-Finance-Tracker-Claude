@@ -150,8 +150,10 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
     setRoute('insights')
   }
 
+  // A page opened over a tab (a split, someone's shared money): the sidebar still shows where it came from.
+  const openedFrom = route === 'shared' ? sharedFrom : route === 'splits' ? splitFrom : null
   const isTab = route === 'home' || route === 'partner' || route === 'insights' || route === 'settings'
-  const navActive: Tab | null = view === 'data' ? 'home' : isTab ? route : null
+  const navActive: Tab | null = view === 'data' ? 'home' : isTab ? route : openedFrom === 'partner' || openedFrom === 'insights' || openedFrom === 'settings' ? openedFrom : route === 'add' ? null : 'home'
   const showNav = view === 'data' || isTab
   // Full-screen pages start at the very top (their colour runs up under the status bar); the content keeps clear of it.
   // Back on the phone: from any page to where it was opened from, and from the other tabs to Home.
@@ -160,9 +162,10 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
     setRoute(route === 'shared' ? sharedFrom : route === 'splits' ? splitFrom : 'home')
   })
 
-  const overlay = 'fp-fit flex-1 overflow-y-auto overscroll-contain fixed inset-x-0 md:left-[232px] bottom-0 top-0 pt-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50'
+  const overlay = 'fp-fit flex-1 overflow-y-auto overscroll-contain fixed inset-x-0 md:left-[232px] bottom-0 top-0 pt-[var(--topbar-h)] fp-page z-50'
   const tabPage = 'flex-1 overflow-y-auto pb-32 md:pb-12'
-  const column = 'w-full max-w-[560px] mx-auto'
+  // Phones: one column. Computers (from 64em): wide enough for the two columns the pages lay out themselves in.
+  const column = 'w-full max-w-[560px] lg:max-w-[1080px] 2xl:max-w-[1240px] mx-auto'
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -214,7 +217,7 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
         {route === 'settings' && (
           <motion.div key="settings" variants={tabSwap} initial="initial" animate="animate" exit="exit" className="fp-fit-flow relative min-h-0" style={{ height: 'calc(var(--app-h) - var(--topbar-h))' }}>
             {/* Settings scrolls inside each of its pages, so it can slide between Settings, Categories and accounts. */}
-            <div className={`${column} h-full`}>
+            <div className="h-full">
               <SettingsScreen
                 onBack={() => setRoute('home')}
                 onSignedOut={() => setRoute('home')}
@@ -284,7 +287,7 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
         />
       )}
 
-      {showNav && <AppNav active={navActive} onChange={openTab} onAdd={() => openAdd('expense')} />}
+      <AppNav active={navActive} bar={showNav} adding={view === 'enter' && route === 'add'} onChange={openTab} onAdd={() => openAdd('expense')} />
     </div>
   )
 }

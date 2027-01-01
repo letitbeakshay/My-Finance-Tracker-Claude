@@ -11,7 +11,7 @@ interface BottomSheetProps {
   label?: string
 }
 
-/** The shadcn Drawer as a bottom sheet: drag it down, press Escape or tap outside to close. */
+/** The shadcn Drawer as a bottom sheet: drag it down, press Escape or tap outside to close. On wide screens it is a window in the middle (index.css). */
 export function BottomSheet({ open, onClose, children, label = 'Details' }: BottomSheetProps) {
   useBack(open, onClose)
   return (

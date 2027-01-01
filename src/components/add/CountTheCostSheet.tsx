@@ -19,7 +19,7 @@ const QUESTIONS = [
 /** A gentle pause before a large "want" is saved. Sits above the add screen. */
 export function CountTheCostSheet({ amount, onProceed, onCancel }: CountTheCostSheetProps) {
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center">
+    <div className="fixed inset-0 z-[90] flex items-end md:items-center justify-center">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -30,7 +30,7 @@ export function CountTheCostSheet({ amount, onProceed, onCancel }: CountTheCostS
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         transition={{ type: 'spring', stiffness: 400, damping: 38 }}
-        className="relative w-full max-w-[560px] bg-surface rounded-t-sheet border-t border-x border-border px-6 pt-6 pb-8"
+        className="relative w-full max-w-[560px] bg-surface rounded-t-sheet md:rounded-[28px] border-t border-x md:border-b border-border px-6 pt-6 pb-8"
       >
         <h2 className="text-white text-[21px] font-bold mb-1">Count the cost</h2>
         <p className="text-secondary text-[14px] mb-4">

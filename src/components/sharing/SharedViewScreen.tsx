@@ -52,7 +52,8 @@ export function SharedViewScreen({ person, onBack }: Props) {
   const accountName = useMemo(() => new Map((full?.payment_accounts ?? []).map((a) => [a.id, a.label])), [full])
 
   return (
-    <div className="px-6 pt-3 pb-10 overflow-y-auto h-full">
+    <div className="overflow-y-auto h-full">
+    <div className="px-6 lg:px-5 pt-3 pb-10 w-full max-w-[560px] lg:max-w-[1080px] 2xl:max-w-[1240px] mx-auto">
       <div className="flex items-center gap-3 mb-4">
         <button
           type="button"
@@ -106,6 +107,8 @@ export function SharedViewScreen({ person, onBack }: Props) {
             )}
           </div>
 
+          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start [&>*]:min-w-0">
+          <div className={summary.level === 'full' && full ? 'flex flex-col gap-4 lg:gap-6' : 'contents'}>
           <Card>
             <h3 className="text-[17px] font-bold mb-3">Where it went</h3>
             {summary.categories.length === 0 && <p className="text-tertiary text-[14px]">Nothing spent this month yet.</p>}
@@ -146,8 +149,9 @@ export function SharedViewScreen({ person, onBack }: Props) {
             </div>
           </Card>
 
+          </div>
           {summary.level === 'full' && full && (
-            <>
+            <div className="flex flex-col gap-4 lg:gap-6">
               <Card>
                 <h3 className="text-[17px] font-bold mb-2">Transactions</h3>
                 {monthExpenses.length === 0 && <p className="text-tertiary text-[14px]">No expenses this month.</p>}
@@ -213,12 +217,14 @@ export function SharedViewScreen({ person, onBack }: Props) {
                   </div>
                 </Card>
               )}
-            </>
+            </div>
           )}
+          </div>
 
           <p className="text-tertiary text-[13px] text-center">You can look, but not change anything. {person.name} can stop sharing at any time.</p>
         </div>
       )}
+    </div>
     </div>
   )
 }

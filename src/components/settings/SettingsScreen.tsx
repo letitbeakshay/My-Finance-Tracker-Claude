@@ -81,17 +81,21 @@ export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsSc
   return (
     <div className="t-page-slide h-full" data-page={page}>
       <section className="t-page overflow-y-auto" data-page-id="1" data-settings-page="1" aria-hidden={page !== 1} inert={page !== 1}>
-        <div className="px-5 pt-3 pb-32 md:pb-12">
-          <PageHeader title="Settings" onBack={onBack} className="mb-5" />
+        <div className="px-5 pt-3 pb-32 md:pb-12 w-full max-w-[560px] lg:max-w-[1080px] 2xl:max-w-[1240px] mx-auto">
+          <PageHeader tab title="Settings" onBack={onBack} className="mb-5" />
 
           <ProfileHeader />
 
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-6 lg:items-start [&>*]:min-w-0">
+          <div>
           <AccountCard onSignedOut={onSignedOut} />
 
           <PrivacyCard />
 
           <SharingCard onView={onViewShared} />
 
+          </div>
+          <div>
           <div className="mb-6">
             <SectionLabel>Your lists</SectionLabel>
             <RowCard>
@@ -137,6 +141,8 @@ export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsSc
               <button type="button" onClick={() => setConfirmDelete(true)} className={`${PILL} text-danger`}>Delete all data</button>
               <DeleteAccountButton onSignedOut={onSignedOut} className={`${PILL} text-danger`} />
             </div>
+          </div>
+          </div>
           </div>
 
           <p className="text-secondary text-[13px] text-center">{APP_NAME} v1.0</p>

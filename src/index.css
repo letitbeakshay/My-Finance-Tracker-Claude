@@ -411,10 +411,107 @@ svg.lucide {
   background: var(--color-bg);
 }
 
-/* On wide screens these pages are a centred column, so the page behind shows through. */
+
+/* ---------------- Computers ---------------- */
+/* Phones: one column of cards. From 64em: two columns beside the sidebar. `fp-col` is one half, in reading order. */
+@layer components {
+  .fp-cols,
+  .fp-col {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    min-width: 0;
+  }
+  @media (width >= 64em) {
+    .fp-cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 24px;
+    }
+    .fp-col {
+      gap: 24px;
+    }
+    /* A part that sits straight on the page on phones gets its own white card, so the two columns line up. */
+    .fp-wide-card {
+      background: #fff;
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(31, 45, 39, 0.05);
+    }
+  }
+}
+
 @media (width >= 48em) {
-  .fp-page.fp-column {
-    background: transparent;
+  /* A sheet is a window in the middle of the screen: it fades and grows in, instead of rising from the edge. */
+  [data-slot='drawer-popup'].fp-sheet {
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    max-width: 520px;
+    border: 0;
+    border-radius: 28px;
+    transform-origin: center;
+    box-shadow: 0 24px 64px rgba(31, 45, 39, 0.22);
+    --closed-transform: scale(0.96) !important;
+    transition-duration: var(--duration-fast, 250ms);
+  }
+  [data-slot='drawer-popup'].fp-sheet::after {
+    display: none;
+  }
+  [data-slot='drawer-popup'].fp-sheet[data-starting-style],
+  [data-slot='drawer-popup'].fp-sheet[data-ending-style] {
+    opacity: 0;
+  }
+  [data-slot='drawer-popup'].fp-sheet[data-ending-style] {
+    transition-duration: var(--duration-quick, 150ms);
+  }
+  [data-slot='drawer-popup'].fp-sheet [data-slot='drawer-swipe-handle'] {
+    visibility: hidden;
+  }
+  /* A tablet's keyboard: the window stays in the middle of what is left. */
+  html[data-keyboard] [data-slot='drawer-popup'].fp-sheet[data-swipe-axis='y'] {
+    top: calc(var(--vv-top, 0px) + var(--app-h) / 2);
+    bottom: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='drawer-popup'].fp-sheet {
+    transition: none !important;
+  }
+}
+
+/* A mouse: the hand over anything you can press, a light answer under it, and thin scroll bars. */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled),
+  a[href],
+  select,
+  label:has(input[type='checkbox'], input[type='file']) {
+    cursor: pointer;
+  }
+  button:not(:disabled):hover {
+    filter: brightness(0.97);
+  }
+  .fp-action:not(:disabled):hover {
+    filter: brightness(1.08);
+  }
+  html,
+  .overflow-y-auto {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(31, 45, 39, 0.22) transparent;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (width >= 64em) {
+  .fp-row {
+    width: calc(100% + 20px);
+    margin-inline: -10px;
+    padding-inline: 10px;
+    border-radius: 14px;
+    transition: background-color var(--duration-quick, 150ms);
+  }
+  button.fp-row:not(:disabled):hover {
+    filter: none;
+    background: #f3f4f1;
   }
 }
 

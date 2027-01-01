@@ -28,7 +28,7 @@ export function PaymentAccountManager({ onBack, hidden }: { onBack: () => void; 
   const active = (accounts ?? []).filter((a) => !a.archived)
 
   return (
-    <div className="px-5 pt-3 pb-32 md:pb-12">
+    <div className="px-5 pt-3 pb-32 md:pb-12 w-full max-w-[560px] lg:max-w-[1080px] 2xl:max-w-[1240px] mx-auto">
       <PageHeader title="Bank accounts & cards" onBack={onBack} hidden={hidden} />
 
       {accounts && active.length === 0 && (
@@ -37,6 +37,7 @@ export function PaymentAccountManager({ onBack, hidden }: { onBack: () => void; 
         </p>
       )}
 
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-6 lg:items-start">
       {GROUPS.map(({ type, label, color }) => {
         const list = active.filter((a) => a.type === type)
         if (!list.length) return null
@@ -70,6 +71,7 @@ export function PaymentAccountManager({ onBack, hidden }: { onBack: () => void; 
           </section>
         )
       })}
+      </div>
 
       <button
         type="button"

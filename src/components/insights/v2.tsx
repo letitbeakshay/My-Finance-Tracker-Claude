@@ -115,7 +115,7 @@ export function ListRow({ icon, name, sub, amount, amountSub, onClick }: { icon:
   )
   const cls = 'w-full flex items-center gap-3 min-h-[60px]'
   return onClick ? (
-    <button type="button" onClick={onClick} className={clsx(cls, 'active:opacity-80 transition-opacity')}>
+    <button type="button" onClick={onClick} className={clsx(cls, 'fp-row active:opacity-80 transition-opacity')}>
       {body}
     </button>
   ) : (

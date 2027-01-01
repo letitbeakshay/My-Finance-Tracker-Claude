@@ -8,6 +8,10 @@ interface AppNavProps {
   active: Tab | null
   onChange: (tab: Tab) => void
   onAdd: () => void
+  /** The bar along the bottom on phones. Full-screen pages hide it; the sidebar on computers always stays. */
+  bar: boolean
+  /** The add page is already open, so the sidebar's button only marks it (pressing it would clear what was typed). */
+  adding: boolean
 }
 
 const ITEMS: { tab: Tab; label: string; icon: LucideIcon }[] = [
@@ -40,11 +44,11 @@ function BarItem({ label, icon: Icon, on, onClick }: { label: string; icon: Luci
  * The main menu. Phones: a white bar along the bottom with Home, Partner, a green +, Analytics and Settings.
  * Wide screens: the same places down a sidebar on the left, with the add button at the top.
  */
-export function AppNav({ active, onChange, onAdd }: AppNavProps) {
+export function AppNav({ active, onChange, onAdd, bar, adding }: AppNavProps) {
   const [first, second, ...rest] = ITEMS
   return (
     <>
-      <nav
+      {bar && <nav
         aria-label="Main"
         className="fp-tabbar md:hidden fixed bottom-0 inset-x-0 z-30 bg-card flex items-center justify-between px-3 pt-2.5 pb-[max(20px,calc(env(safe-area-inset-bottom)+10px))]"
         style={{ boxShadow: '0 -1px 0 var(--color-border)' }}
@@ -64,11 +68,11 @@ export function AppNav({ active, onChange, onAdd }: AppNavProps) {
         {rest.map((it) => (
           <BarItem key={it.tab} label={it.label} icon={it.icon} on={active === it.tab} onClick={() => onChange(it.tab)} />
         ))}
-      </nav>
+      </nav>}
 
       <nav
         aria-label="Main"
-        className="hidden md:flex fixed left-0 top-0 bottom-0 z-30 w-[232px] flex-col gap-1 px-4 pt-[max(24px,calc(env(safe-area-inset-top)+24px))] pb-[max(24px,env(safe-area-inset-bottom))]"
+        className="hidden md:flex fixed left-0 top-0 bottom-0 z-30 w-[232px] flex-col gap-1 px-4 border-r border-border pt-[max(24px,calc(env(safe-area-inset-top)+24px))] pb-[max(24px,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center gap-2.5 px-3 mb-6">
           <span className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center text-[15px] font-semibold">F</span>
@@ -78,7 +82,9 @@ export function AppNav({ active, onChange, onAdd }: AppNavProps) {
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={onAdd}
-          className="fp-action h-12 rounded-full flex items-center justify-center gap-2 text-[15px] font-semibold mb-4"
+          disabled={adding}
+          aria-current={adding ? 'page' : undefined}
+          className={clsx('h-12 rounded-full flex items-center justify-center gap-2 text-[15px] font-semibold mb-4', adding ? 'bg-accent-soft text-primary' : 'fp-action')}
         >
           <Plus size={20} strokeWidth={2} /> Add expense
         </motion.button>

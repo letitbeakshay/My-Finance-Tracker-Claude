@@ -80,7 +80,7 @@ export function CategoriesPage({ onBack, hidden }: { onBack: () => void; hidden?
   }
 
   return (
-    <div className="px-5 pt-3 pb-32 md:pb-12">
+    <div className="px-5 pt-3 pb-32 md:pb-12 w-full max-w-[560px] lg:max-w-[760px] mx-auto">
       <PageHeader
         title="Categories"
         onBack={onBack}

@@ -98,7 +98,7 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
   const listCount = listRows.length
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="fp-cols">
       <V2Card gap={12}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1 min-w-0">
@@ -145,7 +145,7 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
       </V2Card>
 
       {picked ? (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 fp-wide-card">
           <div className="flex items-center gap-3 rounded-[22px] bg-[#fff] p-3.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
             <span className="shrink-0">{discOf(picked.by, picked.key)}</span>
             <span className="flex-1 min-w-0">
@@ -170,10 +170,11 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
           {inside.length === 0 && <p className="text-[14px] text-[#5B655F] text-center py-6">Nothing spent here in this time.</p>}
         </section>
       ) : (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 fp-wide-card">
           <Seg
             label="Group by"
             value={group}
+            className="lg:!bg-[#EDF3EF]"
             onChange={(g) => {
               setGroup(g)
               setShowAll(false)

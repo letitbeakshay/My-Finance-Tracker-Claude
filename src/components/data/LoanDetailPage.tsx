@@ -23,7 +23,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 type View = 'upcoming' | 'paid' | 'all'
-const COLS = 'md:grid-cols-[44px_52px_104px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)]'
+const COLS = 'lg:grid-cols-[44px_52px_104px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)]'
 
 /** A loan on its own page: where it stands and the full repayment schedule, with a tick on every month paid. */
 export function LoanDetailPage({ loan, onBack }: { loan: Loan; onBack: () => void }) {
@@ -131,7 +131,7 @@ export function LoanDetailPage({ loan, onBack }: { loan: Loan; onBack: () => voi
     <div>
       <BackLink label="Loans" onClick={onBack} />
 
-      <div className="grid grid-cols-1 gap-5 lg:gap-6 xl:grid-cols-[400px_minmax(0,1fr)] items-start [&>*]:min-w-0">
+      <div className="grid grid-cols-1 gap-5 lg:gap-6 xl:grid-cols-[360px_minmax(0,1fr)] items-start [&>*]:min-w-0">
         {/* Where it stands */}
         <div className="flex flex-col gap-5 min-w-0">
           <Card>
@@ -146,7 +146,7 @@ export function LoanDetailPage({ loan, onBack }: { loan: Loan; onBack: () => voi
               {formatCurrency(stats.principalPaid)} of {formatCurrency(loan.principal)} paid back
             </p>
 
-            <div className="grid grid-cols-2 gap-2 mt-4">
+            <div className="grid grid-cols-2 lg:max-xl:grid-cols-4 gap-2 mt-4">
               {stats.hasPlan && (
                 <>
                   <Fact label="EMIs paid" value={stats.totalEmis ? `${stats.emisPaid} of ${stats.totalEmis}` : String(stats.emisPaid)} />
@@ -250,14 +250,14 @@ export function LoanDetailPage({ loan, onBack }: { loan: Loan; onBack: () => voi
                 ))}
               </div>
 
-              <div className={clsx('hidden md:grid gap-3 px-5 py-2 border-y border-border/60 text-tertiary text-[12px] font-semibold', COLS)}>
+              <div className={clsx('hidden lg:grid gap-3 px-5 py-2 border-y border-border/60 text-tertiary text-[12px] font-semibold', COLS)}>
                 <span>Paid</span><span>No.</span><span>Due</span><span className="text-right">EMI</span><span className="text-right">Principal</span><span className="text-right">Interest</span><span className="text-right">Balance after</span>
               </div>
 
               <div className="max-h-[72dvh] overflow-y-auto divide-y divide-border/60">
                 {shown.length === 0 && <p className="text-secondary text-[14px] text-center py-10">{view === 'paid' ? 'Nothing paid yet.' : 'All paid. Well done.'}</p>}
                 {shown.map(({ r, balance }) => (
-                  <div key={r.n} className={clsx('px-5 py-3 flex items-center gap-3 md:grid md:gap-3', COLS, r.paid && 'bg-positive/5')}>
+                  <div key={r.n} className={clsx('px-5 py-3 flex items-center gap-3 lg:grid lg:gap-3', COLS, r.paid && 'bg-positive/5')}>
                     <button
                       type="button"
                       onClick={() => tick(r.n, !r.paid)}
@@ -268,17 +268,17 @@ export function LoanDetailPage({ loan, onBack }: { loan: Loan; onBack: () => voi
                     >
                       {busyN === r.n ? <Loader2 size={15} className="animate-spin" /> : r.paid ? <Check size={17} strokeWidth={3} /> : null}
                     </button>
-                    <span className="hidden md:block text-tertiary text-[13px] tabular-nums">{r.n}</span>
-                    <span className="min-w-0 flex-1 md:flex-none">
+                    <span className="hidden lg:block text-tertiary text-[13px] tabular-nums">{r.n}</span>
+                    <span className="min-w-0 flex-1 lg:flex-none">
                       <span className="block text-white text-[14px] font-medium">{r.date ? format(parseISO(r.date), 'd MMM yyyy') : `EMI ${r.n}`}</span>
-                      <span className="block md:hidden text-tertiary text-[12px] tabular-nums">
+                      <span className="block lg:hidden text-tertiary text-[12px] tabular-nums">
                         #{r.n} · principal {formatCurrency(r.principal)} · interest {formatCurrency(r.interest)}
                       </span>
                     </span>
-                    <span className="text-white text-[14px] font-semibold tabular-nums md:text-right shrink-0">{formatCurrency(r.emi)}</span>
-                    <span className="hidden md:block text-secondary text-[14px] tabular-nums text-right">{formatCurrency(r.principal)}</span>
-                    <span className="hidden md:block text-secondary text-[14px] tabular-nums text-right">{formatCurrency(r.interest)}</span>
-                    <span className="hidden md:block text-white text-[14px] tabular-nums text-right">{formatCurrency(balance)}</span>
+                    <span className="text-white text-[14px] font-semibold tabular-nums lg:text-right shrink-0">{formatCurrency(r.emi)}</span>
+                    <span className="hidden lg:block text-secondary text-[14px] tabular-nums text-right">{formatCurrency(r.principal)}</span>
+                    <span className="hidden lg:block text-secondary text-[14px] tabular-nums text-right">{formatCurrency(r.interest)}</span>
+                    <span className="hidden lg:block text-white text-[14px] tabular-nums text-right">{formatCurrency(balance)}</span>
                   </div>
                 ))}
               </div>

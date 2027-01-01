@@ -82,7 +82,7 @@ export function ExpenseForm({ onDone, onCancel, editExpense }: ExpenseFormProps)
   }
 
   return (
-    <div className="flex flex-col h-full touch-pan-y">
+    <div className="flex flex-col h-full touch-pan-y w-full max-w-[560px] md:max-w-[680px] mx-auto">
       <div className="flex items-center justify-between px-6 pt-3 pb-2">
         <button
           type="button"

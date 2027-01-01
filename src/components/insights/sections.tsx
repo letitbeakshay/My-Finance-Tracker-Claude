@@ -80,6 +80,8 @@ export function StewardSection({ month }: { month: Date }) {
         <p className="text-[14px] text-[#5B655F]">{verse.ref}</p>
       </div>
 
+      <div className="fp-cols">
+      <div className="fp-col">
       <Card gap={14} style={{ background: '#E9E5F8' }}>
         <Head title="First fruits" sub={`${settings.givingPercent}% of what I receive, given first`} />
         {plan.income > 0 ? (
@@ -135,11 +137,15 @@ export function StewardSection({ month }: { month: Date }) {
         <p className="text-[13px] text-[#5B655F] text-pretty">{`“${VERSES.oweNoOne.text}” ${VERSES.oweNoOne.ref}`}</p>
       </Card>
 
+      </div>
+      <div className="fp-col">
       <MyPlan givingPercent={settings.givingPercent} savingPercent={settings.savingPercent} pauseThreshold={settings.pauseThreshold} />
 
       <NecessaryCard expenses={expenses.filter((e) => e.date.startsWith(monthId))} categoryMap={byId} onSelect={setSelected} />
 
       <Accountability key={monthId} month={month} plan={plan} owed={debt.owed} saved={reflections?.find((r) => r.id === monthId)} />
+      </div>
+      </div>
 
       <TransactionSheet expense={selected} category={selected ? byId.get(selected.categoryId) : undefined} onClose={() => setSelected(null)} />
     </div>
@@ -178,12 +184,13 @@ function MyPlan({ givingPercent, savingPercent, pauseThreshold }: { givingPercen
     </div>
   )
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3 fp-wide-card">
       <div className="flex items-center justify-between gap-3">
         <h2 className={H2}>My plan</h2>
         {!editing && (
           <Btn
             tone="white"
+            className="lg:!bg-[#EDF3EF]"
             onClick={() => {
               setG(String(givingPercent))
               setS(String(savingPercent))
@@ -263,7 +270,7 @@ function Accountability({ month, plan, owed, saved }: { month: Date; plan: NonNu
     }
   }
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4 fp-wide-card">
       <div className="flex flex-col gap-2">
         <h2 className={H2}>Monthly accountability</h2>
         <p className="text-[14px] text-[#5B655F] text-pretty">{`“${VERSES.faithful.text}” ${VERSES.faithful.ref}`}</p>
@@ -277,13 +284,13 @@ function Accountability({ month, plan, owed, saved }: { month: Date; plan: NonNu
               setValues({ ...values, [p.key]: e.target.value })
               setStatus('idle')
             }}
-            className="w-full min-h-[86px] rounded-[22px] bg-[#fff] px-4 py-3 text-[16px] text-[#1F2D27] resize-y outline-none border border-transparent focus:border-[#317352]"
+            className="w-full min-h-[86px] rounded-[22px] bg-[#fff] lg:bg-[#F3F4F1] px-4 py-3 text-[16px] text-[#1F2D27] resize-y outline-none border border-transparent focus:border-[#317352]"
           />
         </label>
       ))}
       {status === 'error' && <p className="text-[14px] text-[#B9432F]">Could not save. Please check your connection and try again.</p>}
       <div className="flex gap-2">
-        <Btn tone="white" size="lg" className="flex-1" onClick={share}>
+        <Btn tone="white" size="lg" className="flex-1 lg:!bg-[#EDF3EF]" onClick={share}>
           <Share2 size={18} /> {status === 'copied' ? 'Copied' : 'Share report'}
         </Btn>
         <Btn size="lg" className="flex-1" onClick={save} disabled={status === 'saving'}>
@@ -310,7 +317,8 @@ export function ReimbSection() {
   if (!expenses) return null
   const total = [...pending, ...owed].reduce((s, e) => s + e.amount, 0)
   return (
-    <div className="flex flex-col gap-7">
+    <div className={pending.length + owed.length > 0 ? 'fp-cols' : 'flex flex-col gap-7'}>
+      <div className="fp-col">
       <DarkCard gap={8}>
         <p className="text-[15px]" style={{ color: PALE }}>Awaiting reimbursement</p>
         <p className="text-[56px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#fff] tabular-nums">{formatCurrency(total)}</p>
@@ -319,6 +327,8 @@ export function ReimbSection() {
         </p>
       </DarkCard>
       {ids.size === 0 && owed.length === 0 && <p className="text-[15px] text-[#5B655F] text-pretty">Mark a category as reimbursable in Settings, Categories, and what you spend there waits here until it is paid back.</p>}
+      </div>
+      {pending.length + owed.length > 0 && <div className="fp-col">
       {pending.map((e) => (
         <section key={e.id} className="bg-[#fff] rounded-[22px] px-[18px] py-4 flex flex-col gap-3.5">
           <div className="flex items-center justify-between gap-3">
@@ -348,6 +358,7 @@ export function ReimbSection() {
           ))}
         </section>
       )}
+      </div>}
       <ReceivedSheet expense={receiving} bankAccounts={(accounts ?? []).filter((a) => a.type === 'bank_account')} onClose={() => setReceiving(null)} />
     </div>
   )
@@ -422,10 +433,20 @@ export function TxnsSection({ month, kind }: { month: Date; kind: 'all' | 'expen
   if (!expenses || !incomes) return null
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:items-start">
+      {/* Beside the list on computers, above it on phones. */}
+      <aside className={clsx('flex-col gap-4 min-w-0 lg:order-2 lg:sticky lg:top-6', kind === 'all' ? 'hidden lg:flex' : 'flex')}>
+      {kind === 'all' && <MonthTotals month={month} income={earnedOnly(monthIncomes)} expenses={personalOnly(monthExpenses, reimbursable)} />}
       {kind === 'income' && <IncomeCard month={month} incomes={earnedOnly(monthIncomes)} />}
       {kind === 'expense' && <ExpenseCard month={month} expenses={monthExpenses} reimbursable={reimbursable} />}
+      {kind === 'income' && (
+        <Btn size="lg" className="hidden! lg:flex!" onClick={() => setAdding(true)}>
+          <Plus size={18} /> Add income
+        </Btn>
+      )}
+      </aside>
 
+      <div className="fp-col">
       <div className="flex flex-col gap-2.5">
         <SearchRow value={q} onChange={setQ} onImport={() => setImporting(true)} />
         {kind === 'all' && (
@@ -446,10 +467,10 @@ export function TxnsSection({ month, kind }: { month: Date; kind: 'all' | 'expen
         <p className="text-[15px] text-[#5B655F] text-center py-6">{q ? 'No matching transactions.' : kind === 'income' ? 'No income recorded this month.' : 'Nothing recorded this month yet.'}</p>
       ) : (
         days.map(([date, list]) => (
-          <section key={date} className="flex flex-col -mt-2">
+          <section key={date} className="flex flex-col -mt-2 lg:mt-0 fp-wide-card">
             <p className="text-[14px] font-medium text-[#5B655F] pb-[2px]">{format(parseISO(date), 'd MMMM')}</p>
             {list.map((r) => (
-              <button key={r.key} type="button" onClick={() => (r.expense ? setSelExpense(r.expense) : setSelIncome(r.income ?? null))} className="w-full flex items-center gap-3 min-h-[60px] text-left active:opacity-80 transition-opacity">
+              <button key={r.key} type="button" onClick={() => (r.expense ? setSelExpense(r.expense) : setSelIncome(r.income ?? null))} className="fp-row w-full flex items-center gap-3 min-h-[60px] text-left active:opacity-80 transition-opacity">
                 {r.kind === 'expense' ? (
                   <KindDisc category={byId.get(r.expense!.categoryId)} byId={byId} />
                 ) : (
@@ -476,16 +497,40 @@ export function TxnsSection({ month, kind }: { month: Date; kind: 'all' | 'expen
       )}
 
       {kind === 'income' && (
-        <Btn size="lg" onClick={() => setAdding(true)}>
+        <Btn size="lg" className="lg:hidden!" onClick={() => setAdding(true)}>
           Add income
         </Btn>
       )}
+      </div>
 
       <TransactionSheet expense={selExpense} category={selExpense ? byId.get(selExpense.categoryId) : undefined} account={selExpense?.accountId ? accountMap.get(selExpense.accountId) : undefined} onClose={() => setSelExpense(null)} />
       <IncomeSheet income={selIncome} onClose={() => setSelIncome(null)} />
       <AddIncomeSheet open={adding} onClose={() => setAdding(false)} bankAccounts={(accounts ?? []).filter((a) => a.type === 'bank_account' && !a.archived)} givingPercent={settings?.givingPercent ?? 10} />
       {importing && <StatementImportSheet open onClose={() => setImporting(false)} />}
     </div>
+  )
+}
+
+/** Computers only, beside the list of all transactions: what came in, what went out and what is left. */
+function MonthTotals({ month, income, expenses }: { month: Date; income: Income[]; expenses: Expense[] }) {
+  const came = income.reduce((s, i) => s + i.amount, 0)
+  const went = expenses.reduce((s, e) => s + e.amount, 0)
+  const left = came - went
+  return (
+    <DarkCard gap={14}>
+      <div className="flex flex-col gap-1.5">
+        <p className="text-[15px]" style={{ color: PALE }}>{left < 0 ? 'Spent more than came in' : 'Left'} in {format(month, 'MMMM')}</p>
+        <p className="text-[42px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#fff] tabular-nums">{formatCurrency(Math.abs(left))}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {([['Income', came], ['Spent', went]] as const).map(([label, v]) => (
+          <div key={label} className="flex flex-col gap-[2px] min-w-0">
+            <span className="text-[14px]" style={{ color: PALE }}>{label}</span>
+            <span className="text-[18px] font-semibold text-[#fff] tabular-nums truncate">{formatCurrency(v)}</span>
+          </div>
+        ))}
+      </div>
+    </DarkCard>
   )
 }
 
@@ -619,6 +664,8 @@ export function SavingsSection({ month }: { month: Date }) {
         <button type="button" onClick={() => setOpenId(null)} className="self-start flex items-center gap-1 h-11 -ml-1 text-[15px] font-medium text-[#1F2D27]">
           <ChevronRight size={18} className="rotate-180" /> Savings
         </button>
+        <div className="fp-cols gap-6!">
+        <div className="fp-col gap-6!">
         <DarkCard>
           <div className="flex items-start justify-between gap-3">
             <p className="text-[15px]" style={{ color: PALE }}>{kindMeta(plan.kind).label}</p>
@@ -648,7 +695,8 @@ export function SavingsSection({ month }: { month: Date }) {
           ))}
         </div>
         {plan.notes && <p className="text-[14px] text-[#5B655F]">{plan.notes}</p>}
-        <section className="flex flex-col">
+        </div>
+        <section className="flex flex-col fp-wide-card">
           <h2 className={H2}>
             {p.contributions.length} {p.contributions.length === 1 ? 'deposit' : 'deposits'}
           </h2>
@@ -666,6 +714,7 @@ export function SavingsSection({ month }: { month: Date }) {
             ))
           )}
         </section>
+        </div>
         <SavingsPlanSheet open={!!editing} plan={editing} onClose={() => setEditing(null)} onSaved={(pl) => !pl && setOpenId(null)} />
       </div>
     )
@@ -699,6 +748,7 @@ export function SavingsSection({ month }: { month: Date }) {
         {rows.length === 0 && (
           <p className="text-[15px] text-[#5B655F] text-pretty">No plans yet. Add one for each place you save (an emergency fund, an RD, a mutual fund SIP…), then choose it when you add an expense as Savings.</p>
         )}
+        <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4">
         {rows.map(({ plan, p }) => {
           const tone = KIND_TINT[plan.kind] ?? KIND_TINT.emergency
           return (
@@ -727,6 +777,7 @@ export function SavingsSection({ month }: { month: Date }) {
             </button>
           )
         })}
+        </div>
       </section>
 
       {unmapped.length > 0 && (
@@ -777,7 +828,8 @@ export function LoansSection() {
   ]
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className={open.length > 0 ? 'fp-cols' : 'flex flex-col gap-7'}>
+      <div className="fp-col">
       <DarkCard>
         <p className="text-[15px]" style={{ color: PALE }}>Still owed</p>
         <p className="text-[52px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#fff] tabular-nums">{formatCurrency(Math.round(owed))}</p>
@@ -818,9 +870,10 @@ export function LoansSection() {
           )
         })}
       </section>
+      </div>
 
       {open.length > 0 && (
-        <>
+        <div className="fp-col">
           <Card gap={12} style={{ background: '#E6ECFB' }}>
             <h2 className={H2}>Becoming debt-free</h2>
             <p className="text-[15px] leading-[1.5] text-[#3A4741] text-pretty">Scripture warns us about debt and calls us to pay what we owe. This is not about shame: it is about being free to give, serve and trust God with your whole income.</p>
@@ -841,7 +894,7 @@ export function LoansSection() {
               </div>
             ))}
           </div>
-          <section className="flex flex-col gap-3">
+          <section className="flex flex-col gap-3 fp-wide-card">
             <h2 className={H2}>Ways to close them sooner</h2>
             <ol className="flex flex-col gap-3">
               {tips.map((t, i) => (
@@ -852,7 +905,7 @@ export function LoansSection() {
               ))}
             </ol>
           </section>
-        </>
+        </div>
       )}
       <AddLoanSheet open={adding} onClose={() => setAdding(false)} />
     </div>
@@ -897,7 +950,7 @@ export function CardsSection({ month }: { month: Date }) {
     const tone = ACCOUNT_TONE[a.type] ?? ACCOUNT_TONE.credit_card
     const r = received(a.id)
     return (
-      <button key={a.id} type="button" onClick={() => setEditing(a)} aria-label={`Edit ${a.label}`} className="w-full flex items-center gap-3 min-h-[60px] text-left active:opacity-80 transition-opacity">
+      <button key={a.id} type="button" onClick={() => setEditing(a)} aria-label={`Edit ${a.label}`} className="fp-row w-full flex items-center gap-3 min-h-[60px] text-left active:opacity-80 transition-opacity">
         <span className="w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0" style={{ background: tone.tint, color: tone.ink }}>
           <Icon size={19} />
         </span>
@@ -914,7 +967,7 @@ export function CardsSection({ month }: { month: Date }) {
   }
   const group = (title: string, list: PaymentAccount[]) =>
     list.length === 0 ? null : (
-      <section className="flex flex-col gap-[2px]">
+      <section className="flex flex-col gap-[2px] fp-wide-card">
         <p className="text-[14px] font-medium text-[#5B655F]">{title}</p>
         {list.map(row)}
       </section>
@@ -926,7 +979,7 @@ export function CardsSection({ month }: { month: Date }) {
         <div className="flex flex-col gap-3.5">
           <div
             aria-label="Credit cards, swipe for the next"
-            className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory -mx-5 px-5 scroll-px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory lg:flex-wrap lg:gap-4 lg:overflow-visible -mx-5 px-5 scroll-px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             onScroll={(e) => setCard(Math.round(e.currentTarget.scrollLeft / 328))}
           >
             {credit.map((a, k) => (
@@ -949,7 +1002,7 @@ export function CardsSection({ month }: { month: Date }) {
             ))}
           </div>
           {credit.length > 1 && (
-            <div role="img" aria-label={`Card ${Math.min(card, credit.length - 1) + 1} of ${credit.length}`} className="flex items-center justify-center gap-1.5 h-2">
+            <div role="img" aria-label={`Card ${Math.min(card, credit.length - 1) + 1} of ${credit.length}`} className="flex lg:hidden items-center justify-center gap-1.5 h-2">
               {credit.map((a, k) => (
                 <span key={a.id} className="h-2 rounded-[4px] transition-all duration-[var(--duration-fast)]" style={{ width: k === Math.min(card, credit.length - 1) ? 20 : 8, background: k === Math.min(card, credit.length - 1) ? GREEN : '#C9D3CD' }} />
               ))}
@@ -959,10 +1012,11 @@ export function CardsSection({ month }: { month: Date }) {
       )}
 
       {live.length === 0 && <p className="text-[15px] text-[#5B655F]">No cards or accounts yet.</p>}
+      <div className="flex flex-col gap-7 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
       {group('Credit cards', credit)}
       {group('Debit cards', debit)}
       {group('Bank accounts', banks)}
-      <section className="flex flex-col gap-[2px]">
+      <section className="flex flex-col gap-[2px] fp-wide-card">
         <p className="text-[14px] font-medium text-[#5B655F]">Not linked</p>
         <div className="flex items-center gap-3 min-h-[60px]">
           <span className="w-[42px] h-[42px] rounded-full bg-[#F8EADB] text-[#9A5018] flex items-center justify-center shrink-0">
@@ -975,6 +1029,7 @@ export function CardsSection({ month }: { month: Date }) {
           <span className="text-[15px] font-semibold text-[#1F2D27] tabular-nums">−{formatCurrency(unlinked)}</span>
         </div>
       </section>
+      </div>
 
       <button type="button" onClick={() => setAdding(true)} className="h-[58px] rounded-[22px] border border-dashed border-[#C9D3CD] flex items-center justify-center gap-2 text-[16px] font-semibold text-[#1F2D27] active:opacity-80">
         <Plus size={19} /> Add card or account

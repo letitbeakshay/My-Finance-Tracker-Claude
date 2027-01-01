@@ -59,7 +59,7 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
   const b = home.budget
 
   return (
-    <div className="px-5 pt-3 w-full max-w-[560px] lg:max-w-[1080px] mx-auto">
+    <div className="px-5 pt-3 w-full max-w-[560px] lg:max-w-[1080px] 2xl:max-w-[1240px] mx-auto">
       <header className="flex items-center gap-3 h-12 mb-7">
         <button
           type="button"
@@ -83,7 +83,7 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
         </button>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-7 lg:gap-8 [&>*]:min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-7 lg:gap-8 items-start [&>*]:min-w-0">
         <div className="flex flex-col gap-7 min-w-0">
           {/* The month's spending against the budget. The whole card opens Budgets. */}
           <button type="button" onClick={onOpenBudgets} style={{ color: '#fff' }} className="hero text-left rounded-[28px] px-[22px] py-6 flex flex-col gap-4 transition-transform duration-[var(--duration-quick)] active:scale-[0.99]">
@@ -113,7 +113,7 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
             <ActionTile label="Report" tone="plain" icon={<FileText size={20} strokeWidth={1.75} />} onClick={() => setReporting(true)} />
           </div>
 
-          <section className="flex flex-col gap-0.5">
+          <section className="flex flex-col gap-0.5 fp-wide-card">
             <div className="flex items-center justify-between gap-3 min-h-11">
               <h2 className="text-white text-[19px] font-semibold tracking-[-0.015em]">Recent transactions</h2>
               <button type="button" onClick={() => onOpenSection('transactions')} className="h-11 flex items-center gap-0.5 text-secondary text-[14px] font-medium">
@@ -223,7 +223,7 @@ function ActionTile({ label, tone, icon, onClick }: { label: string; tone: keyof
 function RecentItem({ row, onOpen }: { row: RecentRow; onOpen: () => void }) {
   const c = KIND_COLOR[row.colour]
   return (
-    <button type="button" onClick={onOpen} className="w-full flex items-center gap-3 min-h-[60px] text-left">
+    <button type="button" onClick={onOpen} className="fp-row w-full flex items-center gap-3 min-h-[60px] text-left">
       <span className="w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0" style={{ background: c.tint, color: c.ink }}>
         {row.category ? <CategoryIcon category={row.category} size={19} /> : <INCOME_ICON size={19} />}
       </span>

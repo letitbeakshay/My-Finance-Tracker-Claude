@@ -173,7 +173,7 @@ export function BudgetsView({ month }: { month: Date }) {
       )}
       <p className="text-[13px] text-[#5B655F] text-pretty">{`“${VERSES.diligent.text}” ${VERSES.diligent.ref}`}</p>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 items-start [&>*]:min-w-0">
+      <div className="grid grid-cols-1 gap-4 lg:gap-6 lg:grid-cols-2 items-start [&>*]:min-w-0">
         <section className="flex flex-col gap-3.5 bg-[#fff] rounded-[28px] p-[18px]">
           <Head
             title={`${formatMonthLabel(month)} plan`}
@@ -233,6 +233,7 @@ export function BudgetsView({ month }: { month: Date }) {
       {noLimit.length > 0 && (
         <section className="flex flex-col gap-1 bg-[#fff] rounded-[28px] p-[18px]">
           <h2 className={`${H2} mb-1`}>No limit yet</h2>
+          <div className="lg:grid lg:grid-cols-2 lg:gap-x-12">
           {noLimit.map((c) => (
             <div key={c.id} className="flex items-center gap-3 min-h-[66px]">
               <button type="button" onClick={() => setDetail({ title: c.name, categoryIds: [c.id], category: c })} className="flex items-center gap-3 flex-1 min-w-0 text-left" aria-label={`See what was spent on ${c.name}`}>
@@ -245,6 +246,7 @@ export function BudgetsView({ month }: { month: Date }) {
               <Btn tone="pale" onClick={() => setLimitFor(c)}>Set limit</Btn>
             </div>
           ))}
+          </div>
         </section>
       )}
 

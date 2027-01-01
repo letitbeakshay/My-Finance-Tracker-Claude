@@ -38,7 +38,7 @@ export function TransactionSheet({ expense, category, account, onClose }: Transa
 
   if (editing) {
     return (
-      <div className="fixed inset-0 max-w-[560px] mx-auto z-[70] fp-page pt-[env(safe-area-inset-top)]">
+      <div className="fixed inset-0 max-w-[560px] md:max-w-none mx-auto z-[70] fp-page pt-[env(safe-area-inset-top)] md:pt-[var(--topbar-h)]">
         <AddExpenseScreen
           editExpense={expense}
           onDone={() => {

@@ -28,12 +28,14 @@ const ABOUT: Record<ShareKind, { title: string; text: string; icon: typeof Users
 interface Props {
   /** Open someone's shared money (read-only). */
   onView: (person: { id: string; name: string }) => void
+  /** The Partner page: on computers the kinds of sharing sit side by side. */
+  wide?: boolean
 }
 
 const inviteText = (email: string, link: string) => `I would like to share with you on Faithful Portion. Open this link and use ${email}:\n${link}`
 
 /** Settings: invite a spouse or an accountability partner, see who you share with, accept invites. */
-export function SharingCard({ onView }: Props) {
+export function SharingCard({ onView, wide = false }: Props) {
   const [shares, setShares] = useState<Share[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [inviting, setInviting] = useState<ShareKind | null>(null)
@@ -130,9 +132,9 @@ export function SharingCard({ onView }: Props) {
   return (
     <div className="mb-8">
       <h3 className="text-secondary text-[14px] font-medium mb-2.5">Sharing</h3>
-      <div className="flex flex-col gap-3">
+      <div className={wide ? 'flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-6' : 'flex flex-col gap-3'}>
         {invites.map((s) => (
-          <Card key={s.id} className="flex flex-col gap-3 border-accent/60">
+          <Card key={s.id} className="flex flex-col gap-3 border-accent/60 lg:col-span-full">
             <div className="flex items-center gap-3">
               <span className="w-11 h-11 rounded-full bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
                 <Mail size={20} />
@@ -153,7 +155,7 @@ export function SharingCard({ onView }: Props) {
         ))}
 
         {sharedWithMe.length > 0 && (
-          <Card className="flex flex-col gap-1">
+          <Card className="flex flex-col gap-1 lg:col-span-full">
             <p className="text-secondary text-[13px] font-semibold mb-1">Shared with you</p>
             {sharedWithMe.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center gap-3 py-2">
@@ -211,7 +213,7 @@ export function SharingCard({ onView }: Props) {
                 </div>
               ))}
               {!(kind === 'couple' && coupleActive) && (
-                <Button variant="secondary" className="!h-12 !rounded-[24px] !bg-[#edf3ef] !border-0 !text-[15px] font-semibold" onClick={() => openInvite(kind)}>
+                <Button variant="secondary" className="mt-auto !h-12 !rounded-[24px] !bg-[#edf3ef] !border-0 !text-[15px] font-semibold" onClick={() => openInvite(kind)}>
                   {kind === 'couple' ? 'Invite your spouse or partner' : 'Invite an accountability partner'}
                 </Button>
               )}

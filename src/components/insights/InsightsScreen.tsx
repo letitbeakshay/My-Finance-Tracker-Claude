@@ -142,13 +142,14 @@ export function InsightsScreen({ name, section, onSection }: InsightsScreenProps
   return (
     <div className={clsx("px-5 pt-3 pb-7 flex flex-col", section === "charts" ? "gap-7" : "gap-4")}>
       <div className="flex flex-col gap-3">
-        <header className="flex items-center justify-between h-12">
+        <header className="flex items-center justify-between lg:gap-2.5 h-12">
+          <p className="hidden lg:block flex-1 min-w-0 text-[24px] font-semibold tracking-[-0.02em] text-[#1F2D27]">Analytics</p>
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
             aria-label="Search"
             aria-expanded={searchOpen}
-            className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-colors duration-[var(--duration-fast)]"
+            className="lg:order-1 w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-colors duration-[var(--duration-fast)]"
             style={{ background: searchOpen ? GREEN : '#fff', color: searchOpen ? '#fff' : INK }}
           >
             <Search size={19} strokeWidth={1.9} />
@@ -162,13 +163,13 @@ export function InsightsScreen({ name, section, onSection }: InsightsScreenProps
               <ChevronRight size={20} />
             </button>
           </div>
-          <button type="button" onClick={() => setSharing(true)} aria-label="Share this month" className="w-11 h-11 rounded-full bg-[#fff] text-[#1F2D27] flex items-center justify-center shrink-0">
+          <button type="button" onClick={() => setSharing(true)} aria-label="Share this month" className="lg:order-2 w-11 h-11 rounded-full bg-[#fff] text-[#1F2D27] flex items-center justify-center shrink-0">
             <Share2 size={19} strokeWidth={1.9} />
           </button>
         </header>
 
         {/* The parts of Analytics: Charts here, the rest open their own page. */}
-        <nav ref={navRef} aria-label="Analytics sections" className="flex items-end gap-6 overflow-x-auto -mx-5 px-5 h-[50px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav ref={navRef} aria-label="Analytics sections" className="flex items-end gap-6 overflow-x-auto md:flex-wrap md:gap-y-0 md:overflow-visible -mx-5 px-5 h-[50px] md:h-auto md:pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SECTIONS.map(([key, label]) => {
             const on = key === section
             return (
@@ -193,6 +194,7 @@ export function InsightsScreen({ name, section, onSection }: InsightsScreenProps
         {section === 'charts' && (
         <Seg
           label="Charts"
+          className="lg:w-[420px]"
           value={tab}
           onChange={setTab}
           options={[
@@ -205,7 +207,7 @@ export function InsightsScreen({ name, section, onSection }: InsightsScreenProps
       </div>
 
       {isFilteringOrSearching ? (
-        <section className="flex flex-col gap-1">
+        <section className="flex flex-col gap-1 fp-wide-card">
           <h2 className={H2}>
             {filteredResults.length} result{filteredResults.length === 1 ? '' : 's'}
           </h2>

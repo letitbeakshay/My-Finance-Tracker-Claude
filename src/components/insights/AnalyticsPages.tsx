@@ -38,9 +38,12 @@ export function OverviewPage({ month, monthExpenses, personal, months, spent, in
   categoryMap: Map<string, Category>
 }) {
   return (
-    <div className="flex flex-col gap-7">
+    <div className="fp-cols">
+      <div className="fp-col">
       <KeptCard spent={spent} income={income} />
       <SpendingCard month={month} personal={personal} />
+      </div>
+      <div className="fp-col">
       <IncomeAndSpending months={months} />
       <WhereItWent breakdown={breakdown} />
       <Card>
@@ -63,6 +66,7 @@ export function OverviewPage({ month, monthExpenses, personal, months, spent, in
           )
         })}
       </Card>
+      </div>
       {monthExpenses.length === 0 && <span className="sr-only">No expenses this month yet.</span>}
     </div>
   )
@@ -202,7 +206,7 @@ function WhereItWent({ breakdown: b }: { breakdown: TypeSplit }) {
     ['Giving', b.giving, b.givingPct, TYPE_COLOR.giving],
   ] as const
   return (
-    <section className="flex flex-col gap-3.5">
+    <section className="flex flex-col gap-3.5 fp-wide-card">
       <h2 className={H2}>Where it went</h2>
       <PieceBar height={28} radius={10} label={`Needs ${b.needsPct}, wants ${b.wantsPct}, savings ${b.savingsPct}, giving ${b.givingPct} percent`} parts={rows.map(([, value, , color]) => ({ value, color }))} />
       <div className="flex flex-col gap-1">
@@ -233,8 +237,9 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
   const payTotal = payBreakdown.reduce((s, p) => s + p.amount, 0)
   const regrets = regretExpenses(monthExpenses)
   return (
-    <div className="flex flex-col gap-7">
-      <section className="flex flex-col gap-[22px]">
+    <div className="fp-cols">
+      <div className="fp-col">
+      <section className="flex flex-col gap-[22px] fp-wide-card">
         <div className="relative self-center w-[250px] h-[250px]">
           <Ring parts={legend} total={spent} />
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
@@ -289,8 +294,10 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
         </Card>
       )}
 
+      </div>
+      <div className="fp-col">
       {regrets.length > 0 && (
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2 fp-wide-card">
           <div className="flex flex-col gap-[2px]">
             <h2 className={H2}>Things you may regret</h2>
             <p className="text-[14px] text-[#5B655F]">Large “want” purchases this month</p>
@@ -306,7 +313,7 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
 
       <NecessaryCard expenses={monthExpenses} categoryMap={categoryMap} onSelect={onSelect} />
 
-      <section className="flex flex-col gap-3.5">
+      <section className="flex flex-col gap-3.5 fp-wide-card">
         <h2 className={H2}>Monthly summary</h2>
         <PieceBar
           height={44}
@@ -336,6 +343,7 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
           ))}
         </div>
       </section>
+      </div>
     </div>
   )
 }

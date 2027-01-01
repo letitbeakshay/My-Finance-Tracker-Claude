@@ -74,8 +74,8 @@ export const MINT_TINT = '#E1F0E7'
 
 export function PageTitle({ title, sub }: { title: string; sub?: string }) {
   return (
-    <span className="flex flex-col items-center leading-tight">
-      <span className="text-[17px] font-semibold truncate max-w-full" style={{ color: INK }}>{title}</span>
+    <span className="flex flex-col items-center lg:items-start leading-tight">
+      <span className="text-[17px] lg:text-[22px] font-semibold truncate max-w-full" style={{ color: INK }}>{title}</span>
       {sub && <span className="text-[13px] font-normal truncate max-w-full" style={{ color: MUTED }}>{sub}</span>}
     </span>
   )

@@ -98,7 +98,7 @@ export function SplitsScreen({ name, onBack, startExpenseId, startSplitId }: { n
     body = s ? <SplitConfirm split={s} events={events.get(s.id) ?? []} personId={page.person} onBack={() => setPage({ kind: 'detail', id: s.id })} /> : null
   }
   return (
-    <div className="px-5 pt-3 pb-12">
+    <div className={clsx('px-5 pt-3 pb-12 w-full max-w-[560px] mx-auto', page.kind === 'home' || page.kind === 'detail' ? 'lg:max-w-[1080px] 2xl:max-w-[1240px]' : 'lg:max-w-[680px]')}>
       <div key={page.kind + ('id' in page ? page.id : '')} className="fp-step-in">
         {body ?? <PageHeader title="Splits with friends" onBack={back} />}
       </div>
@@ -117,6 +117,8 @@ function SplitsHome({ splits, events, byId, onBack, onOpen, onNew, onConfirm }: 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Splits with friends" onBack={onBack} right={<HeaderIconButton label="New split" onClick={onNew}><Plus size={20} strokeWidth={1.8} /></HeaderIconButton>} className="mb-3" />
+      <div className={splits.length > 0 ? 'fp-cols gap-4!' : 'contents'}>
+      <div className="fp-col gap-4!">
       <DarkCard gap={6}>
         <p className="text-[15px]" style={{ color: PALE }}>Friends owe you</p>
         <p className="text-[clamp(40px,13vw,52px)] font-semibold leading-[1.05] tracking-[-0.045em] text-[#fff] tabular-nums">{money(owed)}</p>
@@ -160,7 +162,7 @@ function SplitsHome({ splits, events, byId, onBack, onOpen, onNew, onConfirm }: 
                 ? f.claims > 0 ? `Owes you, ${f.claims} marked paid` : `Owes you for ${f.open} split${f.open === 1 ? '' : 's'}`
                 : f.balance < 0 ? `You owe them, ${inSentence(f.lastTitle)}` : 'All settled'
             return (
-              <button key={f.name} type="button" onClick={() => last && onOpen(last.id)} className="w-full flex items-center gap-3 min-h-[62px] text-left active:opacity-80">
+              <button key={f.name} type="button" onClick={() => last && onOpen(last.id)} className="fp-row w-full flex items-center gap-3 min-h-[62px] text-left active:opacity-80">
                 <Avatar name={f.name} />
                 <span className="flex flex-col flex-1 min-w-0">
                   <span className="text-[15px] font-semibold truncate" style={{ color: INK }}>{f.name}</span>
@@ -174,8 +176,9 @@ function SplitsHome({ splits, events, byId, onBack, onOpen, onNew, onConfirm }: 
         </Card>
       )}
 
+      </div>
       {splits.length > 0 && (
-        <section className="flex flex-col gap-1 mt-2">
+        <section className="flex flex-col gap-1 mt-2 lg:mt-0 fp-wide-card">
           <h2 className={clsx(H2, 'mb-2')}>Recent splits</h2>
           {splits.map((s) => {
             const sum = summarize(s, events.get(s.id) ?? [])
@@ -187,7 +190,7 @@ function SplitsHome({ splits, events, byId, onBack, onOpen, onNew, onConfirm }: 
             else if (sum.done > 0) pill = ['amber', `${sum.done} of ${sum.owing} paid`]
             else pill = ['amber', 'Waiting']
             return (
-              <button key={s.id} type="button" onClick={() => onOpen(s.id)} className="w-full flex items-center gap-3 min-h-[62px] text-left active:opacity-80">
+              <button key={s.id} type="button" onClick={() => onOpen(s.id)} className="fp-row w-full flex items-center gap-3 min-h-[62px] text-left active:opacity-80">
                 {s.categoryId && byId.get(s.categoryId) ? (
                   <KindDisc category={byId.get(s.categoryId)} byId={byId} />
                 ) : (
@@ -206,6 +209,7 @@ function SplitsHome({ splits, events, byId, onBack, onOpen, onNew, onConfirm }: 
           })}
         </section>
       )}
+      </div>
     </div>
   )
 }
@@ -786,6 +790,8 @@ function SplitDetail({ split, events, owner, onBack, onEdit, onShare, onConfirm 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={<PageTitle title={split.title} sub={day(split.date)} />} onBack={onBack} right={<HeaderIconButton label="Edit split" onClick={onEdit}><Pencil size={18} strokeWidth={1.8} /></HeaderIconButton>} className="mb-3" />
+      <div className="fp-cols gap-4!">
+      <div className="fp-col gap-4!">
       <DarkCard gap={6}>
         <div className="flex items-center justify-between gap-3 text-[14px]" style={{ color: PALE }}>
           <span className="truncate">{split.place ?? split.title}</span>
@@ -816,7 +822,7 @@ function SplitDetail({ split, events, owner, onBack, onEdit, onShare, onConfirm 
           else if (st.kind === 'says_paid') pill = ['blue', 'Says they paid you']
           else pill = ['amber', waitingLabel(st.since)]
           return (
-            <div key={p.id} className="flex items-center gap-3 min-h-[68px]">
+            <div key={p.id} className="flex items-center gap-3 min-h-[68px] lg:py-2">
               <Avatar name={p.name} me={p.me} />
               <span className="flex flex-col items-start gap-1 flex-1 min-w-0">
                 <span className="text-[15px] font-semibold truncate max-w-full" style={{ color: INK }}>{p.me ? 'You' : p.name}</span>
@@ -833,6 +839,8 @@ function SplitDetail({ split, events, owner, onBack, onEdit, onShare, onConfirm 
         })}
       </Card>
 
+      </div>
+      <div className="fp-col gap-4!">
       {activity.length > 0 && (
         <Card gap={0}>
           <h2 className={clsx(H2, 'mb-2')}>Activity</h2>
@@ -851,6 +859,8 @@ function SplitDetail({ split, events, owner, onBack, onEdit, onShare, onConfirm 
           <Btn tone="white" size="lg" disabled={busy || pending.length === 0} onClick={() => receive(pending)}>All received</Btn>
         </div>
       )}
+      </div>
+      </div>
     </div>
   )
 }

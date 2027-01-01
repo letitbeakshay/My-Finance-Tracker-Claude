@@ -13,10 +13,10 @@ export function PartnerScreen({ onView }: Props) {
   return (
     <div className="px-5 pt-3">
       <div className="h-12 flex flex-col justify-center mb-6">
-        <h1 className="text-white text-[20px] font-semibold leading-tight">Partner</h1>
+        <h1 className="text-white text-[20px] lg:text-[24px] font-semibold leading-tight">Partner</h1>
         <p className="text-secondary text-[13px]">{format(new Date(), 'MMMM yyyy')}</p>
       </div>
-      <SharingCard onView={onView} />
+      <SharingCard wide onView={onView} />
     </div>
   )
 }

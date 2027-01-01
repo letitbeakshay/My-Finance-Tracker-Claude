@@ -272,9 +272,40 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
   const reduce = useReducedMotion()
   const several = !!spoken && spoken.list.length > 1
 
+  // Everything about to be saved: at the end of the last step on phones, beside every step on computers.
+  const preview = (
+    <div>
+      <StepTitle
+        right={
+          several && (
+            <button type="button" onClick={() => nextSpoken() || onDone()} className="text-secondary text-[14px] font-medium h-11 -my-3 px-1">
+              Leave this one out
+            </button>
+          )
+        }
+      >
+        {several ? `Preview, ${spoken!.at + 1} of ${spoken!.list.length}` : 'Preview'}
+      </StepTitle>
+      {spoken && <p className="text-secondary text-[14px] leading-snug -mt-1.5 mb-3 [overflow-wrap:anywhere]">You said “{spoken.said}”</p>}
+      <ExpensePreview
+        rows={[
+          { label: 'Amount', value: numericAmount > 0 ? formatCurrency(numericAmount) : undefined, onEdit: () => edit(0) },
+          { label: 'Note', value: notes.trim() || 'None', onEdit: () => edit(0) },
+          { label: 'Date', value: format(parseISO(date), 'EEE, d MMM yyyy'), onEdit: () => edit(0) },
+          { label: 'Category', value: category ? categoryPath(category, categoryById) : undefined, onEdit: () => edit(1) },
+          { label: 'Type', value: type ? EXPENSE_TYPE_LABELS[type] : undefined, onEdit: () => edit(2) },
+          { label: 'Paid by', value: [PAYMENT_METHOD_LABELS[paymentMethod], accountType && accounts?.find((a) => a.id === accountId)?.label].filter(Boolean).join(' · '), onEdit: () => (isLast ? scroller.current?.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }) : edit(3)) },
+        ]}
+        necessary={pleasesGod}
+        onNecessary={setPleasesGod}
+      />
+      {saveError && <p role="alert" className="text-danger text-[14px] mt-3">{saveError}</p>}
+    </div>
+  )
+
   return (
     <div
-      className="flex flex-col h-[calc(100%+var(--topbar-h))] -mt-[var(--topbar-h)] pt-[var(--topbar-h)] touch-pan-y bg-bg"
+      className="flex flex-col lg:flex-row lg:justify-center lg:gap-10 h-[calc(100%+var(--topbar-h))] -mt-[var(--topbar-h)] pt-[var(--topbar-h)] touch-pan-y bg-bg"
       onClick={(e) => {
         // iPhone only opens the keyboard from a real tap, so a tap on empty space starts typing.
         if (step === 0 && !(e.target as HTMLElement).closest('input, button, label, a, [role=slider]')) {
@@ -282,11 +313,12 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
         }
       }}
     >
+      <div className="flex-1 min-h-0 min-w-0 w-full max-w-[560px] mx-auto lg:mx-0 flex flex-col">
       <div className="px-5 pt-3">
         <StepHeader title={STEPS[step]} step={step} total={STEPS.length} onClose={onCancel} />
       </div>
 
-      <div ref={scroller} className="flex-1 overflow-y-auto overflow-x-hidden px-5 pt-[22px] pb-6">
+      <div ref={scroller} className="flex-1 lg:flex-initial min-h-0 overflow-y-auto overflow-x-hidden px-5 pt-[22px] pb-6">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
             key={step}
@@ -471,33 +503,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                   </div>
                 )}
 
-                <div>
-                  <StepTitle
-                    right={
-                      several && (
-                        <button type="button" onClick={() => nextSpoken() || onDone()} className="text-secondary text-[14px] font-medium h-11 -my-3 px-1">
-                          Leave this one out
-                        </button>
-                      )
-                    }
-                  >
-                    {several ? `Preview, ${spoken!.at + 1} of ${spoken!.list.length}` : 'Preview'}
-                  </StepTitle>
-                  {spoken && <p className="text-secondary text-[14px] leading-snug -mt-1.5 mb-3 [overflow-wrap:anywhere]">You said “{spoken.said}”</p>}
-                  <ExpensePreview
-                    rows={[
-                      { label: 'Amount', value: numericAmount > 0 ? formatCurrency(numericAmount) : undefined, onEdit: () => edit(0) },
-                      { label: 'Note', value: notes.trim() || 'None', onEdit: () => edit(0) },
-                      { label: 'Date', value: format(parseISO(date), 'EEE, d MMM yyyy'), onEdit: () => edit(0) },
-                      { label: 'Category', value: category ? categoryPath(category, categoryById) : undefined, onEdit: () => edit(1) },
-                      { label: 'Type', value: type ? EXPENSE_TYPE_LABELS[type] : undefined, onEdit: () => edit(2) },
-                      { label: 'Paid by', value: [PAYMENT_METHOD_LABELS[paymentMethod], accountType && accounts?.find((a) => a.id === accountId)?.label].filter(Boolean).join(' · '), onEdit: () => scroller.current?.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }) },
-                    ]}
-                    necessary={pleasesGod}
-                    onNecessary={setPleasesGod}
-                  />
-                  {saveError && <p role="alert" className="text-danger text-[14px] mt-3">{saveError}</p>}
-                </div>
+                <div className="lg:hidden">{preview}</div>
               </div>
             )}
           </motion.div>
@@ -517,6 +523,9 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
         disabled={!valid}
         busy={saving}
       />
+      </div>
+
+      <aside className="hidden lg:block w-[300px] xl:w-[360px] shrink-0 pt-[92px] pb-7 pr-5 xl:pr-0 overflow-y-auto">{preview}</aside>
 
       <SpeakExpense
         open={speaking}
