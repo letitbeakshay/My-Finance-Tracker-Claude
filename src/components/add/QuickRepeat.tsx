@@ -4,7 +4,6 @@ import { useAllCategories, useExpenses, useSavingsPlans } from '../../hooks/useL
 import { expenseRepo } from '../../db/repository'
 import { frequentExpenses, type Frequent } from '../../lib/frequent'
 import { formatCurrency } from '../../lib/currency'
-import { showUndo } from '../../lib/toast'
 import { CategoryIcon } from '../ui/CategoryIcon'
 
 /** One tap adds the same expense again, today: the last one you added, and the ones you add most. */
@@ -13,6 +12,7 @@ export function QuickRepeat({ onSaved, className }: { onSaved?: () => void; clas
   const categories = useAllCategories()
   const plans = useSavingsPlans()
   const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState('')
 
   const { last, top } = useMemo(() => frequentExpenses(expenses ?? [], categories ?? []), [expenses, categories])
   const byId = useMemo(() => new Map((categories ?? []).map((c) => [c.id, c])), [categories])
@@ -23,10 +23,11 @@ export function QuickRepeat({ onSaved, className }: { onSaved?: () => void; clas
   async function repeat(f: Frequent) {
     if (busy) return
     setBusy(f.key)
+    setError('')
     try {
       const t = f.template
       const planStillThere = t.savingsPlanId && (plans ?? []).some((p) => p.id === t.savingsPlanId)
-      const saved = await expenseRepo.add({
+      await expenseRepo.add({
         amount: t.amount,
         categoryId: t.categoryId,
         type: t.type,
@@ -37,10 +38,9 @@ export function QuickRepeat({ onSaved, className }: { onSaved?: () => void; clas
         pleasesGod: t.pleasesGod,
         savingsPlanId: planStillThere ? t.savingsPlanId : undefined,
       })
-      showUndo(`Added ${formatCurrency(t.amount)} · ${f.label}`, () => expenseRepo.remove(saved.id))
       onSaved?.()
     } catch {
-      showUndo('Could not add it. Please try again.', () => undefined, 3000)
+      setError('Could not add it. Please try again.')
     } finally {
       setBusy(null)
     }
@@ -70,6 +70,7 @@ export function QuickRepeat({ onSaved, className }: { onSaved?: () => void; clas
           )
         })}
       </div>
+      {error && <p role="alert" className="text-danger text-[14px] mt-2">{error}</p>}
     </div>
   )
 }

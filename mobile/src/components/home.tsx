@@ -1,14 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Pressable, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
-import { format } from 'date-fns'
 import { router } from 'expo-router'
-import { ArrowRight, Check, HandHeart, Repeat, Target } from 'lucide-react-native'
-import { expenseRepo } from '@shared/db/repository'
-import { useBudgetItems, useEffectiveBudgets, useSavingsPlans } from '@shared/hooks/useLiveData'
+import { ArrowRight, Check, HandHeart, Target } from 'lucide-react-native'
+import { useBudgetItems, useEffectiveBudgets } from '@shared/hooks/useLiveData'
 import { budgetProgress } from '@shared/lib/budgets'
 import { parentMap } from '@shared/lib/categoryTree'
 import { formatCurrency, getCurrency } from '@shared/lib/currency'
-import { frequentExpenses } from '@shared/lib/frequent'
 import { itemsForMonth } from '@shared/lib/planMonth'
 import { reimbursableIds } from '@shared/lib/reimbursement'
 import { resolveIcon } from '@shared/lib/emojiIcons'
@@ -16,7 +13,6 @@ import type { MonthPlan } from '@shared/lib/stewardship'
 import type { Category, Expense } from '@shared/types'
 import { Button, Card, Txt, useIsWide } from '@/components/ui'
 import { Meter, statusColor } from '@/components/kit'
-import { CategoryBadge } from '@/components/rows'
 import { FONT, useTheme } from '@/theme'
 import { openSection } from '@/components/section'
 
@@ -61,102 +57,6 @@ export function LinkAction({ label, onPress }: { label: string; onPress: () => v
       <Txt size={14} color={t.secondary}>{label}</Txt>
       <ArrowRight size={15} color={t.secondary} strokeWidth={1.7} />
     </Pressable>
-  )
-}
-
-/* ------------------------------------------------------------------ Quick add */
-
-/**
- * One tap adds the same expense again, today (as on the web): the last one you added and the ones you add most.
- * An "Undo" shows for a few seconds after.
- */
-export function QuickRepeat({ expenses, categories, byId, onSaved, style }: { expenses: Expense[]; categories: Category[]; byId: Map<string, Category>; onSaved?: () => void; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme()
-  const plans = useSavingsPlans()
-  const [busy, setBusy] = useState<string | null>(null)
-  const [done, setDone] = useState<{ id: string; text: string } | null>(null)
-  const chips = useMemo(() => {
-    const { last, top } = frequentExpenses(expenses, categories)
-    return [...(last ? [{ ...last, isLast: true }] : []), ...top.map((f) => ({ ...f, isLast: false }))].slice(0, 6)
-  }, [expenses, categories])
-  useEffect(() => {
-    if (!done) return
-    const timer = setTimeout(() => setDone(null), 5000)
-    return () => clearTimeout(timer)
-  }, [done])
-  if (chips.length === 0) return null
-
-  async function repeat(f: (typeof chips)[number]) {
-    if (busy) return
-    setBusy(f.key)
-    try {
-      const x = f.template
-      const planStillThere = x.savingsPlanId && (plans ?? []).some((p) => p.id === x.savingsPlanId)
-      const saved = await expenseRepo.add({
-        amount: x.amount,
-        categoryId: x.categoryId,
-        type: x.type,
-        paymentMethod: x.paymentMethod,
-        accountId: x.accountId,
-        notes: x.notes,
-        date: format(new Date(), 'yyyy-MM-dd'),
-        pleasesGod: x.pleasesGod,
-        savingsPlanId: planStillThere ? x.savingsPlanId : undefined,
-      })
-      setDone({ id: saved.id, text: `Added ${formatCurrency(x.amount)} · ${f.label}` })
-      onSaved?.()
-    } catch {
-      setDone({ id: '', text: 'Could not add it. Please try again.' })
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  return (
-    <View style={[{ marginBottom: 28 }, style]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-        <Repeat size={13} color={t.secondary} />
-        <Txt weight="medium" size={13} color={t.secondary}>Quick add: tap to repeat</Txt>
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {chips.map((f) => (
-          <Pressable
-            key={(f.isLast ? 'last:' : '') + f.key}
-            onPress={() => repeat(f)}
-            disabled={busy !== null}
-            accessibilityRole="button"
-            accessibilityLabel={`Add ${formatCurrency(f.amount)} ${f.label} again`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 14, height: 44, borderRadius: 22, backgroundColor: t.card, borderWidth: t.scheme === 'dark' ? 1 : 0, borderColor: t.border, opacity: busy === f.key ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}
-          >
-            <CategoryBadge category={byId.get(f.template.categoryId)} size={28} />
-            <View style={{ maxWidth: 150 }}>
-              <Txt weight="semibold" size={14} numberOfLines={1}>
-                {f.isLast && <Txt weight="bold" size={11} color={t.accentInk}>LAST </Txt>}
-                {f.label}
-              </Txt>
-              <Txt size={12} color={t.tertiary} style={{ fontVariant: ['tabular-nums'] }}>{formatCurrency(f.amount)}</Txt>
-            </View>
-          </Pressable>
-        ))}
-      </View>
-      {done && (
-        <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, paddingRight: 6, height: 44, borderRadius: 22, backgroundColor: t.primary }}>
-          <Txt size={14} color={t.onPrimary} numberOfLines={1} style={{ flex: 1 }}>{done.text}</Txt>
-          {done.id ? (
-            <Pressable
-              onPress={() => {
-                expenseRepo.remove(done.id).catch(() => undefined)
-                setDone(null)
-              }}
-              accessibilityRole="button"
-              style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center' }}
-            >
-              <Txt weight="semibold" size={14} color={t.onPrimary}>Undo</Txt>
-            </Pressable>
-          ) : null}
-        </View>
-      )}
-    </View>
   )
 }
 

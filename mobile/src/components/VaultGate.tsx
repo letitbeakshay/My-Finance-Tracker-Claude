@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, View } from 'react-native'
+import { ActivityIndicator, AppState, Pressable, View } from 'react-native'
 import { ensureSeededFor, seededBefore } from '@shared/db/seed'
 import { signOut } from '@shared/lib/accounts'
 import { IS_DEMO } from '@shared/lib/env'
-import { openVault, primeVault, useVault } from '@shared/lib/vault'
+import { countToday, openVault, primeVault, useVault } from '@shared/lib/vault'
 import { InviteCodeScreen } from '@/components/SignInScreen'
 import { Button, Txt } from '@/components/ui'
 import { useTheme } from '@/theme'
@@ -19,6 +19,10 @@ export function VaultGate({ userId, children }: { userId: string; children: Reac
   useEffect(() => {
     openVault(userId)
   }, [userId])
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (now) => now === 'active' && countToday())
+    return () => sub.remove()
+  }, [])
   // A brand-new account gets its starting categories once its records can be locked.
   useEffect(() => {
     if (IS_DEMO || status !== 'open') return

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
 import clsx from 'clsx'
-import { ChartColumn, House, Plus, Settings, Users, type LucideIcon } from 'lucide-react'
+import { ChartColumn, House, MessageSquareHeart, Plus, Settings, Users, type LucideIcon } from 'lucide-react'
 
 export type Tab = 'home' | 'partner' | 'insights' | 'settings'
 
@@ -8,6 +8,8 @@ interface AppNavProps {
   active: Tab | null
   onChange: (tab: Tab) => void
   onAdd: () => void
+  /** Sidebar only; on phones it is on Home and in Settings. */
+  onFeedback: () => void
   /** The bar along the bottom on phones. Full-screen pages hide it; the sidebar on computers always stays. */
   bar: boolean
   /** The add page is already open, so the sidebar's button only marks it (pressing it would clear what was typed). */
@@ -44,7 +46,7 @@ function BarItem({ label, icon: Icon, on, onClick }: { label: string; icon: Luci
  * The main menu. Phones: a white bar along the bottom with Home, Partner, a green +, Analytics and Settings.
  * Wide screens: the same places down a sidebar on the left, with the add button at the top.
  */
-export function AppNav({ active, onChange, onAdd, bar, adding }: AppNavProps) {
+export function AppNav({ active, onChange, onAdd, onFeedback, bar, adding }: AppNavProps) {
   const [first, second, ...rest] = ITEMS
   return (
     <>
@@ -107,6 +109,14 @@ export function AppNav({ active, onChange, onAdd, bar, adding }: AppNavProps) {
             </button>
           )
         })}
+        <button
+          type="button"
+          onClick={onFeedback}
+          className="mt-auto h-11 px-3 rounded-2xl flex items-center gap-3 text-[15px] text-secondary font-medium hover:bg-card transition-colors duration-[var(--duration-quick)]"
+        >
+          <MessageSquareHeart size={20} strokeWidth={1.75} />
+          Feedback
+        </button>
       </nav>
     </>
   )

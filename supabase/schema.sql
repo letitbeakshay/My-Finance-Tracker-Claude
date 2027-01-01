@@ -508,8 +508,7 @@ begin
 end $$;
 
 
--- Feedback from people using the app. They can send it, never read it back; you read it in the SQL editor:
---   select f.created_at, u.email, f.kind, f.message from feedback f left join auth.users u on u.id = f.user_id order by f.id desc;
+-- Feedback from people using the app. They can send it, never read it back; admins read it in the admin panel.
 create table if not exists feedback (
   id bigint generated always as identity primary key,
   user_id uuid default auth.uid() references auth.users(id) on delete cascade,
@@ -518,6 +517,9 @@ create table if not exists feedback (
   app_version text,
   created_at timestamptz not null default now()
 );
+
+-- Set when an admin has dealt with it (admin panel, Feedback).
+alter table feedback add column if not exists done_at timestamptz;
 
 alter table feedback enable row level security;
 drop policy if exists feedback_insert on feedback;
@@ -1022,6 +1024,15 @@ begin
   return jsonb_build_object('key', secret, 'sealed', k.sealed_at is not null);
 end $$;
 revoke all on function vault_open() from public, anon;
+
+-- An app left open and looked at again on a later day counts as used that day too.
+create or replace function seen_today() returns void
+language sql security definer set search_path = public as $$
+  insert into member_days (user_id) select user_id from app_members where user_id = auth.uid() on conflict do nothing
+$$;
+revoke all on function seen_today() from public, anon;
+grant execute on function seen_today() to authenticated;
+
 grant execute on function vault_open() to authenticated;
 
 do $$
@@ -1463,15 +1474,25 @@ begin
     'members', (select count(*) from app_members),
     'waitlist', (select count(*) from waitlist),
     'waitlist_confirmed', (select count(*) from waitlist where verified_at is not null),
+    'active_today', (select count(*) from member_days where day = current_date),
     'active_week', (select count(distinct user_id) from member_days where day > current_date - 7),
+    'active_month', (select count(distinct user_id) from member_days where day > current_date - 30),
+    -- How many there are, never what is in them.
+    'expenses', (select count(*) from expenses),
+    'incomes', (select count(*) from incomes),
+    'feedback_new', (select count(*) from feedback where done_at is null),
     'codes_left', (select coalesce(sum(max_uses - uses), 0) from invite_codes where expires_at is null or expires_at > now()),
     'visits_since', (select min(day) from site_visits),
     'days', (select jsonb_agg(jsonb_build_object('day', d::date,
         'visits', (select coalesce(sum(visits), 0) from site_visits where day = d::date),
         'joins', (select count(*) from waitlist where created_at::date = d::date),
         'accounts', (select count(*) from app_members m join auth.users u on u.id = m.user_id where u.created_at::date = d::date),
-        'active', (select count(*) from member_days where day = d::date)) order by d)
-      from generate_series(since, current_date, interval '1 day') d));
+        'active', (select count(*) from member_days where day = d::date),
+        'entries', coalesce(e.n, 0)) order by d)
+      from generate_series(since, current_date, interval '1 day') d
+      left join (select at::date as day, count(*) as n from (
+          select created_at as at from expenses where created_at >= since union all select created_at from incomes where created_at >= since) x
+        group by 1) e on e.day = d::date));
 end $$;
 
 create or replace function admin_codes() returns jsonb
@@ -1587,6 +1608,22 @@ begin
     from auth.users u left join app_members m on m.user_id = u.id), '[]');
 end $$;
 
+create or replace function admin_feedback() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  return coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'kind', f.kind, 'message', f.message, 'created_at', f.created_at,
+      'done', f.done_at is not null, 'from', f.app_version, 'email', u.email, 'name', u.raw_user_meta_data->>'name') order by f.id desc)
+    from feedback f left join auth.users u on u.id = f.user_id), '[]');
+end $$;
+
+create or replace function admin_set_feedback(p_id bigint, p_done boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  update feedback set done_at = case when p_done then now() end where id = p_id;
+end $$;
+
 create or replace function admin_activity() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -1607,7 +1644,7 @@ declare f text;
 begin
   foreach f in array array['admin_me()', 'admin_overview(int)', 'admin_codes()', 'admin_make_codes(int,text,int,int)', 'admin_stop_code(text)',
     'admin_links()', 'admin_make_link(text,text,int)', 'admin_set_link(text,boolean)', 'admin_waitlist()', 'admin_invite_waiting(bigint)',
-    'admin_people()', 'admin_activity()'] loop
+    'admin_people()', 'admin_feedback()', 'admin_set_feedback(bigint,boolean)', 'admin_activity()'] loop
     execute 'revoke all on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
   end loop;

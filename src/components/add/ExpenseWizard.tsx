@@ -11,7 +11,6 @@ import { PaymentAccountPicker } from './PaymentAccountPicker'
 import { SavingsPlanPicker } from '../savings/SavingsPlanPicker'
 import { lastAccountFor, rememberAccount, usualAccountFor } from '../../lib/lastAccount'
 import { SuccessAnimation, type Reflection } from './SuccessAnimation'
-import { showUndo } from '../../lib/toast'
 import { QuickRepeat } from './QuickRepeat'
 import { suggestFromNote } from '../../lib/suggest'
 import { CountTheCostSheet } from './CountTheCostSheet'
@@ -231,7 +230,6 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
       setSaveError('Could not save. Check your connection and try again.')
       return
     }
-    showUndo(`Saved ${formatCurrency(numericAmount)}${notes.trim() ? ` · ${notes.trim()}` : category ? ` · ${category.name}` : ''}`, () => expenseRepo.remove(saved.id))
     rememberAccount(paymentMethod, accountId)
     if (type === 'savings') rememberAccount('savings_plan', savingsPlanId)
     if (nextSpoken()) {

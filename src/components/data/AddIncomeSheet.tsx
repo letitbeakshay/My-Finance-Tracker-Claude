@@ -10,7 +10,6 @@ import { useAllCategories, useExpenses } from '../../hooks/useLiveData'
 import { pendingReimbursements, reimbursableIds } from '../../lib/reimbursement'
 import { formatCurrency, getCurrency } from '../../lib/currency'
 import { VERSES } from '../../lib/scripture'
-import { showUndo } from '../../lib/toast'
 import type { PaymentAccount } from '../../types'
 
 interface AddIncomeSheetProps {
@@ -86,7 +85,7 @@ export function IncomeForm({ open, onClose, bankAccounts, givingPercent, onGive,
         setPaidBack(numericAmount)
         return
       }
-      const savedIncome = await incomeRepo.add({
+      await incomeRepo.add({
         source: source.trim(),
         amount: numericAmount,
         date,
@@ -94,7 +93,6 @@ export function IncomeForm({ open, onClose, bankAccounts, givingPercent, onGive,
         notes: notes.trim() || undefined,
       })
       setSavedAmount(numericAmount)
-      showUndo(`Added ${formatCurrency(numericAmount)} income · ${source.trim()}`, () => incomeRepo.remove(savedIncome.id))
     } catch {
       setError('Could not save. Please check your connection and try again.')
     } finally {

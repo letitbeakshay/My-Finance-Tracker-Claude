@@ -90,6 +90,21 @@ export function openVault(uid: string) {
   return run
 }
 
+// The day the server last counted this person as using the app (it counts in UTC days).
+let seenDay = ''
+const today = () => new Date().toISOString().slice(0, 10)
+
+/** Call when the app comes back to the screen: one left open since yesterday counts as used today too. */
+export function countToday() {
+  if (IS_DEMO || state.status !== 'open' || !seenDay || seenDay === today()) return
+  const before = seenDay
+  seenDay = today()
+  supabase.rpc('seen_today').then(({ error }) => {
+    // Offline, most likely: try again the next time it comes back.
+    if (error) seenDay = before
+  })
+}
+
 async function open(uid: string, primed: boolean) {
   try {
     const { data, error } = await supabase.rpc('vault_open')
@@ -98,6 +113,7 @@ async function open(uid: string, primed: boolean) {
       return
     }
     if (error) throw error
+    seenDay = today()
     const { key: text, sealed } = data as { key: string; sealed: boolean }
     const key = fromBase64(text)
     if (key.length !== 32) throw new Error('Unexpected key.')

@@ -9,6 +9,7 @@ import {
   CreditCard,
   FileText,
   HandHeart,
+  MessageSquareHeart,
   PiggyBank,
   Plus,
   ReceiptText,
@@ -16,6 +17,8 @@ import {
   Users,
 } from 'lucide-react'
 import { CategoryIcon } from '../ui/CategoryIcon'
+import { RowCard, SettingsRow } from '../settings/AccountCard'
+import { FEEDBACK_ROW } from '../../lib/feedback'
 import { BottomSheet } from '../ui/BottomSheet'
 import { EmptyState } from '../ui/EmptyState'
 import { formatCurrency } from '../../lib/currency'
@@ -39,6 +42,7 @@ interface HomeScreenProps {
   /** Opens one part of the money pages (transactions, income, loans, accounts…). */
   onOpenSection: (section: Section) => void
   onOpenSettings: () => void
+  onFeedback: () => void
   onAddExpense: () => void
   onAddIncome: () => void
 }
@@ -46,7 +50,7 @@ interface HomeScreenProps {
 const money = (n: number) => formatCurrency(n)
 
 /** V2 Home: who you are, what you spent against your budget, quick actions, recent money and a glance at the rest. */
-export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSection, onOpenSettings, onAddExpense, onAddIncome }: HomeScreenProps) {
+export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSection, onOpenSettings, onFeedback, onAddExpense, onAddIncome }: HomeScreenProps) {
   const home = useHomeSummary()
   const [expense, setExpense] = useState<Expense | null>(null)
   const [income, setIncome] = useState<Income | null>(null)
@@ -190,6 +194,11 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
               <SplitsGlance />
             </div>
           </section>
+
+          {/* On computers it is in the sidebar. */}
+          <div className="md:hidden">
+            <RowCard><SettingsRow icon={MessageSquareHeart} label={FEEDBACK_ROW} onClick={onFeedback} /></RowCard>
+          </div>
         </div>
       </div>
 

@@ -113,11 +113,12 @@ export function Search({ value, onChange, label }: { value: string; onChange: (v
 export const Empty = ({ children }: { children: ReactNode }) => <p className="text-secondary text-[15px] text-center py-12">{children}</p>
 
 /** One measure, one column per day, with its own scale. Point at a day (or use the arrow keys) to read it. */
-export function DayChart({ title, note, days, of }: { title: string; note: string; days: Day[]; of: keyof Omit<Day, 'day'> }) {
+export function DayChart({ title, note, days, of, average }: { title: string; note: string; days: Day[]; of: keyof Omit<Day, 'day'>; /** Show the daily average instead of the total: adding up the same people day after day means nothing. */ average?: boolean }) {
   const [at, setAt] = useState<number | null>(null)
   const values = days.map((d) => d[of])
   const total = values.reduce((a, b) => a + b, 0)
   const top = Math.max(1, ...values)
+  const headline = average ? Math.round((total / values.length) * 10) / 10 : total
   const shown = at === null ? null : days[at]
   return (
     <Card className="p-5">
@@ -125,11 +126,11 @@ export function DayChart({ title, note, days, of }: { title: string; note: strin
         <h2 className="text-white text-[15px] font-semibold">{title}</h2>
         <span className="text-secondary text-[13px]" aria-live="polite">{shown ? format(parseISO(shown.day), 'EEE d MMM') : note}</span>
       </div>
-      <p className="text-white text-[28px] font-semibold leading-tight mt-1 mb-3">{(shown ? shown[of] : total).toLocaleString()}</p>
+      <p className="text-white text-[28px] font-semibold leading-tight mt-1 mb-3">{(shown ? shown[of] : headline).toLocaleString()}</p>
       <div
         tabIndex={0}
         role="img"
-        aria-label={`${title}: ${total} over ${days.length} days, at most ${top} in a day. Use the arrow keys to read each day.`}
+        aria-label={`${title}: ${average ? `${headline} a day on average` : total} over ${days.length} days, at most ${top} in a day. Use the arrow keys to read each day.`}
         className="relative h-[92px] flex items-stretch gap-[2px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         onPointerLeave={() => setAt(null)}
         onBlur={() => setAt(null)}

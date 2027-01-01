@@ -2,9 +2,10 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { Clock, Link2, Mail, MessageSquare, Plus, Ticket, UserPlus, type LucideIcon } from 'lucide-react'
 import { format, isToday, isYesterday, parseISO } from 'date-fns'
+import { FEEDBACK_KINDS, type FeedbackKind } from '../lib/feedback'
 import { BottomSheet } from '../components/ui/BottomSheet'
 import { Button } from '../components/ui/button'
-import { api, inviteMessage, joinUrl, refUrl, showCode, type Code, type Happening, type RefLink, type Waiting } from './api'
+import { api, inviteMessage, joinUrl, refUrl, showCode, type Code, type Feedback, type Happening, type RefLink, type Waiting } from './api'
 import { Card, CopyButton, DayChart, Empty, FIELD, Field, Heading, Loaded, Problem, Search, Tag, ago, day, useLoad } from './parts'
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
@@ -34,23 +35,28 @@ export function OverviewPage() {
         {(o) => (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-              <Tile label="People with an account" value={o.members} />
-              <Tile label="Opened the app this week" value={o.active_week} />
-              <Tile label="On the wait list" value={o.waitlist} note={`${o.waitlist_confirmed} confirmed their email`} />
-              <Tile label="Places left on invite codes" value={o.codes_left} />
+              <Tile label="Daily active users" value={o.active_today} note="Opened the app today" />
+              <Tile label="Weekly active users" value={o.active_week} note="In the last 7 days" />
+              <Tile label="Monthly active users" value={o.active_month} note="In the last 30 days" />
+              <Tile label="Transactions entered" value={o.expenses + o.incomes} note={`${plural(o.expenses, 'expense')}, ${o.incomes.toLocaleString()} income`} />
+              <Tile label="Users" value={o.members} note="With an account" href="#users" />
+              <Tile label="New feedback" value={o.feedback_new} note="Not marked done yet" href="#feedback" />
+              <Tile label="On the wait list" value={o.waitlist} note={`${o.waitlist_confirmed} confirmed their email`} href="#waitlist" />
+              <Tile label="Places left" value={o.codes_left} note="On your invite codes" href="#codes" />
             </div>
-            <div className="grid lg:grid-cols-2 gap-3">
+            <div className="grid lg:grid-cols-2 gap-3 lg:[&>*:last-child]:col-span-2">
+              <DayChart title="Active users" note="Average a day" days={o.days} of="active" average />
+              <DayChart title="Transactions entered" note={`Last ${span} days`} days={o.days} of="entries" />
               <DayChart title="Front page visits" note={o.visits_since ? `Counted since ${day(o.visits_since)}` : 'Counting starts now'} days={o.days} of="visits" />
               <DayChart title="Joined the wait list" note={`Last ${span} days`} days={o.days} of="joins" />
               <DayChart title="New accounts" note={`Last ${span} days`} days={o.days} of="accounts" />
-              <DayChart title="App opens" note="One per person a day" days={o.days} of="active" />
             </div>
             <button type="button" onClick={() => setTable(!table)} aria-expanded={table} className="text-white text-[14px] font-semibold h-11 mt-3">{table ? 'Hide the table' : 'Show as a table'}</button>
             {table && (
               <Card className="overflow-x-auto p-2">
                 <table className="w-full text-[14px] text-white tabular-nums">
                   <thead>
-                    <tr className="text-secondary text-left">{['Day', 'Visits', 'Wait list', 'Accounts', 'App opens'].map((h) => <th key={h} scope="col" className="font-medium px-3 py-2">{h}</th>)}</tr>
+                    <tr className="text-secondary text-left">{['Day', 'Visits', 'Wait list', 'Accounts', 'Active users', 'Transactions'].map((h) => <th key={h} scope="col" className="font-medium px-3 py-2">{h}</th>)}</tr>
                   </thead>
                   <tbody>
                     {[...o.days].reverse().map((d) => (
@@ -60,6 +66,7 @@ export function OverviewPage() {
                         <td className="px-3 py-2">{d.joins}</td>
                         <td className="px-3 py-2">{d.accounts}</td>
                         <td className="px-3 py-2">{d.active}</td>
+                        <td className="px-3 py-2">{d.entries}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -73,13 +80,16 @@ export function OverviewPage() {
   )
 }
 
-const Tile = ({ label, value, note }: { label: string; value: number; note?: string }) => (
-  <Card className="p-5">
-    <p className="text-secondary text-[14px] leading-snug">{label}</p>
-    <p className="text-white text-[32px] font-semibold leading-tight mt-1">{value.toLocaleString()}</p>
-    {note && <p className="text-secondary text-[13px] mt-0.5">{note}</p>}
-  </Card>
-)
+function Tile({ label, value, note, href }: { label: string; value: number; note?: string; href?: string }) {
+  const card = (
+    <Card className="p-5 h-full">
+      <p className="text-secondary text-[14px] leading-snug">{label}</p>
+      <p className="text-white text-[32px] font-semibold leading-tight mt-1">{value.toLocaleString()}</p>
+      {note && <p className="text-secondary text-[13px] mt-0.5">{note}</p>}
+    </Card>
+  )
+  return href ? <a href={href} className="block rounded-[22px] transition-opacity duration-[var(--duration-quick)] hover:opacity-75">{card}</a> : card
+}
 
 /* ------------------------------------------------------------------ Forms */
 
@@ -393,14 +403,14 @@ export function WaitlistPage() {
   )
 }
 
-/* ------------------------------------------------------------------ People */
+/* ------------------------------------------------------------------ Users */
 
-export function PeoplePage() {
+export function UsersPage() {
   const from = useLoad(api.people)
   const [query, setQuery] = useState('')
   return (
     <>
-      <Heading title="People" sub="Who has an account, and how often they open the app. Their records stay private." />
+      <Heading title="Users" sub="Who has an account, and how often they open the app. Their records stay private." />
       <Search value={query} onChange={setQuery} label="Search by name or email" />
       <Loaded from={from}>
         {(all) => {
@@ -424,6 +434,91 @@ export function PeoplePage() {
                 ))}
               </ul>
             </Card>
+          )
+        }}
+      </Loaded>
+    </>
+  )
+}
+
+/* ------------------------------------------------------------------ Feedback */
+
+const KIND_TAG: Record<FeedbackKind, { tone: 'green' | 'amber' | 'blue'; label: string }> = {
+  idea: { tone: 'green', label: 'Suggestion' },
+  problem: { tone: 'amber', label: 'Problem' },
+  other: { tone: 'blue', label: 'Feedback' },
+}
+const replyUrl = (f: Feedback) =>
+  `mailto:${encodeURIComponent(f.email ?? '')}?subject=${encodeURIComponent('Your note to Faithful Portion')}&body=${encodeURIComponent(`\n\nYou wrote:\n${f.message.slice(0, 1000)}`)}`
+
+export function FeedbackPage() {
+  const from = useLoad(api.feedback)
+  const [show, setShow] = useState<'new' | 'done'>('new')
+  const [kind, setKind] = useState<FeedbackKind | 'all'>('all')
+  const [busy, setBusy] = useState<number | null>(null)
+  const [error, setError] = useState('')
+
+  async function mark(f: Feedback) {
+    if (busy !== null) return
+    setBusy(f.id)
+    setError('')
+    try {
+      await api.setFeedback(f.id, !f.done)
+      from.reload()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
+  }
+  const pill = (on: boolean) => clsx('h-10 px-4 rounded-full text-[14px] font-semibold', on ? 'bg-primary text-onfill' : 'bg-card text-white')
+  return (
+    <>
+      <Heading title="Feedback" sub="Suggestions, problems and notes people send from the app." action={<Button size="md" variant="secondary" onClick={from.reload}>Refresh</Button>} />
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-4">
+        <div className="flex gap-1.5" role="group" aria-label="New or done">
+          {([['new', 'New'], ['done', 'Done']] as const).map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)} className={pill(show === k)}>
+              {l}{from.data ? ` ${from.data.filter((f) => f.done === (k === 'done')).length}` : ''}
+            </button>
+          ))}
+        </div>
+        <span className="h-10 px-4 rounded-full bg-card inline-flex items-center focus-within:ring-2 focus-within:ring-ring/40">
+          <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} aria-label="Kind" className="h-10 pr-1 bg-transparent text-white text-[14px] font-semibold border-0 outline-none cursor-pointer">
+            <option value="all">All kinds</option>
+            {FEEDBACK_KINDS.map((k) => <option key={k.value} value={k.value}>{KIND_TAG[k.value].label}</option>)}
+          </select>
+        </span>
+      </div>
+      {error && <div className="mb-4"><Problem>{error}</Problem></div>}
+      <Loaded from={from}>
+        {(all) => {
+          const list = all.filter((f) => f.done === (show === 'done') && (kind === 'all' || f.kind === kind))
+          if (!list.length) return <Empty>{show === 'new' ? 'Nothing new. Notes people send will show here.' : 'Nothing marked done yet.'}</Empty>
+          return (
+            <ul className="flex flex-col gap-2.5">
+              {list.map((f) => {
+                const tag = KIND_TAG[f.kind] ?? KIND_TAG.other
+                return (
+                  <li key={f.id}>
+                    <Card className="p-4 md:p-5">
+                      <div className="flex items-center gap-2.5">
+                        <Tag tone={tag.tone}>{tag.label}</Tag>
+                        <span className="text-secondary text-[13px]" title={format(parseISO(f.created_at), 'd MMM yyyy, HH:mm')}>{day(f.created_at)}, {ago(f.created_at)}</span>
+                      </div>
+                      <p className="text-white text-[16px] leading-relaxed mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{f.message}</p>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
+                        <p className="flex-1 min-w-[200px] text-secondary text-[13px] [overflow-wrap:anywhere]">{[f.name, f.email ?? 'Someone', f.from?.startsWith('phone') ? 'phone app' : null].filter(Boolean).join(', ')}</p>
+                        <div className="flex gap-1.5">
+                          {f.email && <a href={replyUrl(f)} className="h-10 px-3.5 rounded-full bg-surface text-white text-[13px] font-semibold inline-flex items-center gap-2"><Mail size={15} /> Reply</a>}
+                          <Button size="sm" variant={f.done ? 'secondary' : 'primary'} className="h-10" disabled={busy === f.id} onClick={() => mark(f)}>{f.done ? 'Move back to new' : 'Mark as done'}</Button>
+                        </div>
+                      </div>
+                    </Card>
+                  </li>
+                )
+              })}
+            </ul>
           )
         }}
       </Loaded>

@@ -614,8 +614,8 @@ export const savingsPlanRepo = {
 }
 
 export const feedbackRepo = {
-  async send(kind: 'idea' | 'problem' | 'other', message: string) {
-    const { error } = await supabase.from('feedback').insert({ kind, message: message.trim().slice(0, 4000), app_version: 'web-1' })
+  async send(kind: 'idea' | 'problem' | 'other', message: string, from = 'web-1') {
+    const { error } = await supabase.from('feedback').insert({ kind, message: message.trim().slice(0, 4000), app_version: from })
     if (error) throw error
   },
 }

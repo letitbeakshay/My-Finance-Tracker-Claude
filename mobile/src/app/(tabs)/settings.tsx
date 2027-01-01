@@ -1,27 +1,29 @@
 import { useState, type ReactNode } from 'react'
-import { ActivityIndicator, Linking, Platform, Pressable, TextInput, View } from 'react-native'
+import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { format } from 'date-fns'
 import { Camera, ChevronDown, ChevronRight, CreditCard, FileText, KeyRound, LayoutGrid, Lock, LogOut, MessageSquareHeart, type LucideIcon } from 'lucide-react-native'
-import { dataRepo, feedbackRepo, settingsRepo } from '@shared/db/repository'
+import { dataRepo, settingsRepo } from '@shared/db/repository'
 import { ensureSeeded, resetSeeding } from '@shared/db/seed'
 import { usePaymentAccounts, useSettings } from '@shared/hooks/useLiveData'
 import { changePassword, deleteMyAccount, friendlyAuthError, passwordProblem, signOut } from '@shared/lib/accounts'
 import { APP_NAME } from '@shared/lib/config'
 import { CURRENCIES, getCurrency, setCurrency } from '@shared/lib/currency'
+import { FEEDBACK_ROW } from '@shared/lib/feedback'
 import { buildTree } from '@shared/lib/categoryTree'
 import { INSTALL_STEPS, installPlatform } from '@shared/lib/installSteps'
-import { Button, NO_OUTLINE, PageHeader, Screen, Txt } from '@/components/ui'
+import { Button, PageHeader, Screen, Txt } from '@/components/ui'
 import { Choice, ChoiceRow, Input, Sheet, notify } from '@/components/kit'
 import { Field } from '@/components/SignInScreen'
 import { SharingCards } from '@/components/sections/Sharing'
+import { FeedbackSheet } from '@/components/FeedbackSheet'
 import { ProfilePhoto } from '@/components/ProfilePhoto'
 import { pickSquarePhoto } from '@/lib/pickPhoto'
 import { exportFile } from '@/lib/exportFile'
 import { useAuth } from '@/lib/auth'
 import { useMonth } from '@/lib/month'
-import { FONT, useTheme } from '@/theme'
+import { useTheme } from '@/theme'
 
 const WEB = 'https://faithfulportion.site/app/'
 
@@ -105,6 +107,12 @@ export default function SettingsScreen() {
 
       <Profile name={name} email={user?.email} />
 
+      <Label>Help</Label>
+      <Rows>
+        <Row icon={MessageSquareHeart} label={FEEDBACK_ROW} onPress={() => setSheet('feedback')} />
+      </Rows>
+
+      <View style={{ height: 24 }} />
       <Label>Account</Label>
       <Rows>
         <Row icon={KeyRound} label="Change password" onPress={() => setSheet('password')} />
@@ -139,9 +147,6 @@ export default function SettingsScreen() {
           <ChevronDown size={16} color={t.secondary} strokeWidth={1.7} />
         </View>
       </Pressable>
-      <Rows>
-        <Row icon={MessageSquareHeart} label="Send feedback" onPress={() => setSheet('feedback')} />
-      </Rows>
 
       {install && (
         <View style={{ backgroundColor: t.card, borderRadius: 22, padding: 18, marginTop: 24, boxShadow: t.shadow }}>
@@ -193,7 +198,7 @@ export default function SettingsScreen() {
         </ChoiceRow>
         <Txt size={12} color={t.tertiary}>Only the sign and number style change; amounts are not converted.</Txt>
       </Sheet>
-      {sheet === 'feedback' && <FeedbackSheet onClose={() => setSheet(null)} />}
+      <FeedbackSheet open={sheet === 'feedback'} onClose={() => setSheet(null)} />
       {sheet === 'password' && <PasswordSheet onClose={() => setSheet(null)} />}
       {sheet === 'deleteAccount' && <TypeDeleteSheet kind="account" onClose={() => setSheet(null)} />}
       {sheet === 'deleteAll' && <TypeDeleteSheet kind="data" onClose={() => setSheet(null)} />}
@@ -303,59 +308,6 @@ function TypeDeleteSheet({ kind, onClose }: { kind: 'account' | 'data'; onClose:
         <Button variant="secondary" title="Cancel" onPress={onClose} style={{ flex: 1 }} />
         <Button variant="danger" title={kind === 'account' ? 'Delete my account' : 'Delete Everything'} onPress={run} loading={busy} disabled={typed.trim() !== 'DELETE'} style={{ flex: 1, backgroundColor: t.danger }} textColor="#ffffff" />
       </View>
-    </Sheet>
-  )
-}
-
-function FeedbackSheet({ onClose }: { onClose: () => void }) {
-  const t = useTheme()
-  const [kind, setKind] = useState<'idea' | 'problem' | 'other'>('idea')
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [sent, setSent] = useState(false)
-  async function send() {
-    if (!message.trim()) return
-    setBusy(true)
-    try {
-      await feedbackRepo.send(kind, message)
-      setSent(true)
-    } catch {
-      notify('Could not send', 'Check your internet and try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Sheet open onClose={onClose} title={sent ? 'Thank you' : 'Send feedback'}>
-      {sent ? (
-        <>
-          <Txt size={15} color={t.secondary}>We read every message.</Txt>
-          <Button title="Done" onPress={onClose} />
-        </>
-      ) : (
-        <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {([['idea', 'An idea'], ['problem', 'A problem'], ['other', 'Something else']] as const).map(([value, label]) => {
-              const on = kind === value
-              return (
-                <Pressable key={value} onPress={() => setKind(value)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: on ? t.primary : t.card }}>
-                  <Txt weight="medium" size={14} color={on ? t.onPrimary : t.text}>{label}</Txt>
-                </Pressable>
-              )
-            })}
-          </View>
-          <TextInput
-            value={message}
-            onChangeText={setMessage}
-            multiline
-            placeholder="What would you like us to know?"
-            placeholderTextColor={t.tertiary}
-            autoFocus
-            style={[{ minHeight: 150, borderRadius: 22, backgroundColor: t.card, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 16, fontFamily: FONT.regular, fontSize: 16, color: t.text, textAlignVertical: 'top' }, NO_OUTLINE]}
-          />
-          <Button title="Send" onPress={send} loading={busy} disabled={!message.trim()} style={{ height: 56 }} />
-        </>
-      )}
     </Sheet>
   )
 }

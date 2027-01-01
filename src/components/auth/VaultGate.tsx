@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { signOut } from '../../lib/accounts'
-import { openVault, primeVault, useVault } from '../../lib/vault'
+import { countToday, openVault, primeVault, useVault } from '../../lib/vault'
 import { Button } from '../ui/button'
 import { InviteCodeScreen } from './AuthScreen'
 
@@ -13,6 +13,11 @@ export function VaultGate({ userId, children }: { userId: string; children: Reac
   useEffect(() => {
     openVault(userId)
   }, [userId])
+  useEffect(() => {
+    const back = () => !document.hidden && countToday()
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [])
 
   if (status === 'open') return children
   if (status === 'invite') return <InviteCodeScreen onDone={() => openVault(userId)} />

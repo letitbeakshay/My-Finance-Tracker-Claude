@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import type { FeedbackKind } from '../lib/feedback'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/env'
 
 /** Signed in apart from the app, so opening the admin panel never changes who is signed in to the app on this device. */
@@ -7,12 +8,17 @@ export const auth = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
 })
 
 export interface Me { admin: boolean; email: string; must_change: boolean }
-export interface Day { day: string; visits: number; joins: number; accounts: number; active: number }
+export interface Day { day: string; visits: number; joins: number; accounts: number; active: number; entries: number }
 export interface Overview {
   members: number
   waitlist: number
   waitlist_confirmed: number
+  active_today: number
   active_week: number
+  active_month: number
+  expenses: number
+  incomes: number
+  feedback_new: number
   codes_left: number
   visits_since: string | null
   days: Day[]
@@ -33,6 +39,7 @@ export interface Code {
 export interface RefLink { slug: string; name: string; active: boolean; created_at: string; code: string | null; visits: number; joins: number; accounts: number }
 export interface Waiting { id: number; email: string; created_at: string; confirmed: boolean; ref: string | null; code: string | null; joined: boolean }
 export interface Person { email: string; name: string | null; created_at: string; member: boolean; admin: boolean; via: string | null; last_day: string | null; days_30: number }
+export interface Feedback { id: number; kind: FeedbackKind; message: string; created_at: string; done: boolean; from: string | null; email: string | null; name: string | null }
 export interface Happening { kind: 'account' | 'waitlist' | 'code' | 'link' | 'feedback'; at: string; who: string | null; detail: string | null }
 
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -58,6 +65,8 @@ export const api = {
   waiting: () => call<Waiting[]>('admin_waitlist'),
   inviteWaiting: (id: number) => call<string>('admin_invite_waiting', { p_id: id }),
   people: () => call<Person[]>('admin_people'),
+  feedback: () => call<Feedback[]>('admin_feedback'),
+  setFeedback: (id: number, done: boolean) => call<void>('admin_set_feedback', { p_id: id, p_done: done }),
   activity: () => call<Happening[]>('admin_activity'),
 }
 

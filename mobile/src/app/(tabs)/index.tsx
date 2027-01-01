@@ -1,15 +1,17 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import { format, parseISO } from 'date-fns'
-import { ArrowDownLeft, Bell, CalendarDays, ChevronRight, CreditCard, FileText, HandHeart, PiggyBank, Plus, ReceiptText, Target, Users } from 'lucide-react-native'
+import { ArrowDownLeft, Bell, CalendarDays, ChevronRight, CreditCard, FileText, HandHeart, MessageSquareHeart, PiggyBank, Plus, ReceiptText, Target, Users } from 'lucide-react-native'
 import { formatCurrency, setCurrency } from '@shared/lib/currency'
+import { FEEDBACK_ROW } from '@shared/lib/feedback'
 import { resolveIcon } from '@shared/lib/emojiIcons'
 import { ACTION_COLOR, GLANCE_COLOR, KIND_COLOR, greeting } from '@shared/lib/kinds'
 import { useHomeSummary, type Change, type RecentRow } from '@shared/hooks/useHomeSummary'
 import { useSettings, useSplitEvents, useSplits } from '@shared/hooks/useLiveData'
 import { friendBalances, type Split } from '@shared/lib/splits'
 import { HeroFill, Screen, Txt, useIsWide } from '@/components/ui'
+import { FeedbackSheet } from '@/components/FeedbackSheet'
 import { ProfilePhoto } from '@/components/ProfilePhoto'
 import { notify } from '@/components/kit'
 import { openSection } from '@/components/section'
@@ -27,6 +29,7 @@ export default function HomeScreen() {
   const home = useHomeSummary()
   const settings = useSettings()
   const now = useMemo(() => new Date(), [])
+  const [telling, setTelling] = useState(false)
 
   // The money format follows the account's setting, as on the web.
   useEffect(() => {
@@ -130,6 +133,11 @@ export default function HomeScreen() {
           <SplitsGlance />
         </View>
       </View>
+      <Pressable onPress={() => setTelling(true)} accessibilityRole="button" style={({ pressed }) => ({ minHeight: 62, borderRadius: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: t.card, boxShadow: SHADOW, opacity: pressed ? 0.6 : 1 })}>
+        <MessageSquareHeart size={20} color={t.text} strokeWidth={1.7} />
+        <Txt weight="medium" size={16} style={{ flex: 1 }}>{FEEDBACK_ROW}</Txt>
+        <ChevronRight size={18} color={t.secondary} strokeWidth={1.7} />
+      </Pressable>
     </View>
   )
 
@@ -141,6 +149,7 @@ export default function HomeScreen() {
         {right}
       </View>
       <View style={{ height: 24 }} />
+      <FeedbackSheet open={telling} onClose={() => setTelling(false)} />
     </Screen>
   )
 }

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
-import { CreditCard, LayoutGrid } from 'lucide-react'
+import { CreditCard, LayoutGrid, MessageSquareHeart } from 'lucide-react'
 import { PageHeader } from '../ui/PageHeader'
 import { Input } from '@/components/ui/input'
 import { AccountCard, DeleteAccountButton, ProfileHeader, RowCard, SectionLabel, SettingsRow } from './AccountCard'
 import { CategoriesPage } from './CategoriesPage'
 import { PaymentAccountManager } from './PaymentAccountManager'
-import { FeedbackCard } from './FeedbackCard'
+import { FEEDBACK_ROW } from '../../lib/feedback'
 import { PrivacyCard } from './PrivacyCard'
 import { SharingCard } from './SharingCard'
 import { TourCard } from '../tour/TourCard'
@@ -25,6 +25,7 @@ import { buildTree } from '../../lib/categoryTree'
 interface SettingsScreenProps {
   onBack: () => void
   onSignedOut: () => void
+  onFeedback: () => void
   /** Open someone's shared money, read-only. */
   onViewShared: (person: { id: string; name: string }) => void
 }
@@ -34,7 +35,7 @@ type Page = 1 | 2 | 3
 
 const PILL = 'h-[50px] rounded-[25px] bg-card text-[15px] font-semibold flex items-center justify-center px-4 transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-[0.98]'
 
-export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsScreenProps) {
+export function SettingsScreen({ onBack, onSignedOut, onFeedback, onViewShared }: SettingsScreenProps) {
   const [page, setPage] = useState<Page>(1)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [typed, setTyped] = useState('')
@@ -88,6 +89,14 @@ export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsSc
 
           <div className="lg:grid lg:grid-cols-2 lg:gap-x-6 lg:items-start [&>*]:min-w-0">
           <div>
+          <div className="mb-6">
+            <SectionLabel>Help</SectionLabel>
+            <RowCard>
+              <SettingsRow icon={MessageSquareHeart} label={FEEDBACK_ROW} onClick={onFeedback} />
+              <TourCard />
+            </RowCard>
+          </div>
+
           <AccountCard onSignedOut={onSignedOut} />
 
           <PrivacyCard />
@@ -120,10 +129,6 @@ export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsSc
                 }}
               />
             </div>
-            <RowCard>
-              <TourCard />
-              <FeedbackCard />
-            </RowCard>
           </div>
 
           <div className="fp-glass rounded-[22px] p-[18px] mb-7">

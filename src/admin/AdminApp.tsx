@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { Activity, BarChart3, Clock, Link2, Loader2, LogOut, Ticket, Users, type LucideIcon } from 'lucide-react'
+import { Activity, BarChart3, Clock, Link2, Loader2, LogOut, MessageSquare, Ticket, Users, type LucideIcon } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { friendlyAuthError, passwordProblem } from '../lib/authText'
 import { api, auth, type Me } from './api'
 import { FIELD, Field, Problem } from './parts'
-import { ActivityPage, CodesPage, LinksPage, OverviewPage, PeoplePage, WaitlistPage } from './pages'
+import { ActivityPage, CodesPage, FeedbackPage, LinksPage, OverviewPage, UsersPage, WaitlistPage } from './pages'
 
 const PAGES: { id: string; label: string; icon: LucideIcon; page: () => ReactNode }[] = [
   { id: 'overview', label: 'Overview', icon: BarChart3, page: () => <OverviewPage /> },
+  { id: 'users', label: 'Users', icon: Users, page: () => <UsersPage /> },
+  { id: 'feedback', label: 'Feedback', icon: MessageSquare, page: () => <FeedbackPage /> },
   { id: 'codes', label: 'Invite codes', icon: Ticket, page: () => <CodesPage /> },
   { id: 'links', label: 'Affiliate links', icon: Link2, page: () => <LinksPage /> },
   { id: 'waitlist', label: 'Wait list', icon: Clock, page: () => <WaitlistPage /> },
-  { id: 'people', label: 'People', icon: Users, page: () => <PeoplePage /> },
   { id: 'activity', label: 'Activity', icon: Activity, page: () => <ActivityPage /> },
 ]
 
-const pageFromUrl = () => PAGES.find((p) => p.id === location.hash.slice(1)) ?? PAGES[0]
+const pageFromUrl = () => {
+  const id = location.hash.slice(1)
+  // Users used to be called People: old links still open it.
+  return PAGES.find((p) => p.id === (id === 'people' ? 'users' : id)) ?? PAGES[0]
+}
 
 export function AdminApp() {
   const [me, setMe] = useState<Me | null | undefined>(undefined)

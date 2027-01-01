@@ -6,11 +6,11 @@ import { AppNav, type Tab } from './components/layout/AppNav'
 import { HomeScreen } from './components/home/HomeScreen'
 import { InsightsScreen } from './components/insights/InsightsScreen'
 import { AddExpenseScreen } from './components/add/AddExpenseScreen'
+import { FeedbackSheet } from './components/settings/FeedbackSheet'
 import { SettingsScreen } from './components/settings/SettingsScreen'
 import { AuthScreen, EmailLinkScreen, RecoveryScreen } from './components/auth/AuthScreen'
 import { LegalPage, legalPageFromUrl } from './components/auth/LegalPage'
 import { Onboarding } from './components/onboarding/Onboarding'
-import { UndoBar } from './components/ui/UndoBar'
 import { Tour } from './components/tour/Tour'
 import { StewardshipScreen } from './components/stewardship/StewardshipScreen'
 import { BudgetsScreen } from './components/budget/BudgetsScreen'
@@ -51,6 +51,7 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
   // The old Dashboard is now Analytics' sections; this stays 'enter'.
   const [view, setView] = useState<View>('enter')
   const [dataKey] = useState(0)
+  const [telling, setTelling] = useState(false)
   const [addPreset, setAddPreset] = useState<AddExpensePreset | null>(null)
   // Someone else's money, read-only (a couple partner or someone you are accountability partner for).
   const [shared, setShared] = useState<{ id: string; name: string } | null>(null)
@@ -185,6 +186,7 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
               onOpenStewardship={() => openSection('stewardship')}
               onOpenSection={openSection}
               onOpenSettings={() => setRoute('settings')}
+              onFeedback={() => setTelling(true)}
               onAddExpense={() => openAdd('expense')}
               onAddIncome={() => openAdd('income')}
             />
@@ -221,6 +223,7 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
               <SettingsScreen
                 onBack={() => setRoute('home')}
                 onSignedOut={() => setRoute('home')}
+                onFeedback={() => setTelling(true)}
                 onViewShared={(person) => {
                   setShared(person)
                   setSharedFrom('settings')
@@ -287,7 +290,8 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
         />
       )}
 
-      <AppNav active={navActive} bar={showNav} adding={view === 'enter' && route === 'add'} onChange={openTab} onAdd={() => openAdd('expense')} />
+      <FeedbackSheet open={telling} onClose={() => setTelling(false)} />
+      <AppNav active={navActive} bar={showNav} adding={view === 'enter' && route === 'add'} onChange={openTab} onAdd={() => openAdd('expense')} onFeedback={() => setTelling(true)} />
     </div>
   )
 }
@@ -328,7 +332,6 @@ function Authed({ userId, name }: { userId: string; name?: string }) {
     <>
       <SignedInApp key={userId} name={name} welcomed={welcomed} />
       <Welcome name={name} onClear={setWelcomed} />
-      <UndoBar />
       {failed && (
         <p role="alert" className="fixed bottom-24 inset-x-4 z-[95] max-w-[520px] mx-auto rounded-2xl bg-card border border-border px-4 py-3 text-danger text-[14px] text-center">
           We could not finish setting up your account. Please check your connection and reload.
