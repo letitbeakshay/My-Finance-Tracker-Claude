@@ -1735,12 +1735,144 @@ begin
     ) e order by e.at desc limit 150) x), '[]');
 end $$;
 
+-- ---------------------------------------------------------------- Product board (/prod-progress/)
+-- What is requested, planned, in progress and released. Admins only, like the admin panel.
+create table if not exists board_tasks (
+  id bigint generated always as identity primary key,
+  title text not null check (char_length(title) between 1 and 140),
+  details text check (char_length(details) <= 4000),
+  area text check (char_length(area) <= 40),
+  status text not null default 'requested' check (status in ('requested', 'planned', 'doing', 'released')),
+  released_on date,
+  made_by uuid references auth.users(id) on delete set null,
+  feedback_id bigint references feedback(id) on delete set null,  -- the note from a user it came from
+  seed text unique,                                               -- set on the ones listed below
+  removed_at timestamptz,                                         -- taken off the board; the row is kept
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table board_tasks enable row level security;
+revoke all on board_tasks from anon, authenticated;
+
+create or replace function admin_board() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  return coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'title', t.title, 'details', t.details, 'area', t.area, 'status', t.status,
+      'released_on', t.released_on, 'feedback_id', t.feedback_id, 'created_at', t.created_at, 'updated_at', t.updated_at,
+      'by', coalesce(nullif(u.raw_user_meta_data->>'name', ''), split_part(u.email, '@', 1)))
+      order by t.released_on desc nulls first, t.updated_at desc, t.id desc)
+    from board_tasks t left join auth.users u on u.id = t.made_by where t.removed_at is null), '[]');
+end $$;
+
+-- Adds a task (p_id null) or changes one. The release date is the day it first reaches Released.
+create or replace function admin_save_task(p_id bigint, p_title text, p_details text, p_area text, p_status text, p_feedback bigint default null) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare made bigint; t text := trim(coalesce(p_title, '')); d text := nullif(trim(coalesce(p_details, '')), ''); a text := nullif(trim(coalesce(p_area, '')), '');
+begin
+  perform admin_guard();
+  if t = '' then raise exception 'Give it a title.'; end if;
+  if char_length(t) > 140 then raise exception 'Keep the title under 140 letters.'; end if;
+  if char_length(d) > 4000 then raise exception 'Keep the details under 4,000 letters.'; end if;
+  if p_id is null then
+    insert into board_tasks (title, details, area, status, released_on, made_by, feedback_id)
+    values (t, d, a, p_status, case when p_status = 'released' then current_date end, auth.uid(), p_feedback) returning id into made;
+  else
+    update board_tasks set title = t, details = d, area = a, status = p_status, updated_at = now(),
+      released_on = case when p_status = 'released' then coalesce(released_on, current_date) end
+    where id = p_id and removed_at is null returning id into made;
+    if made is null then raise exception 'This one was removed from the board.'; end if;
+  end if;
+  return made;
+end $$;
+
+create or replace function admin_move_task(p_id bigint, p_status text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  update board_tasks set status = p_status, updated_at = now(),
+    released_on = case when p_status = 'released' then coalesce(released_on, current_date) end
+  where id = p_id and removed_at is null and status <> p_status;
+end $$;
+
+create or replace function admin_remove_task(p_id bigint, p_removed boolean default true) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform admin_guard();
+  update board_tasks set removed_at = case when p_removed then now() end where id = p_id;
+end $$;
+
+-- What has been released so far. Each is added once; changes made on the board are never overwritten.
+-- To list a new release, add a line with its own name in the first column.
+insert into board_tasks (seed, title, details, area, status, released_on)
+select s.seed, s.title, s.details, s.area, s.status, s.released_on::date from (values
+  ('spend-tracking', 'Track what you spend', 'Add an expense with its amount, category and date, and see it in a list.', 'Expenses', 'released', '2026-07-17'),
+  ('safe-storage', 'Records kept online', 'Records moved off the phone and into our database, so they are not lost with the device.', 'Accounts', 'released', '2026-07-18'),
+  ('dashboard', 'Dashboard with income and loans', 'Income and loans joined expenses, in one overview for phone and desktop.', 'Home', 'released', '2026-11-04'),
+  ('stewardship', 'Stewardship: give, save, live', 'First fruits, and how income divides between giving, saving and living.', 'Stewardship', 'released', '2026-11-04'),
+  ('budget-plan', 'Monthly budget plan', 'Plan the month line by line and see what is left as you spend.', 'Budgets', 'released', '2026-11-05'),
+  ('sub-categories', 'Categories with sub-categories', 'Group spending in more detail, with a search to find a category fast.', 'Expenses', 'released', '2026-11-05'),
+  ('reimbursements', 'Reimbursements', 'Mark what someone owes you back, then record the money when it arrives.', 'Expenses', 'released', '2026-11-05'),
+  ('statement-import', 'Import a bank statement', 'Read a PDF statement, suggest categories, skip what is already recorded, and review before saving.', 'Expenses', 'released', '2026-11-06'),
+  ('bank-cards', 'Bank accounts and cards', 'Debit and credit cards with limits, bills and due dates. The account you use most is picked for you.', 'Accounts', 'released', '2026-11-06'),
+  ('loan-schedule', 'Loan repayment schedule', 'Each loan has its own page: rate, months paid, interest left, and a schedule to tick off or upload.', 'Loans', 'released', '2026-11-06'),
+  ('debt-free', 'Your debt-free date', 'Loans in order from the smallest balance, with the date you finish and tips to get there sooner.', 'Loans', 'released', '2026-11-06'),
+  ('savings-plans', 'Savings plans', 'Deposits, monthly investments and emergency funds, each with a target and progress.', 'Savings', 'released', '2026-11-06'),
+  ('necessary', 'Is this expense necessary?', 'A short check while adding an expense, and a kind word or a gentle nudge after.', 'Stewardship', 'released', '2026-11-06'),
+  ('budget-months', 'Budgets month by month', 'Lines repeat or count once, and you can plan ahead. Changes never touch past months.', 'Budgets', 'released', '2026-11-07'),
+  ('accounts', 'Personal accounts', 'Sign up, sign in, reset a password and delete an account. Each person sees only their own records.', 'Accounts', 'released', '2026-11-16'),
+  ('legal', 'Privacy Policy and Terms', 'Written in plain words, and open from sign-up and Settings.', 'Privacy', 'released', '2026-11-16'),
+  ('quick-add', 'Quick add', 'Repeat a recent or frequent expense in one tap, with category suggestions from the note.', 'Expenses', 'released', '2026-11-17'),
+  ('currency', 'Choose your currency', 'Amounts follow the currency you pick.', 'Settings', 'released', '2026-11-17'),
+  ('month-report', 'Month report', 'Save the month as a picture or PDF.', 'Analytics', 'released', '2026-11-17'),
+  ('landing', 'Landing page and wait list', 'The public front page with a tour of the app, and a wait list confirmed by a code sent by email.', 'Website', 'released', '2026-11-21'),
+  ('domain', 'faithfulportion.site', 'The product has its own address.', 'Website', 'released', '2026-11-21'),
+  ('partners', 'Couples and accountability partners', 'Invite someone by email or link. A couple sees the month together; an accountability partner can look but not change.', 'Partners', 'released', '2026-11-21'),
+  ('verses', 'Bible verses in the app', 'Modern English, from the Berean Standard Bible.', 'Stewardship', 'released', '2026-11-22'),
+  ('brand', 'Name and logo', 'Faithful Portion, with the jar and the growing sprout, on every icon and page.', 'Design', 'released', '2026-11-23'),
+  ('phone-app', 'Phone app, first version', 'One app for iPhone and Android, with a web version for testing.', 'Phone app', 'released', '2026-12-01'),
+  ('phone-match', 'Phone app matches the web app', 'The phone app follows the web app screen by screen.', 'Phone app', 'released', '2026-12-14'),
+  ('encryption', 'Encrypted records', 'Your records are encrypted, so we cannot read them ourselves.', 'Privacy', 'released', '2026-12-15'),
+  ('v2-home', 'New look and new Home', 'Green design, a clearer Home with spending against budget, and a new bottom bar.', 'Home', 'released', '2026-12-25'),
+  ('v2-settings', 'Settings and Categories rebuilt', null, 'Settings', 'released', '2026-12-25'),
+  ('email-codes', 'Sign in with a code by email', 'Email first, then a code, with a password as the other way in.', 'Accounts', 'released', '2026-12-25'),
+  ('v2-add', 'Adding expenses and income rebuilt', 'Step by step, with larger choices.', 'Expenses', 'released', '2026-12-25'),
+  ('fast-open', 'The app opens at once', 'No more waiting screen each time.', 'Home', 'released', '2026-12-25'),
+  ('v2-analytics', 'Analytics rebuilt', 'Overview, Categories and Explore, with search, filters and sharing for the month you choose.', 'Analytics', 'released', '2026-12-26'),
+  ('splits', 'Split with friends', 'Split a bill, send each friend a link, and confirm what they have paid. Add friends from your contacts.', 'Splits', 'released', '2026-12-26'),
+  ('self-update', 'The Home Screen app updates itself', 'New versions arrive without adding the app again.', 'Phone app', 'released', '2026-12-26'),
+  ('tester-fixes', 'Fixes from the first testers', 'Decimals in splits, splits listed with reimbursements, a profile photo, and doubled categories put right.', 'Design', 'released', '2026-12-27'),
+  ('sub-category-plus', 'Add a sub-category with +', 'In Settings, and right where you add the expense.', 'Expenses', 'released', '2026-12-28'),
+  ('invite-only', 'Invite only', 'A new account needs an invite code.', 'Accounts', 'released', '2026-12-28'),
+  ('admin', 'Admin panel', 'Invite codes, affiliate links, the wait list, users and daily counts.', 'Admin', 'released', '2026-12-28'),
+  ('fast-signup', 'New accounts are ready faster', null, 'Accounts', 'released', '2026-12-29'),
+  ('invite-links', 'Invite links open on Create account', 'The invited email is filled in, and the app says so when the email is a different one.', 'Partners', 'released', '2027-01-01'),
+  ('welcome-rupees', 'Easier welcome steps', 'Everyone starts in rupees, and the currency list is easier to use.', 'Accounts', 'released', '2027-01-01'),
+  ('share-back', 'Sharing in both directions', 'An accountability partner can let you see theirs too.', 'Partners', 'released', '2027-01-01'),
+  ('keyboard-back', 'Better as a Home Screen app', 'Pages fit above the keyboard, and the phone''s Back button goes back.', 'Phone app', 'released', '2027-01-01'),
+  ('voice', 'Say an expense', 'Speak it in your own words. It works out the amount, category, type and account, then shows a preview to check.', 'Expenses', 'released', '2027-01-01'),
+  ('note-first', 'Note first when adding', 'Then the date, then your most frequent expenses.', 'Expenses', 'released', '2027-01-01'),
+  ('desktop', 'Desktop layout', 'Pages use the full width, the sidebar stays, and adding an expense shows a live preview.', 'Design', 'released', '2027-01-01'),
+  ('feedback', 'Send feedback from the app', 'On Home, in Settings and in the sidebar.', 'Settings', 'released', '2027-01-01'),
+  ('admin-active', 'Active users and transactions', 'Daily, weekly and monthly active users, and how many transactions were added.', 'Admin', 'released', '2027-01-01'),
+  ('no-undo', 'No pop-up after adding', 'The undo message no longer appears after an expense or income.', 'Expenses', 'released', '2027-01-01'),
+  ('menu', 'Budgets, Savings and Loans in the menu', null, 'Home', 'released', '2027-01-01'),
+  ('loan-dues', 'This month''s loan payments on Home', 'Tick a payment to add the expense and mark it paid on the loan.', 'Loans', 'released', '2027-01-01'),
+  ('dark', 'Light or Dark', 'Chosen in Settings and remembered on every device you sign in to.', 'Design', 'released', '2027-01-01'),
+  ('partner-terms', 'Partner invites with terms', 'The invite comes first, with terms to agree to. Both people are told when it is sent, accepted or declined.', 'Partners', 'released', '2027-01-01'),
+  ('board', 'Product board', 'What is requested, planned, in progress and released, with every note from users.', 'Admin', 'released', '2027-01-01'),
+  ('voice-phone', 'Say an expense in the phone app', 'Voice entry is in the web app only.', 'Phone app', 'requested', null),
+  ('split-share', 'Count only your share of a split', 'The whole bill counts as your spending today.', 'Splits', 'requested', null)
+) s(seed, title, details, area, status, released_on)
+where not exists (select 1 from board_tasks b where b.seed = s.seed);
+
 do $$
 declare f text;
 begin
   foreach f in array array['admin_me()', 'admin_overview(int)', 'admin_codes()', 'admin_make_codes(int,text,int,int)', 'admin_stop_code(text)',
     'admin_links()', 'admin_make_link(text,text,int)', 'admin_set_link(text,boolean)', 'admin_waitlist()', 'admin_invite_waiting(bigint)',
-    'admin_people()', 'admin_feedback()', 'admin_set_feedback(bigint,boolean)', 'admin_activity()'] loop
+    'admin_people()', 'admin_feedback()', 'admin_set_feedback(bigint,boolean)', 'admin_activity()',
+    'admin_board()', 'admin_save_task(bigint,text,text,text,text,bigint)', 'admin_move_task(bigint,text)', 'admin_remove_task(bigint,boolean)'] loop
     execute 'revoke all on function ' || f || ' from public, anon';
     execute 'grant execute on function ' || f || ' to authenticated';
   end loop;

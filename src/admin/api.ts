@@ -2,9 +2,45 @@ import { createClient } from '@supabase/supabase-js'
 import type { FeedbackKind } from '../lib/feedback'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/env'
 
+/* How long you stay signed in. "Keep me signed in" is on unless you turned it off, and your choice is remembered. */
+const SESSION = 'fp_admin'
+const KEEP = 'fp_admin_keep'
+const UNTIL = 'fp_admin_until'
+const YEAR = 365 * 24 * 60 * 60 * 1000
+
+export const keepSignedIn = () => localStorage.getItem(KEEP) !== 'no'
+
+/** Called as you sign in: the 365 days count from now. */
+export function setKeepSignedIn(keep: boolean) {
+  localStorage.setItem(KEEP, keep ? 'yes' : 'no')
+  if (keep) localStorage.setItem(UNTIL, String(Date.now() + YEAR))
+  else localStorage.removeItem(UNTIL)
+}
+
+/** Kept on this device for 365 days, or only until the tab is closed. */
+const storage = {
+  getItem: (key: string) => sessionStorage.getItem(key) ?? localStorage.getItem(key),
+  setItem(key: string, value: string) {
+    const [use, other] = keepSignedIn() ? [localStorage, sessionStorage] : [sessionStorage, localStorage]
+    use.setItem(key, value)
+    other.removeItem(key)
+  },
+  removeItem(key: string) {
+    sessionStorage.removeItem(key)
+    localStorage.removeItem(key)
+  },
+}
+
+if (localStorage.getItem(SESSION)) {
+  const until = Number(localStorage.getItem(UNTIL))
+  // Signed in before this was kept: count from today.
+  if (!until) localStorage.setItem(UNTIL, String(Date.now() + YEAR))
+  else if (Date.now() > until) localStorage.removeItem(SESSION)
+}
+
 /** Signed in apart from the app, so opening the admin panel never changes who is signed in to the app on this device. */
 export const auth = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
-  auth: { storageKey: 'fp_admin', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  auth: { storage, storageKey: SESSION, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 })
 
 export interface Me { admin: boolean; email: string; must_change: boolean }
@@ -42,6 +78,22 @@ export interface Person { email: string; name: string | null; created_at: string
 export interface Feedback { id: number; kind: FeedbackKind; message: string; created_at: string; done: boolean; from: string | null; email: string | null; name: string | null }
 export interface Happening { kind: 'account' | 'waitlist' | 'code' | 'link' | 'feedback'; at: string; who: string | null; detail: string | null }
 
+export type TaskStatus = 'requested' | 'planned' | 'doing' | 'released'
+export interface Task {
+  id: number
+  title: string
+  details: string | null
+  area: string | null
+  status: TaskStatus
+  released_on: string | null
+  /** The note from a user it came from. */
+  feedback_id: number | null
+  created_at: string
+  updated_at: string
+  by: string | null
+}
+export type TaskDraft = Pick<Task, 'title' | 'status' | 'feedback_id'> & { id: number | null; details: string; area: string }
+
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await auth.rpc(fn, args)
   if (!error) return data as T
@@ -67,6 +119,10 @@ export const api = {
   people: () => call<Person[]>('admin_people'),
   feedback: () => call<Feedback[]>('admin_feedback'),
   setFeedback: (id: number, done: boolean) => call<void>('admin_set_feedback', { p_id: id, p_done: done }),
+  board: () => call<Task[]>('admin_board'),
+  saveTask: (t: TaskDraft) => call<number>('admin_save_task', { p_id: t.id, p_title: t.title, p_details: t.details, p_area: t.area, p_status: t.status, p_feedback: t.feedback_id }),
+  moveTask: (id: number, status: TaskStatus) => call<void>('admin_move_task', { p_id: id, p_status: status }),
+  removeTask: (id: number, removed = true) => call<void>('admin_remove_task', { p_id: id, p_removed: removed }),
   activity: () => call<Happening[]>('admin_activity'),
 }
 

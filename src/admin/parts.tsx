@@ -3,7 +3,8 @@ import clsx from 'clsx'
 import { AlertCircle, Check, Copy, Loader2 } from 'lucide-react'
 import { format, formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { Button } from '../components/ui/button'
-import type { Day } from './api'
+import type { FeedbackKind } from '../lib/feedback'
+import type { Day, Feedback } from './api'
 
 export const FIELD =
   'w-full h-12 bg-[#fff] rounded-[16px] px-4 text-white text-[16px] font-medium placeholder:text-tertiary placeholder:font-normal outline-none border border-border focus:border-primary focus:shadow-[inset_0_0_0_1px_#317352]'
@@ -76,6 +77,15 @@ const TONES = {
 export const Tag = ({ tone, children }: { tone: keyof typeof TONES; children: ReactNode }) => (
   <span className={clsx('inline-flex items-center h-6 px-2.5 rounded-full text-[12px] font-semibold whitespace-nowrap', TONES[tone])}>{children}</span>
 )
+
+/** How notes from users are named and coloured. */
+export const KIND_TAG: Record<FeedbackKind, { tone: 'green' | 'amber' | 'blue'; label: string }> = {
+  idea: { tone: 'green', label: 'Suggestion' },
+  problem: { tone: 'amber', label: 'Problem' },
+  other: { tone: 'blue', label: 'Feedback' },
+}
+export const replyUrl = (f: Feedback) =>
+  `mailto:${encodeURIComponent(f.email ?? '')}?subject=${encodeURIComponent('Your note to Faithful Portion')}&body=${encodeURIComponent(`\n\nYou wrote:\n${f.message.slice(0, 1000)}`)}`
 
 /** Copies, then says so for a moment. */
 export function CopyButton({ text, label, plain }: { text: string; label: string; plain?: boolean }) {

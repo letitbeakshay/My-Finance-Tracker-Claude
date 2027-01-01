@@ -6,7 +6,7 @@ import { FEEDBACK_KINDS, type FeedbackKind } from '../lib/feedback'
 import { BottomSheet } from '../components/ui/BottomSheet'
 import { Button } from '../components/ui/button'
 import { api, inviteMessage, joinUrl, refUrl, showCode, type Code, type Feedback, type Happening, type RefLink, type Waiting } from './api'
-import { Card, CopyButton, DayChart, Empty, FIELD, Field, Heading, Loaded, Problem, Search, Tag, ago, day, useLoad } from './parts'
+import { Card, CopyButton, DayChart, Empty, FIELD, Field, Heading, KIND_TAG, Loaded, Problem, Search, Tag, ago, day, replyUrl, useLoad } from './parts'
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 const number = (v: string) => (v.trim() === '' ? NaN : Number(v))
@@ -442,14 +442,6 @@ export function UsersPage() {
 }
 
 /* ------------------------------------------------------------------ Feedback */
-
-const KIND_TAG: Record<FeedbackKind, { tone: 'green' | 'amber' | 'blue'; label: string }> = {
-  idea: { tone: 'green', label: 'Suggestion' },
-  problem: { tone: 'amber', label: 'Problem' },
-  other: { tone: 'blue', label: 'Feedback' },
-}
-const replyUrl = (f: Feedback) =>
-  `mailto:${encodeURIComponent(f.email ?? '')}?subject=${encodeURIComponent('Your note to Faithful Portion')}&body=${encodeURIComponent(`\n\nYou wrote:\n${f.message.slice(0, 1000)}`)}`
 
 export function FeedbackPage() {
   const from = useLoad(api.feedback)
