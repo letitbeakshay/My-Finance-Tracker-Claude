@@ -839,6 +839,23 @@ end $$;
 revoke all on function accept_share(text) from public, anon;
 grant execute on function accept_share(text) to authenticated;
 
+-- An accountability partner lets the person they look after see their money too. Only they can switch this on, for
+-- someone who already shares with them; it is an ordinary share of their own, so either side can stop it.
+create or replace function share_back(p_owner uuid)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if not exists (select 1 from shares where kind = 'accountability' and status = 'active' and owner_id = p_owner and viewer_id = me) then
+    raise exception 'They need to share with you first.';
+  end if;
+  insert into shares (owner_id, kind, invite_email, viewer_id, status, accepted_at)
+  select me, 'accountability', lower(u.email), u.id, 'active', now() from auth.users u where u.id = p_owner
+  on conflict (owner_id, kind, lower(invite_email)) do update set viewer_id = excluded.viewer_id, status = 'active', accepted_at = coalesce(shares.accepted_at, now());
+end $$;
+revoke all on function share_back(uuid) from public, anon;
+grant execute on function share_back(uuid) to authenticated;
+
 -- Stop sharing (either side) or decline an invite sent to you.
 create or replace function remove_share(p_id bigint)
 returns void

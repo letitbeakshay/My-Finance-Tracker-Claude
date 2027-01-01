@@ -5,7 +5,8 @@ import { Card } from '../ui/card'
 import { Button } from '../ui/button'
 import { BottomSheet } from '../ui/BottomSheet'
 import { DEMO } from '../../lib/accounts'
-import { KIND_LABEL, sharing, type Share, type ShareKind } from '../../lib/sharing'
+import { InviteAccept } from '../sharing/InviteAccept'
+import { KIND_LABEL, sharedBothWays, sharing, type Share, type ShareKind } from '../../lib/sharing'
 
 const ABOUT: Record<ShareKind, { title: string; text: string; icon: typeof Users; ink: string; tint: string }> = {
   couple: {
@@ -19,7 +20,7 @@ const ABOUT: Record<ShareKind, { title: string; text: string; icon: typeof Users
     ink: '#5E4FB0',
     tint: '#E9E6F7',
     title: 'Accountability partner',
-    text: 'A trusted friend sees all your money, read-only, so they can encourage you. They cannot change anything, and you do not see theirs.',
+    text: 'A trusted friend sees all your money, read-only, so they can encourage you. They cannot change anything. You see theirs only if they choose to share it with you too.',
     icon: HeartHandshake,
   },
 }
@@ -42,6 +43,8 @@ export function SharingCard({ onView }: Props) {
   const [result, setResult] = useState<{ status: 'sent' | 'saved'; link: string; email: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState<Share | null>(null)
+  const [accepting, setAccepting] = useState<string | null>(null)
+  const [sharingBack, setSharingBack] = useState<Share | null>(null)
 
   const load = useCallback(async () => {
     if (DEMO) return setShares([])
@@ -53,8 +56,12 @@ export function SharingCard({ onView }: Props) {
     }
   }, [])
 
+  // Checked again on coming back to the app, so a partner who has just accepted shows up.
   useEffect(() => {
     void load()
+    const again = () => document.visibilityState === 'visible' && void load()
+    document.addEventListener('visibilitychange', again)
+    return () => document.removeEventListener('visibilitychange', again)
   }, [load])
 
   function openInvite(kind: ShareKind) {
@@ -90,13 +97,17 @@ export function SharingCard({ onView }: Props) {
     }
   }
 
-  async function accept(s: Share) {
-    if (!s.token) return
+  async function shareBack(s: Share) {
+    if (!s.other || busy) return
+    setBusy(true)
     try {
-      await sharing.accept(s.token)
+      await sharing.shareBack(s.other.id)
       await load()
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'Could not accept the invite.')
+      setLoadError(e instanceof Error ? e.message : 'Could not share it. Please try again.')
+    } finally {
+      setSharingBack(null)
+      setBusy(false)
     }
   }
 
@@ -134,7 +145,7 @@ export function SharingCard({ onView }: Props) {
               <Button variant="secondary" className="!h-11 !text-[15px]" onClick={() => remove(s)}>
                 Decline
               </Button>
-              <Button className="!h-11 !text-[15px]" onClick={() => accept(s)}>
+              <Button className="!h-11 !text-[15px]" onClick={() => setAccepting(s.token)}>
                 Accept
               </Button>
             </div>
@@ -145,7 +156,7 @@ export function SharingCard({ onView }: Props) {
           <Card className="flex flex-col gap-1">
             <p className="text-secondary text-[13px] font-semibold mb-1">Shared with you</p>
             {sharedWithMe.map((s) => (
-              <div key={s.id} className="flex items-center gap-3 py-2">
+              <div key={s.id} className="flex flex-wrap items-center gap-3 py-2">
                 <span className="w-10 h-10 rounded-full bg-surface flex items-center justify-center font-bold text-accent-ink shrink-0">
                   {(nameOf(s)[0] ?? '?').toUpperCase()}
                 </span>
@@ -156,6 +167,11 @@ export function SharingCard({ onView }: Props) {
                 {s.other && (
                   <Button variant="secondary" className="!w-auto !h-10 px-4 !text-[14px]" onClick={() => onView({ id: s.other!.id, name: nameOf(s) })}>
                     <Eye size={16} /> View
+                  </Button>
+                )}
+                {s.kind === 'accountability' && s.other && !sharedBothWays(shares ?? [], s) && (
+                  <Button variant="secondary" className="!h-11 !text-[14px]" onClick={() => setSharingBack(s)}>
+                    Let them see mine too
                   </Button>
                 )}
               </div>
@@ -182,7 +198,7 @@ export function SharingCard({ onView }: Props) {
                 <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-surface px-3 py-2.5">
                   <div className="flex-1 min-w-0">
                     <p className="text-[15px] font-medium truncate">{nameOf(s)}</p>
-                    <p className="text-tertiary text-[13px]">{s.status === 'active' ? 'Sharing now' : 'Waiting for them to accept'}</p>
+                    <p className="text-tertiary text-[13px]">{s.status !== 'active' ? 'Waiting for them to accept' : kind === 'couple' || sharedBothWays(shares ?? [], s) ? 'You see each other’s' : 'They see yours. You do not see theirs yet.'}</p>
                   </div>
                   {s.status === 'pending' && s.link && (
                     <button type="button" onClick={() => copy(s.link!)} className="text-accent-ink text-[14px] font-semibold px-2 h-9" aria-label="Copy invite link">
@@ -255,6 +271,33 @@ export function SharingCard({ onView }: Props) {
               </div>
             </>
           )
+        )}
+      </BottomSheet>
+
+      {accepting && (
+        <InviteAccept
+          token={accepting}
+          onDone={() => {
+            setAccepting(null)
+            void load()
+          }}
+        />
+      )}
+
+      <BottomSheet open={sharingBack !== null} onClose={() => setSharingBack(null)}>
+        {sharingBack && (
+          <>
+            <h2 className="text-white text-[20px] font-bold mb-2">Let {nameOf(sharingBack)} see your money?</h2>
+            <p className="text-secondary text-[15px] mb-5">They will see your expenses, plan, loans and savings, read-only. They cannot change anything, and you can stop any time here.</p>
+            <div className="flex gap-3">
+              <Button variant="secondary" onClick={() => setSharingBack(null)}>
+                Not now
+              </Button>
+              <Button onClick={() => shareBack(sharingBack)} disabled={busy}>
+                {busy ? 'Sharing…' : 'Share mine'}
+              </Button>
+            </div>
+          </>
         )}
       </BottomSheet>
 

@@ -16,7 +16,7 @@ import { StewardshipScreen } from './components/stewardship/StewardshipScreen'
 import { BudgetsScreen } from './components/budget/BudgetsScreen'
 import { SharedViewScreen } from './components/sharing/SharedViewScreen'
 import { InviteAccept } from './components/sharing/InviteAccept'
-import { takeInviteToken } from './lib/sharing'
+import { takeInviteToken, waitingInvite } from './lib/sharing'
 import type { AddExpensePreset } from './components/add/AddExpenseScreen'
 import { AllDataScreen } from './components/data/AllDataScreen'
 import { SplitsScreen } from './components/splits/SplitsScreen'
@@ -42,7 +42,7 @@ type Route = Tab | 'add' | 'stewardship' | 'budgets' | 'shared' | 'splits'
 const AWAY_MS = 20_000
 
 /** Signed-in app: the screens below. Everything here can assume a person is signed in. */
-function SignedInApp({ name }: { name?: string }) {
+function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps and tour are out of the way. */ welcomed: boolean }) {
   const startOnAdd = new URLSearchParams(location.search).has('action')
   const [route, setRoute] = useState<Route>(startOnAdd ? 'add' : new URLSearchParams(location.search).get('view') === 'data' ? 'insights' : 'home')
   const [entryMode, setEntryMode] = useState<'expense' | 'income'>(() => (new URLSearchParams(location.search).get('action') === 'income' ? 'income' : 'expense'))
@@ -56,6 +56,14 @@ function SignedInApp({ name }: { name?: string }) {
   const [sharedFrom, setSharedFrom] = useState<Tab>('partner')
   // An invite link opened now, or before signing in.
   const [invite, setInvite] = useState<string | null>(() => (DEMO ? null : takeInviteToken()))
+  const askedInvites = useRef(false)
+  useEffect(() => {
+    // No link this time, but someone may have invited them: ask once, rather than leaving it unseen under Partner.
+    if (DEMO || !welcomed || askedInvites.current) return
+    askedInvites.current = true
+    if (invite || startOnAdd) return
+    waitingInvite().then((t) => t && setInvite((now) => now ?? t), () => undefined)
+  }, [welcomed, invite, startOnAdd])
   // Splits with friends: opened from Home, or from an expense ("Split it").
   const [splitTarget, setSplitTarget] = useState<SplitTarget>({})
   const [splitFrom, setSplitFrom] = useState<Route>('home')
@@ -251,7 +259,8 @@ function SignedInApp({ name }: { name?: string }) {
       </AnimatePresence>
       )}
 
-      {invite && (
+      {/* After the welcome steps: behind them it cannot be seen, and the first tap would close it. */}
+      {invite && welcomed && (
         <InviteAccept
           token={invite}
           onDone={(opened) => {
@@ -279,6 +288,7 @@ function Authed({ userId, name }: { userId: string; name?: string }) {
   // An account already set up on this device opens at once; the check still runs in the background.
   const [ready, setReady] = useState(() => DEMO || seededBefore(userId))
   const [failed, setFailed] = useState(false)
+  const [welcomed, setWelcomed] = useState(DEMO)
 
   useEffect(() => {
     if (DEMO) return
@@ -304,8 +314,8 @@ function Authed({ userId, name }: { userId: string; name?: string }) {
   }
   return (
     <>
-      <SignedInApp key={userId} name={name} />
-      <Welcome name={name} />
+      <SignedInApp key={userId} name={name} welcomed={welcomed} />
+      <Welcome name={name} onClear={setWelcomed} />
       <UndoBar />
       {failed && (
         <p role="alert" className="fixed bottom-24 inset-x-4 z-[95] max-w-[520px] mx-auto rounded-2xl bg-card border border-border px-4 py-3 text-danger text-[14px] text-center">
@@ -317,10 +327,15 @@ function Authed({ userId, name }: { userId: string; name?: string }) {
 }
 
 /** The welcome steps, shown once to a new person (settings have no onboarded date yet). */
-function Welcome({ name }: { name?: string }) {
+function Welcome({ name, onClear }: { name?: string; onClear: (clear: boolean) => void }) {
   const settings = useSettings()
   const [done, setDone] = useState(false)
   const [tour, setTour] = useState(false)
+  // Once the steps have been on screen, only finishing them counts: the saved date can arrive just before the tour opens.
+  const [shown, setShown] = useState(false)
+  if (!DEMO && settings && !settings.onboardedAt && !shown) setShown(true)
+  const clear = DEMO || (!!settings && !tour && (done || (!shown && !!settings.onboardedAt)))
+  useEffect(() => onClear(clear), [clear, onClear])
   if (tour) return <Tour onClose={() => setTour(false)} />
   if (DEMO || !settings || settings.onboardedAt || done) return null
   // A brand-new person gets the short tour right after the welcome steps.

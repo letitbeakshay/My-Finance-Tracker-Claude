@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { router } from 'expo-router'
 import { Check, Eye, HeartHandshake, Mail, Users } from 'lucide-react-native'
 import { EMAIL_RE } from '@shared/lib/accounts'
-import { KIND_LABEL, sharing, type Share, type ShareKind } from '@shared/lib/sharing'
+import { KIND_LABEL, sharedBothWays, sharing, type Share, type ShareKind } from '@shared/lib/sharing'
 import { Button, Card, Txt } from '@/components/ui'
 import { Empty, Input, Label, ListRow, RowIcon, Sheet, confirm, notify, shareText } from '@/components/kit'
 import { useTheme } from '@/theme'
@@ -20,7 +20,7 @@ const ABOUT: Record<ShareKind, { title: string; text: string; icon: typeof Users
     ink: '#5E4FB0',
     tint: '#E9E6F7',
     title: 'Accountability partner',
-    text: 'A trusted friend sees all your money, read-only, so they can encourage you. They cannot change anything, and you do not see theirs.',
+    text: 'A trusted friend sees all your money, read-only, so they can encourage you. They cannot change anything. You see theirs only if they choose to share it with you too.',
     icon: HeartHandshake,
   },
 }
@@ -59,7 +59,19 @@ export function SharingCards() {
       await sharing.accept(s.token)
       await load()
     } catch (e) {
-      notify('Could not accept', e instanceof Error ? e.message : undefined)
+      return notify('Could not accept', e instanceof Error ? e.message : undefined)
+    }
+    if (s.kind === 'accountability') await shareBack(s)
+  }
+
+  async function shareBack(s: Share) {
+    if (!s.other) return
+    if (!(await confirm(`Let ${nameOf(s)} see yours too?`, 'They will see your expenses, plan, loans and savings, read-only. You can stop any time here.', 'Share mine'))) return
+    try {
+      await sharing.shareBack(s.other.id)
+      await load()
+    } catch (e) {
+      notify('Could not share it', e instanceof Error ? e.message : undefined)
     }
   }
 
@@ -97,14 +109,18 @@ export function SharingCards() {
           <Label>Shared with you</Label>
           <Card padded={false} style={{ marginBottom: 20 }}>
             {withMe.map((s, i) => (
+              <View key={s.id}>
               <ListRow
-                key={s.id}
                 divider={i > 0}
                 icon={<RowIcon icon={Eye} />}
                 title={nameOf(s)}
                 subtitle={s.kind === 'couple' ? 'Couple · read-only, both ways' : 'Accountability · everything, read-only'}
                 onPress={() => s.other && router.push({ pathname: '/shared/[id]', params: { id: s.other.id, name: nameOf(s) } })}
               />
+              {s.kind === 'accountability' && s.other && !sharedBothWays(list, s) ? (
+                <Button variant="secondary" title="Let them see mine too" onPress={() => shareBack(s)} style={{ height: 44, marginHorizontal: 16, marginBottom: 14 }} />
+              ) : null}
+              </View>
             ))}
           </Card>
         </>
@@ -128,7 +144,7 @@ export function SharingCards() {
               <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderColor: t.border }}>
                 <View style={{ flex: 1 }}>
                   <Txt weight="medium" size={15} numberOfLines={1}>{nameOf(s)}</Txt>
-                  <Txt size={12.5} color={t.tertiary}>{s.status === 'active' ? 'Sharing now' : 'Waiting for them to accept'}</Txt>
+                  <Txt size={12.5} color={t.tertiary}>{s.status !== 'active' ? 'Waiting for them to accept' : kind === 'couple' || sharedBothWays(list, s) ? 'You see each other’s' : 'They see yours. You do not see theirs yet.'}</Txt>
                 </View>
                 {s.status !== 'active' && s.link ? <Button variant="secondary" title="Send link" onPress={() => shareText(s.link!, 'Faithful Portion invite')} style={{ height: 36, paddingHorizontal: 12 }} /> : null}
                 <Button variant="danger" title={s.status === 'active' ? 'Stop' : 'Cancel'} onPress={() => remove(s, s.status === 'active' ? 'Stop sharing' : 'Cancel invite')} style={{ height: 36, paddingHorizontal: 10 }} />

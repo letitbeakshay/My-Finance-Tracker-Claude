@@ -126,6 +126,8 @@ export const sharing = {
   invite: (email: string, kind: ShareKind) => call<{ id: number; status: 'sent' | 'saved'; link: string }>('invite_share', { p_email: email, p_kind: kind }),
   inviteInfo: (token: string) => call<{ kind: ShareKind; status: string; from: SharePerson; for_me: boolean; invite_email: string } | null>('share_invite_info', { p_token: token }),
   accept: (token: string) => call<ShareKind>('accept_share', { p_token: token }),
+  /** Lets someone who shares with you as accountability partner see your money too. */
+  shareBack: (owner: string) => call<void>('share_back', { p_owner: owner }),
   remove: (id: number) => call<void>('remove_share', { p_id: id }),
   summary: async (owner: string, month: string) => {
     const data = await loadShared(owner)
@@ -165,6 +167,35 @@ export function forgetInviteToken() {
     /* ignore */
   }
 }
+
+// ---- invites waiting for this person are offered once when the app opens; after "Not now" they stay under Partner ----
+const LATER_KEY = 'fp_invites_later'
+
+function invitesPutOff(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(LATER_KEY) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+
+export function putOffInvite(token: string) {
+  try {
+    localStorage.setItem(LATER_KEY, JSON.stringify([...new Set([...invitesPutOff(), token])].slice(-20)))
+  } catch {
+    /* ignore */
+  }
+}
+
+/** The newest invite waiting for this person that they have not put off. */
+export async function waitingInvite(): Promise<string | null> {
+  const later = invitesPutOff()
+  return (await sharing.list()).find((s) => s.role === 'invited' && s.token && !later.includes(s.token))?.token ?? null
+}
+
+/** True when this accountability partner also lets the other side see their money. */
+export const sharedBothWays = (list: Share[], s: Share) =>
+  list.some((x) => x.kind === 'accountability' && x.status === 'active' && x.role !== s.role && x.role !== 'invited' && x.other?.id === s.other?.id)
 
 export const KIND_LABEL: Record<ShareKind, string> = {
   couple: 'Couple',
