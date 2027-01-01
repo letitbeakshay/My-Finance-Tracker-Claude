@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { Eye, Loader2 } from 'lucide-react'
 import { Card } from '../ui/card'
@@ -6,7 +6,9 @@ import { Progress } from '../ui/progress'
 import { MonthNav } from '../ui/MonthNav'
 import { EmojiIcon } from '../ui/EmojiIcon'
 import { monthKey } from '../../lib/planMonth'
-import { formatIn, sharing, type SharedFull, type SharedSummary } from '../../lib/sharing'
+import { formatIn } from '../../lib/sharing'
+import { useShared } from '../../lib/useShared'
+import { Button } from '../ui/button'
 
 interface Props {
   person: { id: string; name: string }
@@ -16,28 +18,8 @@ interface Props {
 /** Someone else's money, read-only: a couple partner's or the person you are accountability partner for. */
 export function SharedViewScreen({ person, onBack }: Props) {
   const [month, setMonth] = useState(() => new Date())
-  const [summary, setSummary] = useState<SharedSummary | null>(null)
-  const [full, setFull] = useState<SharedFull | null>(null)
-  const [error, setError] = useState('')
   const key = monthKey(month)
-
-  useEffect(() => {
-    let live = true
-    setError('')
-    sharing
-      .summary(person.id, key)
-      .then((s) => {
-        if (!live) return
-        setSummary(s)
-        if (s.level === 'full' && !full) sharing.full(person.id).then((f) => live && setFull(f)).catch(() => undefined)
-      })
-      .catch((e) => live && setError(e instanceof Error ? e.message : 'Could not load this.'))
-    return () => {
-      live = false
-    }
-    // `full` is loaded once; it covers the last 13 months.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [person.id, key])
+  const { full, summary, error, retry } = useShared(person.id, key)
 
   const cur = summary?.currency
   const money = (n: number) => formatIn(cur, Number(n) || 0)
@@ -76,10 +58,15 @@ export function SharedViewScreen({ person, onBack }: Props) {
         <MonthNav month={month} onChange={setMonth} className="text-[19px] font-bold min-w-[150px] text-center" />
       </div>
 
-      {error && <p className="text-danger text-[15px]">{error}</p>}
+      {error && (
+        <div role="alert" className="flex flex-col items-center gap-4 py-12 text-center">
+          <p className="text-secondary text-[15px]">{error}</p>
+          <Button size="lg" onClick={retry}>Try again</Button>
+        </div>
+      )}
       {!summary && !error && (
-        <div className="flex items-center justify-center py-16 text-secondary">
-          <Loader2 className="animate-spin" />
+        <div className="flex items-center justify-center gap-2.5 py-16 text-secondary text-[15px]" role="status">
+          <Loader2 className="animate-spin" /> Loading {person.name}’s money…
         </div>
       )}
 
@@ -108,7 +95,7 @@ export function SharedViewScreen({ person, onBack }: Props) {
           </div>
 
           <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start [&>*]:min-w-0">
-          <div className={summary.level === 'full' && full ? 'flex flex-col gap-4 lg:gap-6' : 'contents'}>
+          <div className={full ? 'flex flex-col gap-4 lg:gap-6' : 'contents'}>
           <Card>
             <h3 className="text-[17px] font-bold mb-3">Where it went</h3>
             {summary.categories.length === 0 && <p className="text-tertiary text-[14px]">Nothing spent this month yet.</p>}
@@ -150,7 +137,7 @@ export function SharedViewScreen({ person, onBack }: Props) {
           </Card>
 
           </div>
-          {summary.level === 'full' && full && (
+          {full && (
             <div className="flex flex-col gap-4 lg:gap-6">
               <Card>
                 <h3 className="text-[17px] font-bold mb-2">Transactions</h3>

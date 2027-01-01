@@ -1,21 +1,21 @@
 import { Pressable, View } from 'react-native'
 import { router } from 'expo-router'
-import { Check, HeartHandshake, Mail, Send, Users, X } from 'lucide-react-native'
+import { Check, HeartHandshake, Mail, MessageSquare, Send, Users, X } from 'lucide-react-native'
 import { noticeText, noticeTime, type Notice } from '@shared/lib/notices'
 import { Txt } from '@/components/ui'
 import { Sheet } from '@/components/kit'
 import { askInvite } from '@/components/InvitePrompt'
 import { useTheme } from '@/theme'
 
-const ICON = { sent: Send, invited: Mail, accepted: Check, you_accepted: Check, declined: X, shared_back: HeartHandshake, stopped: Users } as const
+const ICON = { sent: Send, invited: Mail, accepted: Check, you_accepted: Check, declined: X, shared_back: HeartHandshake, stopped: Users, news: MessageSquare } as const
 
-/** The bell on Home: invites and sharing news. A waiting invite can be answered from here. */
+/** The bell on Home: invites, sharing news and answers to feedback. A waiting invite can be answered from here. */
 export function NoticesSheet({ open, notices, onClose }: { open: boolean; notices: Notice[]; onClose: () => void }) {
   const t = useTheme()
   return (
     <Sheet open={open} onClose={onClose} title="Notifications">
       {notices.length === 0 ? (
-        <Txt size={15} color={t.secondary}>You are all caught up. News about your partner will show here.</Txt>
+        <Txt size={15} color={t.secondary}>You are all caught up. News about your partner, and answers to your feedback, will show here.</Txt>
       ) : (
         <View style={{ borderRadius: 22, backgroundColor: t.card, paddingHorizontal: 18, paddingVertical: 4 }}>
           {notices.map((n) => {
@@ -31,7 +31,7 @@ export function NoticesSheet({ open, notices, onClose }: { open: boolean; notice
                   const token = n.token
                   // One pop-up has to be gone before the next can open on a phone.
                   if (token) setTimeout(() => askInvite(token), 400)
-                  else router.navigate('/partner')
+                  else if (n.share_kind) router.navigate('/partner')
                 }}
                 style={({ pressed }) => ({ flexDirection: 'row', gap: 14, paddingVertical: 14, opacity: pressed ? 0.6 : 1 })}
               >

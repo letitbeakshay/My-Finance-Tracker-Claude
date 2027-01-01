@@ -40,7 +40,6 @@ export interface SharedSummary {
   by_type: Partial<Record<'need' | 'want' | 'giving' | 'savings', number>>
   categories: { name: string; icon: string; total: number }[]
   plan: { name: string; amount: number; spent: number }[]
-  level: 'summary' | 'full'
 }
 
 export interface SharedFull {
@@ -53,7 +52,7 @@ export interface SharedFull {
   savings_plans: { id: string; name: string; target: number | null; opening: number; monthly: number | null; closed: boolean }[]
 }
 
-interface SharedRaw extends SharedFull {
+export interface SharedRaw extends SharedFull {
   encrypted?: boolean
   shared_key?: string | null
   settings?: { id: string; currency: string | null; giving_percent: number | null; saving_percent: number | null } | null
@@ -65,8 +64,9 @@ const SHARED_TABLES = ['categories', 'payment_accounts', 'expenses', 'incomes', 
 
 /** Someone's shared records. If their account is encrypted, this device opens them with their key, which the server gives only to people they share with. */
 async function loadShared(owner: string): Promise<SharedRaw> {
-  const data = await call<SharedRaw>('shared_full', { p_owner: owner })
-  if (!data?.encrypted) return data
+  const data = await inTime(call<SharedRaw | null>('shared_full', { p_owner: owner }))
+  if (!data?.person) throw new Error('Nothing is shared with you here any more.')
+  if (!data.encrypted) return data
   if (!data.shared_key) throw new Error('Could not open this. Please try again.')
   const key = fromBase64(data.shared_key)
   const out = { ...data } as unknown as Record<string, unknown>
@@ -76,7 +76,7 @@ async function loadShared(owner: string): Promise<SharedRaw> {
 }
 
 /** The month's totals and plan, worked out here because the server cannot read the amounts. */
-function summarise(d: SharedRaw, month: string): SharedSummary {
+export function sharedMonth(d: SharedRaw, month: string): SharedSummary {
   const cats = new Map(d.categories.map((c) => [c.id, c]))
   const top = (id: string) => cats.get(cats.get(id)?.parent_id ?? '') ?? cats.get(id)
   // Spending that someone else pays back is not their own.
@@ -111,12 +111,22 @@ function summarise(d: SharedRaw, month: string): SharedSummary {
     by_type,
     categories: [...totals.values()].sort((a, b) => b.total - a.total),
     plan,
-    level: 'full',
   }
+}
+
+const PATIENCE_MS = 20_000
+/** For loading only: on a weak phone connection a request can hang for ever, so give up and say so. */
+function inTime<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('This is taking too long. Check your connection and try again.')), PATIENCE_MS)
+  })
+  return Promise.race([work, late]).finally(() => clearTimeout(timer))
 }
 
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args)
+  if (error && /fetch|network|load failed/i.test(error.message)) throw new Error('Could not connect. Check your internet and try again.')
   if (error) throw new Error(error.message || 'Something went wrong. Please try again.')
   return data as T
 }
@@ -150,7 +160,7 @@ export const inviteMeaning = (i: InviteInfo) =>
     : `You will see ${i.from.name}’s money, read-only, so you can encourage them. You cannot change anything.`
 
 export const sharing = {
-  list: (): Promise<Share[]> => call<Share[]>('my_shares'),
+  list: (): Promise<Share[]> => inTime(call<Share[]>('my_shares')),
   invite: (email: string, kind: ShareKind) => change<{ id: number; status: 'sent' | 'saved'; link: string }>('invite_share', { p_email: email, p_kind: kind }),
   inviteInfo: (token: string) => call<InviteInfo | null>('share_invite_info', { p_token: token }),
   /** Only after the box for the Terms of Use and Privacy Policy is ticked; the database checks that too. */
@@ -163,11 +173,8 @@ export const sharing = {
   /** Lets someone who shares with you as accountability partner see your money too. */
   shareBack: (owner: string) => change<void>('share_back', { p_owner: owner }),
   remove: (id: number) => change<void>('remove_share', { p_id: id }),
-  summary: async (owner: string, month: string) => {
-    const data = await loadShared(owner)
-    return data?.encrypted ? summarise(data, month) : call<SharedSummary>('shared_summary', { p_owner: owner, p_month: month })
-  },
-  full: (owner: string): Promise<SharedFull> => loadShared(owner),
+  /** Everything someone shares with you; `sharedMonth` turns it into one month. */
+  open: loadShared,
 }
 
 // ---- an invite link opened before signing in is remembered until it is dealt with ----
@@ -230,6 +237,9 @@ export async function waitingInvite(): Promise<string | null> {
 /** True when this accountability partner also lets the other side see their money. */
 export const sharedBothWays = (list: Share[], s: Share) =>
   list.some((x) => x.kind === 'accountability' && x.status === 'active' && x.role !== s.role && x.role !== 'invited' && x.other?.id === s.other?.id)
+
+/** The people whose money you can open. In a couple both can, whoever sent the invite. */
+export const canView = (s: Share) => s.status === 'active' && (s.role === 'viewer' || s.kind === 'couple')
 
 export const KIND_LABEL: Record<ShareKind, string> = {
   couple: 'Couple',

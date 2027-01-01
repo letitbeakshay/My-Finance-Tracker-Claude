@@ -755,6 +755,15 @@ create table if not exists notices (
   seen_at timestamptz,
   check (user_id is not null or email is not null)
 );
+-- 'news' is a note from us to one person, such as the answer to their feedback. With a share_kind it opens the Partner page.
+alter table notices add column if not exists title text;
+alter table notices add column if not exists body text;
+alter table notices alter column share_id drop not null;
+alter table notices alter column share_kind drop not null;
+alter table notices drop constraint if exists notices_kind_check;
+alter table notices add constraint notices_kind_check check (
+  (kind in ('sent', 'invited', 'accepted', 'you_accepted', 'declined', 'shared_back', 'stopped') and share_id is not null and share_kind is not null)
+  or (kind = 'news' and title is not null and body is not null));
 create index if not exists notices_user on notices (user_id, id desc);
 create index if not exists notices_email on notices (lower(email)) where user_id is null;
 create index if not exists notices_share on notices (share_id);
@@ -929,20 +938,23 @@ revoke all on function remove_share(bigint) from public, anon;
 grant execute on function remove_share(bigint) to authenticated;
 
 -- The bell: the newest notices for the signed-in person. An invite still waiting comes with its token, to open it.
-create or replace function my_notices()
+-- Apps from before 'news' existed do not ask for it (p_news) and are not sent it.
+drop function if exists my_notices();
+create or replace function my_notices(p_news boolean default false)
 returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x order by (x->>'id')::bigint desc), '[]'::jsonb) from (
     select jsonb_build_object('id', n.id, 'kind', n.kind, 'share_kind', n.share_kind, 'created_at', n.created_at, 'seen', n.seen_at is not null,
+      'title', n.title, 'body', n.body,
       'name', coalesce(share_person(n.other_id)->>'name', n.other_email),
       'token', case when n.kind = 'invited' then (select s.token from shares s where s.id = n.share_id and s.status = 'pending') end) as x
     from notices n
-    where n.user_id = auth.uid() or (n.user_id is null and lower(n.email) = share_me_email())
+    where (n.user_id = auth.uid() or (n.user_id is null and lower(n.email) = share_me_email())) and (p_news or n.kind <> 'news')
     order by n.id desc limit 30
   ) q
 $$;
-revoke all on function my_notices() from public, anon;
-grant execute on function my_notices() to authenticated;
+revoke all on function my_notices(boolean) from public, anon;
+grant execute on function my_notices(boolean) to authenticated;
 
 -- The bell was opened: everything up to the newest one on the screen is read.
 create or replace function notices_seen(p_upto bigint)
@@ -1861,6 +1873,7 @@ select s.seed, s.title, s.details, s.area, s.status, s.released_on::date from (v
   ('dark', 'Light or Dark', 'Chosen in Settings and remembered on every device you sign in to.', 'Design', 'released', '2027-01-01'),
   ('partner-terms', 'Partner invites with terms', 'The invite comes first, with terms to agree to. Both people are told when it is sent, accepted or declined.', 'Partners', 'released', '2027-01-01'),
   ('board', 'Product board', 'What is requested, planned, in progress and released, with every note from users.', 'Admin', 'released', '2027-01-01'),
+  ('partner-loading', 'Partner page no longer gets stuck', 'It loads once, says when the connection is the problem, and has a Try again button. In the phone app, both people in a couple can open each other''s page.', 'Partners', 'released', '2027-01-02'),
   ('voice-phone', 'Say an expense in the phone app', 'Voice entry is in the web app only.', 'Phone app', 'requested', null),
   ('split-share', 'Count only your share of a split', 'The whole bill counts as your spending today.', 'Splits', 'requested', null)
 ) s(seed, title, details, area, status, released_on)

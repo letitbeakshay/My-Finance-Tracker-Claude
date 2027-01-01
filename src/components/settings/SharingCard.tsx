@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Copy, Eye, HeartHandshake, Mail, Users } from 'lucide-react'
+import { Check, Copy, Eye, HeartHandshake, Loader2, Mail, Users } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Card } from '../ui/card'
 import { Button } from '../ui/button'
 import { BottomSheet } from '../ui/BottomSheet'
 import { DEMO } from '../../lib/accounts'
 import { InviteAccept } from '../sharing/InviteAccept'
-import { KIND_LABEL, sharedBothWays, onSharingChange, sharing, type Share, type ShareKind } from '../../lib/sharing'
+import { KIND_LABEL, canView, sharedBothWays, onSharingChange, sharing, type Share, type ShareKind } from '../../lib/sharing'
 import { fill, ink } from '../../lib/tones'
 
 const ABOUT: Record<ShareKind, { title: string; text: string; icon: typeof Users; ink: string; tint: string }> = {
@@ -54,8 +54,8 @@ export function SharingCard({ onView, wide = false }: Props) {
     try {
       setShares(await sharing.list())
       setLoadError('')
-    } catch {
-      setLoadError('Could not load your sharing. Please check your connection.')
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : 'Could not load your sharing. Please try again.')
     }
   }, [])
 
@@ -129,7 +129,7 @@ export function SharingCard({ onView, wide = false }: Props) {
   }
 
   const invites = (shares ?? []).filter((s) => s.role === 'invited')
-  const sharedWithMe = (shares ?? []).filter((s) => s.status === 'active' && (s.role === 'viewer' || s.kind === 'couple'))
+  const sharedWithMe = (shares ?? []).filter(canView)
   const mine = (kind: ShareKind) => (shares ?? []).filter((s) => s.role === 'owner' && s.kind === kind)
   const coupleActive = (shares ?? []).some((s) => s.kind === 'couple' && s.status === 'active')
   const nameOf = (s: Share) => s.other?.name || s.invite_email
@@ -138,6 +138,15 @@ export function SharingCard({ onView, wide = false }: Props) {
     <div className="mb-8">
       <h3 className="text-secondary text-[14px] font-medium mb-2.5">Sharing</h3>
       <div className={wide ? 'flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-6' : 'flex flex-col gap-3'}>
+        {!shares && !loadError && (
+          <p role="status" className="flex items-center gap-2.5 py-3 text-secondary text-[15px] lg:col-span-full"><Loader2 size={18} className="animate-spin" /> Loading who you share with…</p>
+        )}
+        {!shares && loadError && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 py-2 lg:col-span-full">
+            <p className="text-danger text-[14px]">{loadError}</p>
+            <Button variant="secondary" size="md" onClick={() => { setLoadError(''); void load() }}>Try again</Button>
+          </div>
+        )}
         {invites.map((s) => (
           <Card key={s.id} className="flex flex-col gap-3 border-accent/60 lg:col-span-full">
             <div className="flex items-center gap-3">
@@ -225,7 +234,7 @@ export function SharingCard({ onView, wide = false }: Props) {
             </Card>
           )
         })}
-        {loadError && <p className="text-danger text-[14px]">{loadError}</p>}
+        {shares && loadError && <p className="text-danger text-[14px]">{loadError}</p>}
       </div>
 
       <BottomSheet open={inviting !== null} onClose={() => setInviting(null)}>

@@ -7,8 +7,12 @@ import { supabase } from './supabaseClient'
 /** What the bell on Home shows: what happened with invites and sharing, for both people. */
 export interface Notice {
   id: number
-  kind: 'sent' | 'invited' | 'accepted' | 'you_accepted' | 'declined' | 'shared_back' | 'stopped'
-  share_kind: ShareKind
+  kind: 'sent' | 'invited' | 'accepted' | 'you_accepted' | 'declined' | 'shared_back' | 'stopped' | 'news'
+  /** Empty for news that is not about a partner. */
+  share_kind: ShareKind | null
+  /** A note from us, such as the answer to their feedback. */
+  title: string | null
+  body: string | null
   created_at: string
   seen: boolean
   name: string
@@ -16,11 +20,13 @@ export interface Notice {
   token: string | null
 }
 
-const as = (k: ShareKind, whose: string) => (k === 'couple' ? `${whose} spouse or partner` : `${whose} accountability partner`)
+const as = (k: ShareKind | null, whose: string) => (k === 'couple' ? `${whose} spouse or partner` : `${whose} accountability partner`)
 
 export function noticeText(n: Notice): { title: string; text: string } {
   const couple = n.share_kind === 'couple'
   switch (n.kind) {
+    case 'news':
+      return { title: n.title ?? '', text: n.body ?? '' }
     case 'sent':
       return { title: `You invited ${n.name}`, text: `As ${as(n.share_kind, 'your')}. Waiting for them to accept.` }
     case 'invited':
@@ -48,7 +54,7 @@ export function useNotices() {
   const [notices, setNotices] = useState<Notice[]>([])
   const reload = useCallback(() => {
     if (DEMO) return
-    supabase.rpc('my_notices').then(({ data, error }) => {
+    supabase.rpc('my_notices', { p_news: true }).then(({ data, error }) => {
       if (!error && Array.isArray(data)) setNotices(data as Notice[])
     })
   }, [])

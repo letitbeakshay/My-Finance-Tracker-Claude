@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { router } from 'expo-router'
 import { Check, Eye, HeartHandshake, Mail, Users } from 'lucide-react-native'
 import { EMAIL_RE } from '@shared/lib/accounts'
-import { KIND_LABEL, onSharingChange, sharedBothWays, sharing, type Share, type ShareKind } from '@shared/lib/sharing'
+import { KIND_LABEL, canView, onSharingChange, sharedBothWays, sharing, type Share, type ShareKind } from '@shared/lib/sharing'
 import { Button, Card, Txt } from '@/components/ui'
 import { askInvite } from '@/components/InvitePrompt'
 import { Empty, Input, Label, ListRow, RowIcon, Sheet, confirm, notify, shareText } from '@/components/kit'
@@ -41,18 +41,18 @@ export function SharingCards() {
           setShares(list)
           setLoadError('')
         },
-        () => setLoadError('Could not load your sharing. Please check your connection.'),
+        (e: Error) => setLoadError(e.message),
       ),
     [],
   )
   useEffect(() => {
-    sharing.list().then(setShares, () => setLoadError('Could not load your sharing. Please check your connection.'))
+    sharing.list().then(setShares, (e: Error) => setLoadError(e.message))
     return onSharingChange(() => void load())
   }, [load])
 
   const list = shares ?? []
   const invites = list.filter((s) => s.role === 'invited')
-  const withMe = list.filter((s) => s.role === 'viewer' && s.status === 'active')
+  const withMe = list.filter(canView)
   const mine = list.filter((s) => s.role === 'owner')
   const nameOf = (s: Share) => s.other?.name || s.other?.email || s.invite_email
 
@@ -79,7 +79,12 @@ export function SharingCards() {
 
   return (
     <>
-      {loadError ? <Txt color={t.danger} style={{ marginBottom: 12 }}>{loadError}</Txt> : null}
+      {loadError ? (
+        <View style={{ marginBottom: 12, gap: 10 }}>
+          <Txt color={t.danger}>{loadError}</Txt>
+          <Button variant="secondary" title="Try again" onPress={() => { setLoadError(''); void load() }} />
+        </View>
+      ) : null}
 
       {invites.map((s) => (
         <Card key={s.id} style={{ marginBottom: 14, borderColor: t.accent }}>

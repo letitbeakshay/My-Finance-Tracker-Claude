@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { format, parseISO } from 'date-fns'
 import { monthKey } from '@shared/lib/planMonth'
-import { formatIn, sharing, type SharedFull, type SharedSummary } from '@shared/lib/sharing'
-import { BigNumber, Card, HeroCard, Screen, SectionTitle, Txt, useIsWide } from '@/components/ui'
+import { formatIn } from '@shared/lib/sharing'
+import { useShared } from '@shared/lib/useShared'
+import { BigNumber, Button, Card, HeroCard, Screen, SectionTitle, Txt, useIsWide } from '@/components/ui'
 import { BackHeader, Empty, Meter, MonthNav } from '@/components/kit'
 import { useTheme } from '@/theme'
 
@@ -14,31 +15,8 @@ export default function SharedViewScreen() {
   const wide = useIsWide()
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>()
   const [month, setMonth] = useState(new Date())
-  const [summary, setSummary] = useState<SharedSummary | null>(null)
-  const [full, setFull] = useState<SharedFull | null>(null)
-  const [error, setError] = useState('')
   const key = monthKey(month)
-
-  useEffect(() => {
-    let live = true
-    sharing
-      .summary(id, key)
-      .then((s) => {
-        if (!live) return
-        // Nothing shared (or no longer shared): the server sends no summary.
-        if (!s || typeof s !== 'object' || !('person' in s) || !s.person) {
-          setError('Nothing is shared with you here any more.')
-          return
-        }
-        setSummary(s)
-        setError('')
-        if (s.level === 'full') sharing.full(id).then((f) => live && setFull(f)).catch(() => undefined)
-      })
-      .catch((e) => live && setError(e instanceof Error ? e.message : 'Could not load this.'))
-    return () => {
-      live = false
-    }
-  }, [id, key])
+  const { full, summary, error, retry } = useShared(id, key)
 
   const money = (n: number) => formatIn(summary?.currency, Number(n) || 0)
   const income = Number(summary?.income ?? 0)
@@ -51,7 +29,7 @@ export default function SharedViewScreen() {
     <Screen maxWidth={980}>
       <BackHeader title={summary?.person.name || name || 'Shared'} />
       <MonthNav month={month} onChange={setMonth} />
-      {error ? <Card><Empty>{error}</Empty></Card> : !summary ? <Card><Empty>Loading…</Empty></Card> : (
+      {error ? <Card><Empty>{error}</Empty><Button title="Try again" onPress={retry} /></Card> : !summary ? <Card><Empty>Loading…</Empty></Card> : (
         <>
           <HeroCard style={{ marginBottom: 16 }}>
             <Txt size={14} color="rgba(255,255,255,0.85)">Spent in {format(month, 'MMMM')}</Txt>
@@ -100,7 +78,7 @@ export default function SharedViewScreen() {
             )}
           </View>
 
-          {summary.level === 'full' && full && (
+          {full && (
             <Card style={{ marginTop: 16 }}>
               <SectionTitle>Every expense</SectionTitle>
               {monthExpenses.length === 0 ? <Empty>No expenses this month.</Empty> : monthExpenses.map((e) => (
