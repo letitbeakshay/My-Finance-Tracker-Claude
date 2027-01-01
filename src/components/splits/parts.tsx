@@ -3,9 +3,10 @@ import clsx from 'clsx'
 import { Check } from 'lucide-react'
 import { GREEN, INK, MUTED } from '../insights/v2'
 import { avatarColors } from '../../lib/splitLook'
+import { fill, tones } from '../../lib/tones'
 
 export function Avatar({ name, me, size = 42, grey }: { name: string; me?: boolean; size?: number; grey?: boolean }) {
-  const c = grey ? { bg: '#EEF0EE', ink: '#5B655F' } : avatarColors(name, me)
+  const c = grey ? tones({ bg: '#EEF0EE', ink: '#5B655F' }) : avatarColors(name, me)
   return (
     <span
       aria-hidden
@@ -19,11 +20,11 @@ export function Avatar({ name, me, size = 42, grey }: { name: string; me?: boole
 
 export type PillTone = 'green' | 'amber' | 'red' | 'blue' | 'grey'
 const PILL: Record<PillTone, { bg: string; ink: string }> = {
-  green: { bg: '#E3EFE8', ink: '#2B6748' },
-  amber: { bg: '#F7EBD3', ink: '#875711' },
-  red: { bg: '#F7E0DB', ink: '#B9432F' },
-  blue: { bg: '#E3E9FA', ink: '#3F5BB0' },
-  grey: { bg: '#EEF0EE', ink: '#5B655F' },
+  green: tones({ bg: '#E3EFE8', ink: '#2B6748' }),
+  amber: tones({ bg: '#F7EBD3', ink: '#875711' }),
+  red: tones({ bg: '#F7E0DB', ink: '#B9432F' }),
+  blue: tones({ bg: '#E3E9FA', ink: '#3F5BB0' }),
+  grey: tones({ bg: '#EEF0EE', ink: '#5B655F' }),
 }
 
 export function Pill({ tone, children }: { tone: PillTone; children: ReactNode }) {
@@ -47,7 +48,7 @@ export function Tick({ on, label, onClick }: { on: boolean; label: string; onCli
     >
       <span
         className={clsx('w-6 h-6 rounded-[7px] flex items-center justify-center transition-colors duration-[var(--duration-quick)]', !on && 'border-[1.5px]')}
-        style={on ? { background: GREEN } : { borderColor: '#C9D3CD', background: '#fff' }}
+        style={on ? { background: GREEN } : { borderColor: fill('#C9D3CD'), background: fill('#fff') }}
       >
         {on && <Check size={15} strokeWidth={2.6} color="#fff" />}
       </span>
@@ -61,7 +62,7 @@ export function PickCircle({ on }: { on: boolean }) {
     <span
       aria-hidden
       className={clsx('w-6 h-6 rounded-full flex items-center justify-center shrink-0', !on && 'border-[1.5px]')}
-      style={on ? { background: GREEN } : { borderColor: '#A9B4AE' }}
+      style={on ? { background: GREEN } : { borderColor: fill('#A9B4AE') }}
     >
       {on && <Check size={14} strokeWidth={2.6} color="#fff" />}
     </span>
@@ -69,8 +70,8 @@ export function PickCircle({ on }: { on: boolean }) {
 }
 
 /** A white card tinted towards blue at the bottom ("Says they paid"). */
-export const BLUE_TINT = '#E6ECFB'
-export const MINT_TINT = '#E1F0E7'
+export const BLUE_TINT = fill('#E6ECFB')
+export const MINT_TINT = fill('#E1F0E7')
 
 export function PageTitle({ title, sub }: { title: string; sub?: string }) {
   return (

@@ -75,7 +75,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
           />
           {error && <p role="alert" className="text-danger text-[14px] mt-2">{error}</p>}
           <div className="mt-[22px]">
-            <Button onClick={send} disabled={!text.trim() || busy} className="disabled:opacity-100 disabled:bg-[#d6e2da] disabled:text-secondary">
+            <Button onClick={send} disabled={!text.trim() || busy} className="disabled:opacity-100 disabled:bg-[var(--f-d6e2da,#d6e2da)] disabled:text-secondary">
               {busy ? 'Sending…' : 'Send'}
             </Button>
           </div>

@@ -88,7 +88,7 @@ function Body({ onUnderstood }: Pick<Props, 'onUnderstood'>) {
           onClick={() => (listening ? session.current?.stop() : start())}
           disabled={!listening && !canListen()}
           aria-label={listening ? 'Stop listening' : 'Start listening'}
-          className={clsx('relative w-[84px] h-[84px] rounded-full flex items-center justify-center active:scale-95 transition-transform disabled:bg-[#D6E2DA] disabled:text-[#7E8A83]', canListen() && 'fp-action')}
+          className={clsx('relative w-[84px] h-[84px] rounded-full flex items-center justify-center active:scale-95 transition-transform disabled:bg-[var(--f-d6e2da,#d6e2da)] disabled:text-[var(--i-7e8a83,#7e8a83)]', canListen() && 'fp-action')}
         >
           {listening && <span aria-hidden className="fp-listening absolute inset-0 rounded-full" />}
           {listening ? <Square size={26} fill="currentColor" /> : <Mic size={34} />}
@@ -109,7 +109,7 @@ function Body({ onUnderstood }: Pick<Props, 'onUnderstood'>) {
         rows={2}
         aria-label="What you spent"
         placeholder="Or type it here"
-        className="w-full bg-[#fff] border-0 rounded-[18px] px-[18px] py-3.5 text-white text-[16px] leading-snug placeholder:text-tertiary outline-none resize-none focus:shadow-[inset_0_0_0_2px_#317352]"
+        className="w-full bg-card border-0 rounded-[18px] px-[18px] py-3.5 text-white text-[16px] leading-snug placeholder:text-tertiary outline-none resize-none focus:shadow-[inset_0_0_0_2px_#317352]"
       />
       {problem && <p role="status" className="text-white text-[14px] leading-snug mt-3">{problem}</p>}
       <div className="mt-4">

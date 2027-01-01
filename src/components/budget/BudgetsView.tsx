@@ -18,6 +18,7 @@ import { BudgetItemSheet } from './BudgetItemSheet'
 import { CategoryLimitForm } from './CategoryLimitForm'
 import { BudgetSpendDetail, type BudgetDetailTarget } from './BudgetSpendDetail'
 import type { BudgetItem, Category } from '../../types'
+import { ink } from '../../lib/tones'
 
 /** Set, change or remove the monthly limit for one category. */
 function LimitSheet({
@@ -108,7 +109,7 @@ export function BudgetsView({ month }: { month: Date }) {
           className="flex-1 min-w-0 flex flex-col gap-1 text-left"
           aria-label={spent === null ? `Change ${item.name}` : `See what was spent on ${item.name}`}
         >
-          <span className="flex items-center justify-between gap-3 text-[16px] font-semibold text-[#1F2D27]">
+          <span className="flex items-center justify-between gap-3 text-[16px] font-semibold text-white">
             <span className="truncate">{item.name}</span>
             <span className="tabular-nums shrink-0">{formatCurrency(item.amount)}</span>
           </span>
@@ -116,15 +117,15 @@ export function BudgetsView({ month }: { month: Date }) {
             <>
               <ShareBar pct={pct} color={tone.bar} label={`${item.name}: ${Math.round(pct)} percent used`} />
               <span className="flex items-center justify-between gap-3 text-[13px] tabular-nums">
-                <span className="text-[#5B655F]">{formatCurrency(spent)} spent</span>
+                <span className="text-secondary">{formatCurrency(spent)} spent</span>
                 <span className="font-medium" style={{ color: tone.text }}>{over ? `${formatCurrency(spent - item.amount)} over` : `${formatCurrency(item.amount - spent)} left`}</span>
               </span>
             </>
           ) : (
-            <span className="text-[13px] text-[#5B655F]">{item.recurring ? 'Fixed amount each month' : `Only ${formatMonthLabel(month)}`}</span>
+            <span className="text-[13px] text-secondary">{item.recurring ? 'Fixed amount each month' : `Only ${formatMonthLabel(month)}`}</span>
           )}
         </button>
-        <button type="button" onClick={() => setItemSheet({ open: true, item })} aria-label={`Change ${item.name}`} className="w-8 h-11 shrink-0 flex items-center justify-center text-[#5B655F]">
+        <button type="button" onClick={() => setItemSheet({ open: true, item })} aria-label={`Change ${item.name}`} className="w-8 h-11 shrink-0 flex items-center justify-center text-secondary">
           <ChevronRight size={18} />
         </button>
       </div>
@@ -167,14 +168,14 @@ export function BudgetsView({ month }: { month: Date }) {
       ) : (
         <Card gap={12}>
           <h2 className={H2}>Plan your month</h2>
-          <p className="text-[15px] text-[#5B655F] text-pretty">List what you plan to spend each month (EMIs, what you give at home, fuel…). The total becomes your overall budget.</p>
+          <p className="text-[15px] text-secondary text-pretty">List what you plan to spend each month (EMIs, what you give at home, fuel…). The total becomes your overall budget.</p>
           <Btn size="lg" onClick={() => setItemSheet({ open: true, item: null })}>Add your first plan item</Btn>
         </Card>
       )}
-      <p className="text-[13px] text-[#5B655F] text-pretty">{`“${VERSES.diligent.text}” ${VERSES.diligent.ref}`}</p>
+      <p className="text-[13px] text-secondary text-pretty">{`“${VERSES.diligent.text}” ${VERSES.diligent.ref}`}</p>
 
       <div className="grid grid-cols-1 gap-4 lg:gap-6 lg:grid-cols-2 items-start [&>*]:min-w-0">
-        <section className="flex flex-col gap-3.5 bg-[#fff] rounded-[28px] p-[18px]">
+        <section className="flex flex-col gap-3.5 bg-card rounded-[28px] p-[18px]">
           <Head
             title={`${formatMonthLabel(month)} plan`}
             sub={hasPlan ? `${items.length} ${items.length === 1 ? 'item' : 'items'}, ${formatCurrency(planTotal)} planned${items.every((i) => i.recurring) ? ' every month' : ''}` : 'Plan everything you will spend this month'}
@@ -182,11 +183,11 @@ export function BudgetsView({ month }: { month: Date }) {
           />
           {items.map(renderItem)}
           {!hasPlan && (
-            <p className="text-[14px] text-[#5B655F] text-pretty">Add what you plan to spend this month. Mark a line “Every month” (EMIs, what you give at home) and it comes back next month with the same name and amount. Anything else counts for this month only.</p>
+            <p className="text-[14px] text-secondary text-pretty">Add what you plan to spend this month. Mark a line “Every month” (EMIs, what you give at home) and it comes back next month with the same name and amount. Anything else counts for this month only.</p>
           )}
         </section>
 
-        <section className="flex flex-col gap-3.5 bg-[#fff] rounded-[28px] p-[18px]">
+        <section className="flex flex-col gap-3.5 bg-card rounded-[28px] p-[18px]">
           <Head
             title="Category limits"
             sub="A limit covers everything under the category"
@@ -196,7 +197,7 @@ export function BudgetsView({ month }: { month: Date }) {
               </Btn>
             }
           />
-          {withLimit.length === 0 && <p className="text-[14px] text-[#5B655F]">No limits yet. Set one below.</p>}
+          {withLimit.length === 0 && <p className="text-[14px] text-secondary">No limits yet. Set one below.</p>}
           {withLimit.map((c) => {
             const line = lineFor(c.id)!
             const tone = STATUS[line.status]
@@ -209,19 +210,19 @@ export function BudgetsView({ month }: { month: Date }) {
                   aria-label={`See what was spent on ${c.name}`}
                 >
                   <span className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-2 min-w-0 text-[16px] font-semibold text-[#1F2D27]">
+                    <span className="flex items-center gap-2 min-w-0 text-[16px] font-semibold text-white">
                       <CategoryIcon category={c} size={19} />
                       <span className="truncate">{c.name}</span>
                     </span>
-                    <span className="text-[15px] font-semibold tabular-nums shrink-0" style={{ color: line.status === 'ok' ? '#1F2D27' : tone.text }}>{line.pct}%</span>
+                    <span className="text-[15px] font-semibold tabular-nums shrink-0" style={{ color: line.status === 'ok' ? ink('#1F2D27') : tone.text }}>{line.pct}%</span>
                   </span>
                   <ShareBar pct={line.pct} color={tone.bar} label={`${c.name} ${line.pct} percent used`} />
                   <span className="flex items-center justify-between gap-3 text-[13px] tabular-nums">
-                    <span className="text-[#5B655F]">{formatCurrency(line.spent)} of {formatCurrency(line.limit)}</span>
+                    <span className="text-secondary">{formatCurrency(line.spent)} of {formatCurrency(line.limit)}</span>
                     <span className="font-medium" style={{ color: tone.text }}>{line.remaining >= 0 ? `${formatCurrency(line.remaining)} left` : `${formatCurrency(-line.remaining)} over`}</span>
                   </span>
                 </button>
-                <button type="button" onClick={() => setLimitFor(c)} aria-label={`Change the limit for ${c.name}`} className="w-8 h-11 shrink-0 flex items-center justify-center text-[#5B655F]">
+                <button type="button" onClick={() => setLimitFor(c)} aria-label={`Change the limit for ${c.name}`} className="w-8 h-11 shrink-0 flex items-center justify-center text-secondary">
                   <ChevronRight size={18} />
                 </button>
               </div>
@@ -231,7 +232,7 @@ export function BudgetsView({ month }: { month: Date }) {
       </div>
 
       {noLimit.length > 0 && (
-        <section className="flex flex-col gap-1 bg-[#fff] rounded-[28px] p-[18px]">
+        <section className="flex flex-col gap-1 bg-card rounded-[28px] p-[18px]">
           <h2 className={`${H2} mb-1`}>No limit yet</h2>
           <div className="lg:grid lg:grid-cols-2 lg:gap-x-12">
           {noLimit.map((c) => (
@@ -239,8 +240,8 @@ export function BudgetsView({ month }: { month: Date }) {
               <button type="button" onClick={() => setDetail({ title: c.name, categoryIds: [c.id], category: c })} className="flex items-center gap-3 flex-1 min-w-0 text-left" aria-label={`See what was spent on ${c.name}`}>
                 <KindDisc category={c} byId={byId} />
                 <span className="flex flex-col gap-[1px] min-w-0">
-                  <span className="text-[15px] font-semibold text-[#1F2D27] truncate">{c.name}</span>
-                  <span className="text-[13px] text-[#5B655F] tabular-nums">{formatCurrency(progress.spentByCategory(c.id))} spent</span>
+                  <span className="text-[15px] font-semibold text-white truncate">{c.name}</span>
+                  <span className="text-[13px] text-secondary tabular-nums">{formatCurrency(progress.spentByCategory(c.id))} spent</span>
                 </span>
               </button>
               <Btn tone="pale" onClick={() => setLimitFor(c)}>Set limit</Btn>

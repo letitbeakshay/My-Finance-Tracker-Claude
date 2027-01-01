@@ -2,10 +2,11 @@ import type { ReactNode } from 'react'
 import { CalendarDays, X } from 'lucide-react'
 import { format, isToday, isYesterday, parseISO } from 'date-fns'
 import clsx from 'clsx'
+import { fill } from '../../lib/tones'
 
 /** White V2 field, 56 tall: used for every text box on the add screens. */
 export const V2_FIELD =
-  'w-full h-14 bg-[#fff] border-0 rounded-[18px] px-[18px] text-white text-[16px] font-[550] placeholder:text-tertiary placeholder:font-normal outline-none focus:shadow-[inset_0_0_0_2px_#317352] focus-visible:ring-0 transition-shadow'
+  'w-full h-14 bg-card border-0 rounded-[18px] px-[18px] text-white text-[16px] font-[550] placeholder:text-tertiary placeholder:font-normal outline-none focus:shadow-[inset_0_0_0_2px_#317352] focus-visible:ring-0 transition-shadow'
 
 /** Close, the step title and "n of 4", with the dots underneath. */
 export function StepHeader({ title, step, total, onClose }: { title: string; step?: number; total?: number; onClose: () => void }) {
@@ -16,7 +17,7 @@ export function StepHeader({ title, step, total, onClose }: { title: string; ste
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="w-11 h-11 rounded-full bg-[#fff] text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform"
+          className="w-11 h-11 rounded-full bg-card text-white flex items-center justify-center shrink-0 active:scale-95 transition-transform"
         >
           <X size={20} />
         </button>
@@ -29,7 +30,7 @@ export function StepHeader({ title, step, total, onClose }: { title: string; ste
             <span
               key={i}
               className="h-2 rounded-full transition-[width,background-color] duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-              style={{ width: i === step ? 28 : 8, background: i <= step ? '#1F2D27' : '#CAD6CF' }}
+              style={{ width: i === step ? 28 : 8, background: i <= step ? fill('#1F2D27') : fill('#CAD6CF') }}
             />
           ))}
         </div>
@@ -53,7 +54,7 @@ export function PillSwitch<T extends string>({
   label: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-0.5 p-1 rounded-3xl bg-[#fff]">
+    <div role="radiogroup" aria-label={label} className="flex gap-0.5 p-1 rounded-3xl bg-card">
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -65,7 +66,7 @@ export function PillSwitch<T extends string>({
             onClick={() => onChange(o.value)}
             className={clsx(
               'flex-1 min-w-0 h-10 px-2.5 rounded-[20px] text-[14px] whitespace-nowrap truncate transition-colors',
-              on ? (tone === 'ink' ? 'bg-[#1F2D27] text-[#fff] font-semibold' : 'fp-action font-semibold') : 'text-secondary font-medium',
+              on ? (tone === 'ink' ? 'bg-[#1F2D27] dark:bg-[#46554d] text-[#fff] font-semibold' : 'fp-action font-semibold') : 'text-secondary font-medium',
             )}
           >
             {o.label}
@@ -93,7 +94,7 @@ export function StepFooter({
   return (
     <div className="fp-footer shrink-0 flex gap-2.5 px-5 pt-3 pb-[max(28px,calc(env(safe-area-inset-bottom)+12px))] bg-bg">
       {onBack && (
-        <button type="button" onClick={onBack} className="h-14 px-[22px] rounded-[28px] bg-[#fff] text-white text-[17px] font-semibold shrink-0 active:scale-[0.98] transition-transform">
+        <button type="button" onClick={onBack} className="h-14 px-[22px] rounded-[28px] bg-card text-white text-[17px] font-semibold shrink-0 active:scale-[0.98] transition-transform">
           Back
         </button>
       )}
@@ -103,7 +104,7 @@ export function StepFooter({
         disabled={disabled || busy}
         className={clsx(
           'flex-1 min-w-0 h-14 px-[22px] rounded-[28px] text-[17px] font-semibold tracking-[-0.01em] active:scale-[0.98] transition-transform',
-          disabled ? 'bg-[#D6E2DA] text-[#7E8A83]' : 'fp-action',
+          disabled ? 'bg-[var(--f-d6e2da,#d6e2da)] text-[var(--i-7e8a83,#7e8a83)]' : 'fp-action',
         )}
       >
         {nextLabel}
@@ -137,7 +138,7 @@ export function DateField({ id, value, onChange, max, long }: { id: string; valu
   const label = long ? format(d, 'd MMM yyyy') : isToday(d) ? `Today, ${format(d, 'd MMM')}` : isYesterday(d) ? `Yesterday, ${format(d, 'd MMM')}` : format(d, 'd MMM yyyy')
   return (
     <div className="relative">
-      <div aria-hidden className="h-14 rounded-[18px] bg-[#fff] px-[18px] flex items-center justify-between gap-2 text-[16px] font-[550] text-white whitespace-nowrap overflow-hidden">
+      <div aria-hidden className="h-14 rounded-[18px] bg-card px-[18px] flex items-center justify-between gap-2 text-[16px] font-[550] text-white whitespace-nowrap overflow-hidden">
         <span className="truncate">{label}</span>
         <CalendarDays size={20} className="text-secondary shrink-0" />
       </div>

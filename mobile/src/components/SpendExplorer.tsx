@@ -23,8 +23,9 @@ import {
 import { PAYMENT_METHOD_LABELS, type Category, type Expense, type PaymentMethod } from '@shared/types'
 import { Txt } from '@/components/ui'
 import { GreenFill, V2 } from '@/components/addkit'
-import { ACard, KindDisc, ListRow, PAY_ICON, PayDisc, RING_COLORS, RING_OTHER, Ring, Seg } from '@/components/analytics'
+import { ACard, KindDisc, ListRow, PAY_ICON, PayDisc, ringColor, ringOther, Ring, Seg } from '@/components/analytics'
 import { FONT } from '@/theme'
+import { fill, ink } from '@shared/lib/tones'
 
 type Mode = 'line' | 'bar' | 'ring'
 const W = 340
@@ -84,8 +85,8 @@ export function SpendExplorer({ expenses, month, categories, onSelect }: { expen
               ['bar', ChartColumn, 'Bar chart'],
               ['ring', ChartPie, 'Ring chart'],
             ] as const).map(([m, Icon, label]) => (
-              <Pressable key={m} onPress={() => setMode(m)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: mode === m }} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? V2.green : V2.white }}>
-                <Icon size={19} color={mode === m ? V2.white : V2.muted} strokeWidth={1.8} />
+              <Pressable key={m} onPress={() => setMode(m)} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: mode === m }} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? V2.green : V2.card }}>
+                <Icon size={19} color={mode === m ? V2.onGreen : V2.muted} strokeWidth={1.8} />
               </Pressable>
             ))}
           </View>
@@ -93,8 +94,8 @@ export function SpendExplorer({ expenses, month, categories, onSelect }: { expen
         {mode === 'bar' && <Txt weight="medium" size={14}>{formatCurrency(Math.round(avg))} average a {unitWord}</Txt>}
         {mode === 'line' && period !== 'MAX' && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-            {diff > 0 ? <ArrowUpRight size={14} color="#9A5018" /> : <ArrowDownRight size={14} color={V2.green} />}
-            <Txt weight="medium" size={14} color={diff > 0 ? '#9A5018' : V2.green} style={{ flexShrink: 1 }}>
+            {diff > 0 ? <ArrowUpRight size={14} color={ink('#9A5018')} /> : <ArrowDownRight size={14} color={V2.greenInk} />}
+            <Txt weight="medium" size={14} color={diff > 0 ? ink('#9A5018') : V2.greenInk} style={{ flexShrink: 1 }}>
               {formatCurrency(Math.abs(Math.round(diff)))} {diff > 0 ? 'more' : 'less'} than {BEFORE_LABEL[period]}
             </Txt>
           </View>
@@ -112,7 +113,7 @@ export function SpendExplorer({ expenses, month, categories, onSelect }: { expen
 
       {picked ? (
         <View style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: V2.white, boxShadow: V2.shadow }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: V2.card, boxShadow: V2.shadow }}>
             {disc(picked.by, picked.key)}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt weight="semibold" size={16} numberOfLines={1}>{title}</Txt>
@@ -175,7 +176,7 @@ export function SpendExplorer({ expenses, month, categories, onSelect }: { expen
             {inside.length === 0 && <Txt size={14} color={V2.muted} style={{ textAlign: 'center', paddingVertical: 24 }}>Nothing spent in this time.</Txt>}
           </View>
           {listCount > 5 && (
-            <Pressable onPress={() => setShowAll((v) => !v)} accessibilityRole="button" style={({ pressed }) => ({ height: 56, borderRadius: 28, backgroundColor: V2.white, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <Pressable onPress={() => setShowAll((v) => !v)} accessibilityRole="button" style={({ pressed }) => ({ height: 56, borderRadius: 28, backgroundColor: V2.card, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
               <Txt weight="semibold" size={17}>{showAll ? 'See less' : 'See all'}</Txt>
             </Pressable>
           )}
@@ -221,8 +222,8 @@ function Bars({ bars }: { bars: ReturnType<typeof buckets> }) {
         return (
           <Pressable key={i} onPress={() => setTapped(i)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${b.label}: ${formatCurrency(b.total)}`} style={{ flex: 1, height: 200, minWidth: 0, alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
             <Txt weight="semibold" size={12} numberOfLines={1} style={{ opacity: on ? 1 : 0 }}>{formatCurrencyCompact(b.total).replace(/\.\d+/, '')}</Txt>
-            <View style={{ width: '70%', maxWidth: 30, height: Math.max(6, Math.round((b.total / max) * 150 * grow)), borderRadius: 10, overflow: 'hidden', backgroundColor: on ? V2.green : b.future ? '#EEF2EF' : '#DCE8E1' }}>
-              {on ? <GreenFill radius={10} /> : !b.future && <View style={{ position: 'absolute', inset: 0, backgroundColor: '#CBDED3' } as never} />}
+            <View style={{ width: '70%', maxWidth: 30, height: Math.max(6, Math.round((b.total / max) * 150 * grow)), borderRadius: 10, overflow: 'hidden', backgroundColor: on ? V2.green : b.future ? fill('#EEF2EF') : fill('#DCE8E1') }}>
+              {on ? <GreenFill radius={10} /> : !b.future && <View style={{ position: 'absolute', inset: 0, backgroundColor: fill('#CBDED3') } as never} />}
             </View>
             <Txt weight={on ? 'semibold' : 'regular'} size={12} color={on ? V2.ink : V2.muted} numberOfLines={1} style={{ opacity: i % every === 0 || on ? 1 : 0 }}>{b.label}</Txt>
           </Pressable>
@@ -245,12 +246,12 @@ function LineChart({ data, compare }: { data: ReturnType<typeof runningTotals>; 
   return (
     <Svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ aspectRatio: W / H }}>
       {[0.25, 0.5, 0.75, 1].map((f) => (
-        <SvgLine key={f} x1={0} x2={W} y1={base - f * (base - top)} y2={base - f * (base - top)} stroke="#EDF0EC" strokeWidth={1} />
+        <SvgLine key={f} x1={0} x2={W} y1={base - f * (base - top)} y2={base - f * (base - top)} stroke={fill('#EDF0EC')} strokeWidth={1} />
       ))}
-      {compare && <Path d={path(data.previous)} fill="none" stroke={RING_OTHER} strokeWidth={1.5} />}
+      {compare && <Path d={path(data.previous)} fill="none" stroke={ringOther()} strokeWidth={1.5} />}
       <Path d={path(data.current)} fill="none" stroke={V2.green} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
-      <SvgLine x1={0} x2={W} y1={y(lastV)} y2={y(lastV)} stroke={RING_OTHER} strokeDasharray="3 4" />
-      <Circle cx={x(lastI)} cy={y(lastV)} r={5} fill="#ffffff" stroke={V2.green} strokeWidth={2.4} />
+      <SvgLine x1={0} x2={W} y1={y(lastV)} y2={y(lastV)} stroke={ringOther()} strokeDasharray="3 4" />
+      <Circle cx={x(lastI)} cy={y(lastV)} r={5} fill={fill('#ffffff')} stroke={V2.green} strokeWidth={2.4} />
       <SvgText fontFamily={FONT.regular} x={2} y={H - 6} fontSize={11} fill={V2.muted}>{data.startLabel}</SvgText>
       <SvgText fontFamily={FONT.regular} x={W - 2} y={H - 6} fontSize={11} textAnchor="end" fill={V2.muted}>{data.endLabel}</SvgText>
     </Svg>
@@ -259,9 +260,9 @@ function LineChart({ data, compare }: { data: ReturnType<typeof runningTotals>; 
 
 /** The groups as a ring with even gaps (five largest, then the rest), the total in the middle. */
 function RingChart({ rows, spent }: { rows: ReturnType<typeof groupRows>; spent: number }) {
-  const parts = rows.slice(0, 5).map((r, i) => ({ amount: r.amount, color: RING_COLORS[i] }))
+  const parts = rows.slice(0, 5).map((r, i) => ({ amount: r.amount, color: ringColor(i) }))
   const rest = rows.slice(5).reduce((s, r) => s + r.amount, 0)
-  if (rest > 0) parts.push({ amount: rest, color: RING_OTHER })
+  if (rest > 0) parts.push({ amount: rest, color: ringOther() })
   return (
     <View style={{ alignSelf: 'center', width: 210, height: 210 }}>
       <Ring parts={parts} total={spent} size={210} />

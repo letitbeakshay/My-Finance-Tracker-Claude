@@ -736,6 +736,31 @@ create unique index if not exists shares_owner_kind_email on shares (owner_id, k
 alter table shares enable row level security;
 revoke all on shares from anon, authenticated;
 
+-- When the person who accepted ticked that they agree to the Terms of Use and the Privacy Policy.
+alter table shares add column if not exists terms_at timestamptz;
+
+-- What the bell on Home shows: invites sent, received, accepted, declined, and sharing that was stopped.
+-- Someone invited before they have an account is known only by email, until they sign in with it.
+-- Like shares, nobody reads or changes this directly; everything goes through functions.
+create table if not exists notices (
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users(id) on delete cascade,
+  email text,
+  kind text not null check (kind in ('sent', 'invited', 'accepted', 'you_accepted', 'declined', 'shared_back', 'stopped')),
+  share_id bigint not null,
+  share_kind text not null,
+  other_id uuid references auth.users(id) on delete cascade,
+  other_email text,
+  created_at timestamptz not null default now(),
+  seen_at timestamptz,
+  check (user_id is not null or email is not null)
+);
+create index if not exists notices_user on notices (user_id, id desc);
+create index if not exists notices_email on notices (lower(email)) where user_id is null;
+create index if not exists notices_share on notices (share_id);
+alter table notices enable row level security;
+revoke all on notices from anon, authenticated;
+
 -- Invite emails go through the same Apps Script as the waiting list, once it knows how to send them.
 alter table waitlist_hook add column if not exists invites boolean not null default false;
 
@@ -791,6 +816,10 @@ begin
   on conflict (owner_id, kind, lower(invite_email)) do update set created_at = now()
   returning * into row;
   if row.status = 'active' then raise exception 'You already share with this person.'; end if;
+  -- Inviting the same person again replaces the earlier pair of notices. Your own action is not news to you.
+  delete from notices where share_id = row.id;
+  insert into notices (user_id, kind, share_id, share_kind, other_email, seen_at) values (me, 'sent', row.id, p_kind, e, now());
+  insert into notices (email, kind, share_id, share_kind, other_id) values (e, 'invited', row.id, p_kind, me);
   link := 'https://faithfulportion.site/app/?invite=' || row.token;
   if exists (select 1 from waitlist_hook where id = 1 and invites) then
     sent := waitlist_notify(jsonb_build_object(
@@ -836,24 +865,45 @@ begin
     raise exception 'One of you already shares with a partner.';
   end if;
   update shares set viewer_id = me, status = 'active', accepted_at = now() where id = row.id;
+  delete from notices where share_id = row.id;
+  insert into notices (user_id, kind, share_id, share_kind, other_id) values (row.owner_id, 'accepted', row.id, row.kind, me);
+  insert into notices (user_id, kind, share_id, share_kind, other_id, seen_at) values (me, 'you_accepted', row.id, row.kind, row.owner_id, now());
   return row.kind;
 end $$;
 revoke all on function accept_share(text) from public, anon;
 grant execute on function accept_share(text) to authenticated;
+
+-- Accepting from the invite pop-up, where the box for the terms has to be ticked. (accept_share stays for apps still
+-- open on an older version.)
+create or replace function accept_invite(p_token text, p_agree boolean)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  if p_agree is not true then raise exception 'Please agree to the Terms of Use and Privacy Policy first.'; end if;
+  k := accept_share(p_token);
+  update shares set terms_at = coalesce(terms_at, now()) where token = p_token and viewer_id = auth.uid();
+  return k;
+end $$;
+revoke all on function accept_invite(text, boolean) from public, anon;
+grant execute on function accept_invite(text, boolean) to authenticated;
 
 -- An accountability partner lets the person they look after see their money too. Only they can switch this on, for
 -- someone who already shares with them; it is an ordinary share of their own, so either side can stop it.
 create or replace function share_back(p_owner uuid)
 returns void
 language plpgsql security definer set search_path = public as $$
-declare me uuid := auth.uid();
+declare me uuid := auth.uid(); mine bigint;
 begin
   if not exists (select 1 from shares where kind = 'accountability' and status = 'active' and owner_id = p_owner and viewer_id = me) then
     raise exception 'They need to share with you first.';
   end if;
   insert into shares (owner_id, kind, invite_email, viewer_id, status, accepted_at)
   select me, 'accountability', lower(u.email), u.id, 'active', now() from auth.users u where u.id = p_owner
-  on conflict (owner_id, kind, lower(invite_email)) do update set viewer_id = excluded.viewer_id, status = 'active', accepted_at = coalesce(shares.accepted_at, now());
+  on conflict (owner_id, kind, lower(invite_email)) do update set viewer_id = excluded.viewer_id, status = 'active', accepted_at = coalesce(shares.accepted_at, now())
+  returning id into mine;
+  delete from notices where share_id = mine;
+  insert into notices (user_id, kind, share_id, share_kind, other_id) values (p_owner, 'shared_back', mine, 'accountability', me);
 end $$;
 revoke all on function share_back(uuid) from public, anon;
 grant execute on function share_back(uuid) to authenticated;
@@ -862,12 +912,58 @@ grant execute on function share_back(uuid) to authenticated;
 create or replace function remove_share(p_id bigint)
 returns void
 language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); row shares;
 begin
-  delete from shares where id = p_id and (owner_id = auth.uid() or viewer_id = auth.uid()
-    or (status = 'pending' and lower(invite_email) = share_me_email()));
+  delete from shares where id = p_id and (owner_id = me or viewer_id = me
+    or (status = 'pending' and lower(invite_email) = share_me_email())) returning * into row;
+  if not found then return; end if;
+  delete from notices where share_id = row.id;
+  if row.status = 'active' then
+    insert into notices (user_id, kind, share_id, share_kind, other_id)
+    values (case when row.owner_id = me then row.viewer_id else row.owner_id end, 'stopped', row.id, row.kind, me);
+  elsif row.owner_id <> me then
+    insert into notices (user_id, kind, share_id, share_kind, other_id) values (row.owner_id, 'declined', row.id, row.kind, me);
+  end if;
 end $$;
 revoke all on function remove_share(bigint) from public, anon;
 grant execute on function remove_share(bigint) to authenticated;
+
+-- The bell: the newest notices for the signed-in person. An invite still waiting comes with its token, to open it.
+create or replace function my_notices()
+returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x order by (x->>'id')::bigint desc), '[]'::jsonb) from (
+    select jsonb_build_object('id', n.id, 'kind', n.kind, 'share_kind', n.share_kind, 'created_at', n.created_at, 'seen', n.seen_at is not null,
+      'name', coalesce(share_person(n.other_id)->>'name', n.other_email),
+      'token', case when n.kind = 'invited' then (select s.token from shares s where s.id = n.share_id and s.status = 'pending') end) as x
+    from notices n
+    where n.user_id = auth.uid() or (n.user_id is null and lower(n.email) = share_me_email())
+    order by n.id desc limit 30
+  ) q
+$$;
+revoke all on function my_notices() from public, anon;
+grant execute on function my_notices() to authenticated;
+
+-- The bell was opened: everything up to the newest one on the screen is read.
+create or replace function notices_seen(p_upto bigint)
+returns void
+language sql security definer set search_path = public as $$
+  update notices set seen_at = now()
+  where seen_at is null and id <= p_upto and (user_id = auth.uid() or (user_id is null and lower(email) = share_me_email()))
+$$;
+revoke all on function notices_seen(bigint) from public, anon;
+grant execute on function notices_seen(bigint) to authenticated;
+
+-- Invites from before the bell worked. (Sharing back is made already accepted, so both times are the same.)
+insert into notices (user_id, kind, share_id, share_kind, other_email, created_at, seen_at)
+  select owner_id, 'sent', id, kind, lower(invite_email), created_at, now() from shares s
+  where status = 'pending' and not exists (select 1 from notices n where n.share_id = s.id);
+insert into notices (email, kind, share_id, share_kind, other_id, created_at)
+  select lower(invite_email), 'invited', id, kind, owner_id, created_at from shares s
+  where status = 'pending' and not exists (select 1 from notices n where n.share_id = s.id and n.kind = 'invited');
+insert into notices (user_id, kind, share_id, share_kind, other_id, created_at)
+  select owner_id, 'accepted', id, kind, viewer_id, accepted_at from shares s
+  where status = 'active' and accepted_at > created_at and viewer_id is not null and not exists (select 1 from notices n where n.share_id = s.id);
 
 -- Everything the signed-in person shares, is shared with, or is invited to.
 create or replace function my_shares()

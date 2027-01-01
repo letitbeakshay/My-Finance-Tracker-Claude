@@ -15,11 +15,11 @@ import { PAYMENT_METHOD_LABELS, type Category, type Expense, type PaymentMethod 
 import { Txt } from '@/components/ui'
 import { HERO } from '@/theme'
 import { CatIcon, GreenFill, V2 } from '@/components/addkit'
+import { fill, ink, tones } from '@shared/lib/tones'
 
-export const TYPE_COLOR = { need: '#5F7CC6', want: '#CF8B4E', savings: '#317352', giving: '#8274CC' } as const
-export const RING_COLORS = ['#5F7CC6', '#317352', '#8274CC', '#B8647A', '#D9A850']
-export const RING_OTHER = '#C5D1CA'
-const PALE_BAR = '#CBDED3'
+export const TYPE_COLOR = tones({ need: '#5F7CC6', want: '#CF8B4E', savings: '#317352', giving: '#8274CC' })
+export const ringColor = (i: number) => fill(['#5F7CC6', '#317352', '#8274CC', '#B8647A', '#D9A850'][i % 5])
+export const ringOther = () => fill('#C5D1CA')
 export const PAY_ICON: Record<PaymentMethod, LucideIcon> = { upi: Smartphone, credit_card: CreditCard, debit_card: CreditCard, cash: Banknote, bank_transfer: Landmark, wallet: Wallet }
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
@@ -28,7 +28,7 @@ const num = { fontVariant: ['tabular-nums' as const] }
 /* ------------------------------------------------------------------ pieces */
 
 export function ACard({ children, gap = 16, style }: { children: ReactNode; gap?: number; style?: ViewStyle }) {
-  return <View style={[{ backgroundColor: V2.white, borderRadius: 22, padding: 18, gap, boxShadow: V2.shadow }, style]}>{children}</View>
+  return <View style={[{ backgroundColor: V2.card, borderRadius: 22, padding: 18, gap, boxShadow: V2.shadow }, style]}>{children}</View>
 }
 
 export function H2({ children }: { children: ReactNode }) {
@@ -43,13 +43,13 @@ export function H2({ children }: { children: ReactNode }) {
 export function Seg<T extends string>({ value, options, onChange, label, track = 'white', tall = false, fit = false }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string; track?: 'white' | 'mint'; tall?: boolean; fit?: boolean }) {
   const h = tall ? 44 : 40
   return (
-    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: h / 2 + 4, backgroundColor: track === 'white' ? V2.white : V2.chip }}>
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: h / 2 + 4, backgroundColor: track === 'white' ? V2.card : V2.chip }}>
       {options.map(([v, text]) => {
         const on = v === value
         return (
           <Pressable key={v} onPress={() => onChange(v)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ ...(fit ? { paddingHorizontal: 12 } : { flexGrow: 1, flexBasis: 0, paddingHorizontal: 10 }), height: h, borderRadius: h / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
             {on && <GreenFill radius={h / 2} />}
-            <Txt weight={on ? 'semibold' : 'medium'} size={14} color={on ? V2.white : V2.muted} numberOfLines={1}>
+            <Txt weight={on ? 'semibold' : 'medium'} size={14} color={on ? V2.onGreen : V2.muted} numberOfLines={1}>
               {text}
             </Txt>
           </Pressable>
@@ -68,7 +68,7 @@ export function PieceBar({ parts, height, radius, label }: { parts: { value: num
         <View key={i} style={{ flexGrow: p.value, flexBasis: 0, minWidth: 4, borderRadius: radius, overflow: 'hidden', backgroundColor: p.color }}>
         </View>
       ))}
-      {shown.length === 0 && <View style={{ flex: 1, borderRadius: radius, backgroundColor: '#DDE7E1' }} />}
+      {shown.length === 0 && <View style={{ flex: 1, borderRadius: radius, backgroundColor: fill('#DDE7E1') }} />}
     </View>
   )
 }
@@ -79,7 +79,7 @@ export function ShareBar({ value, label, color = V2.green }: { value: number; la
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 3, height: 8, marginVertical: 5 }}>
       {p > 0 && <View style={{ width: `${p}%`, minWidth: 8, borderRadius: 4, backgroundColor: color }} />}
-      {p < 100 && <View style={{ flex: 1, borderRadius: 4, backgroundColor: '#DDE7E1' }} />}
+      {p < 100 && <View style={{ flex: 1, borderRadius: 4, backgroundColor: fill('#DDE7E1') }} />}
     </View>
   )
 }
@@ -108,7 +108,7 @@ export function KindDisc({ category, byId, size = 42 }: { category?: Category; b
 export function PayDisc({ Icon }: { Icon: LucideIcon }) {
   return (
     <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: V2.chip, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon size={19} color={V2.green} strokeWidth={1.8} />
+      <Icon size={19} color={V2.greenInk} strokeWidth={1.8} />
     </View>
   )
 }
@@ -141,7 +141,7 @@ export function Ring({ parts, total, size = 250 }: { parts: { amount: number; co
   let at = 0
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {(total <= 0 || shown.length === 0) && <Circle cx={c} cy={c} r={r} fill="none" stroke="#DDE7E1" strokeWidth={w} />}
+      {(total <= 0 || shown.length === 0) && <Circle cx={c} cy={c} r={r} fill="none" stroke={fill('#DDE7E1')} strokeWidth={w} />}
       {total > 0 && shown.length === 1 && <Circle cx={c} cy={c} r={r} fill="none" stroke={shown[0].color} strokeWidth={w} />}
       {total > 0 &&
         shown.length > 1 &&
@@ -221,14 +221,14 @@ function KeptCard({ spent, income }: { spent: number; income: number }) {
   return (
     <View style={{ borderRadius: 28, overflow: 'hidden', paddingHorizontal: 20, paddingVertical: 22, gap: 10, backgroundColor: HERO }}>
       <Txt size={15} color="#C4DCD0">{kept < 0 ? 'Spent more than you earned' : 'Kept from income'}</Txt>
-      <Txt weight="semibold" size={56} color={V2.white} style={[{ letterSpacing: -2.5, lineHeight: 60 }, num]}>{keptPct === null ? '—' : `${keptPct}%`}</Txt>
+      <Txt weight="semibold" size={56} color={V2.onGreen} style={[{ letterSpacing: -2.5, lineHeight: 60 }, num]}>{keptPct === null ? '—' : `${keptPct}%`}</Txt>
       <View accessible accessibilityRole="image" accessibilityLabel={`${spentShare} percent spent, ${Math.max(0, 100 - spentShare)} percent kept`} style={{ flexDirection: 'row', gap: 4, height: 44 }}>
         {spentShare > 0 && <View style={{ flexGrow: spentShare, flexBasis: 0, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.2)' }} />}
-        {spentShare < 100 && <View style={{ flexGrow: 100 - spentShare, flexBasis: 0, borderRadius: 14, backgroundColor: V2.white }} />}
+        {spentShare < 100 && <View style={{ flexGrow: 100 - spentShare, flexBasis: 0, borderRadius: 14, backgroundColor: V2.onGreen }} />}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-        <Txt weight="medium" size={15} color={V2.white}>{formatCurrency(spent)} spent</Txt>
-        <Txt weight="semibold" size={15} color={V2.white}>{kept < 0 ? `${formatCurrency(-kept)} over` : `${formatCurrency(kept)} kept`}</Txt>
+        <Txt weight="medium" size={15} color={V2.onGreen}>{formatCurrency(spent)} spent</Txt>
+        <Txt weight="semibold" size={15} color={V2.onGreen}>{kept < 0 ? `${formatCurrency(-kept)} over` : `${formatCurrency(kept)} kept`}</Txt>
       </View>
     </View>
   )
@@ -283,13 +283,13 @@ function SpendingCard({ month, own }: { month: Date; own: Expense[] }) {
           return (
             <Pressable key={b.long} onPress={() => setPicked(k)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${b.long}, ${formatCurrency(b.value)}`} style={{ flex: 1, height: 170, alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
               <Txt weight="semibold" size={12} style={{ opacity: on ? 1 : 0, width: 76, flexShrink: 0, textAlign: 'center' }}>{formatCurrency(b.value)}</Txt>
-              <View style={{ width: 30, maxWidth: '80%', height: Math.max(6, Math.round((b.value / max) * 120)), borderRadius: 10, backgroundColor: on ? V2.green : PALE_BAR }} />
+              <View style={{ width: 30, maxWidth: '80%', height: Math.max(6, Math.round((b.value / max) * 120)), borderRadius: 10, backgroundColor: on ? V2.green : fill('#CBDED3') }} />
               <Txt weight={on ? 'semibold' : 'regular'} size={12} color={on ? V2.ink : V2.muted}>{b.short}</Txt>
             </Pressable>
           )
         })}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 12, rowGap: 2, paddingTop: 12, borderTopWidth: 1, borderColor: '#EDF0EC' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 12, rowGap: 2, paddingTop: 12, borderTopWidth: 1, borderColor: fill('#EDF0EC') }}>
         <Txt weight="semibold" size={15}>{x.long}</Txt>
         <Txt size={14} color={V2.muted}>{x.count === 0 ? 'No spending' : `${formatCurrency(x.value)} on ${x.count} ${x.count === 1 ? 'expense' : 'expenses'}`}</Txt>
       </View>
@@ -323,8 +323,8 @@ function IncomeAndSpending({ months }: { months: { label: string; income: number
           return (
             <View key={m.label + i} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
               <View style={{ flexDirection: 'row', gap: 4, alignItems: 'flex-end' }}>
-                <View style={{ width: 15, borderRadius: 7, height: Math.max(4, Math.round((m.income / max) * 120)), backgroundColor: last ? V2.green : '#BFD8CB' }} />
-                <View style={{ width: 15, borderRadius: 7, height: Math.max(4, Math.round((m.spent / max) * 120)), backgroundColor: last ? '#CF9A4A' : '#EBD9B4' }} />
+                <View style={{ width: 15, borderRadius: 7, height: Math.max(4, Math.round((m.income / max) * 120)), backgroundColor: last ? V2.green : fill('#BFD8CB') }} />
+                <View style={{ width: 15, borderRadius: 7, height: Math.max(4, Math.round((m.spent / max) * 120)), backgroundColor: last ? '#CF9A4A' : fill('#EBD9B4') }} />
               </View>
               <Txt weight={last ? 'semibold' : 'regular'} size={12} color={last ? V2.ink : V2.muted}>{m.label}</Txt>
             </View>
@@ -368,9 +368,9 @@ export function CategoriesPage({ list, spent, topCats, byId, overall, pay, break
   onSelect: (e: Expense) => void
 }) {
   if (list.length === 0) return <Txt size={15} color={V2.muted} style={{ textAlign: 'center', paddingVertical: 40 }}>No expenses this month yet.</Txt>
-  const legend = topCats.slice(0, 5).map((x, i) => ({ name: byId.get(x.categoryId)?.name ?? 'Other', amount: x.amount, color: RING_COLORS[i] }))
+  const legend = topCats.slice(0, 5).map((x, i) => ({ name: byId.get(x.categoryId)?.name ?? 'Other', amount: x.amount, color: ringColor(i) }))
   const rest = topCats.slice(5).reduce((s, x) => s + x.amount, 0)
-  if (rest > 0) legend.push({ name: 'Others', amount: rest, color: RING_OTHER })
+  if (rest > 0) legend.push({ name: 'Others', amount: rest, color: ringOther() })
   const payTotal = pay.reduce((s, p) => s + p.amount, 0)
   const regrets = regretExpenses(list)
   return (
@@ -393,8 +393,8 @@ export function CategoriesPage({ list, spent, topCats, byId, overall, pay, break
       {overall && (
         <ACard gap={14}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: overall.status === 'over' ? '#F8EADB' : V2.chip }}>
-              {overall.status === 'over' ? <TriangleAlert size={19} color="#9A5018" /> : <Sprout size={19} color={V2.green} />}
+            <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: overall.status === 'over' ? fill('#F8EADB') : V2.chip }}>
+              {overall.status === 'over' ? <TriangleAlert size={19} color={ink('#9A5018')} /> : <Sprout size={19} color={V2.greenInk} />}
             </View>
             <View style={{ flex: 1, gap: 1 }}>
               <Txt weight="semibold" size={16}>{overall.status === 'over' ? `You are ${Math.abs(100 - overall.pct)}% over your plan` : `You are ${Math.max(0, 100 - overall.pct)}% under your plan`}</Txt>
@@ -486,7 +486,7 @@ export function Necessary({ list, byId, onSelect }: { list: Expense[]; byId: Map
   const answered = yes + no
   const reflect = [...noList].sort((a, b) => b.amount - a.amount).slice(0, 5)
   return (
-    <View style={{ borderRadius: 22, overflow: 'hidden', padding: 18, gap: 12, backgroundColor: '#E1F0E7', boxShadow: V2.shadow }}>
+    <View style={{ borderRadius: 22, overflow: 'hidden', padding: 18, gap: 12, backgroundColor: fill('#E1F0E7'), boxShadow: V2.shadow }}>
       <H2>Necessary spending</H2>
       <Txt size={14} color={V2.muted} style={{ marginTop: -4 }}>What you said about each expense this month</Txt>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
@@ -534,7 +534,7 @@ export function Necessary({ list, byId, onSelect }: { list: Expense[]; byId: Map
 
 export const PALE = '#C4DCD0'
 /** Status colours for a bar: on track, close to the limit, over it. */
-export const STATUS = { ok: { bar: V2.green, text: V2.muted }, warning: { bar: '#D09A3E', text: '#875711' }, over: { bar: '#B9432F', text: '#B9432F' } } as const
+export const STATUS = { ok: tones({ bar: '#317352', text: '#5B655F' }), warning: tones({ bar: '#D09A3E', text: '#875711' }), over: tones({ bar: '#B9432F', text: '#B9432F' }) } as const
 
 /** The dark green card at the top of a section. */
 export function DarkCard({ children, gap = 10 }: { children: ReactNode; gap?: number }) {
@@ -550,7 +550,7 @@ export function HeroBar({ value, label }: { value: number; label: string }) {
   const p = Math.max(0, Math.min(100, value))
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 4, height: 44, marginVertical: 2 }}>
-      <View style={{ width: `${p}%`, minWidth: 44, borderRadius: 14, backgroundColor: V2.white, alignItems: 'flex-end', justifyContent: 'center' }}>
+      <View style={{ width: `${p}%`, minWidth: 44, borderRadius: 14, backgroundColor: V2.onGreen, alignItems: 'flex-end', justifyContent: 'center' }}>
         <Txt weight="semibold" size={15} color="#275542" style={[{ paddingRight: 14 }, num]}>{Math.round(value)}%</Txt>
       </View>
       {p < 100 && <View style={{ flex: 1, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.2)' }} />}
@@ -564,7 +564,7 @@ export function GoalBar({ value, goal, label, height = 8 }: { value: number; goa
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 3, height, marginVertical: 5 }}>
       {p > 0 && <View style={{ width: `${p}%`, minWidth: height, borderRadius: height / 2, backgroundColor: V2.green }} />}
-      {p < 100 && <View style={{ flex: 1, borderRadius: height / 2, backgroundColor: '#DDE7E1' }} />}
+      {p < 100 && <View style={{ flex: 1, borderRadius: height / 2, backgroundColor: fill('#DDE7E1') }} />}
       {goal !== undefined && <View style={{ position: 'absolute', left: `${Math.min(100, goal)}%`, marginLeft: -1.5, top: -4, width: 3, height: 16, borderRadius: 2, backgroundColor: V2.green, borderWidth: 0, boxShadow: '0 0 0 2px #FFFFFF' }} />}
     </View>
   )
@@ -579,11 +579,11 @@ export function Btn({ title, onPress, tone = 'green', size = 'md', icon, disable
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
-      style={({ pressed }) => ({ flex: flex ? 1 : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: h, paddingHorizontal: size === 'lg' ? 22 : 16, borderRadius: h / 2, overflow: 'hidden', backgroundColor: tone === 'green' ? V2.green : tone === 'pale' ? V2.chip : V2.white, opacity: disabled ? 0.6 : pressed ? 0.85 : 1 })}
+      style={({ pressed }) => ({ flex: flex ? 1 : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: h, paddingHorizontal: size === 'lg' ? 22 : 16, borderRadius: h / 2, overflow: 'hidden', backgroundColor: tone === 'green' ? V2.green : tone === 'pale' ? V2.chip : V2.card, opacity: disabled ? 0.6 : pressed ? 0.85 : 1 })}
     >
       {tone === 'green' && <GreenFill radius={h / 2} />}
       {icon ? <View>{icon}</View> : null}
-      <Txt weight="semibold" size={size === 'lg' ? 16 : 14} color={tone === 'green' ? V2.white : V2.ink} style={{ letterSpacing: -0.2 }}>{title}</Txt>
+      <Txt weight="semibold" size={size === 'lg' ? 16 : 14} color={tone === 'green' ? V2.onGreen : V2.ink} style={{ letterSpacing: -0.2 }}>{title}</Txt>
     </Pressable>
   )
 }
@@ -616,7 +616,7 @@ export function FactBox({ rows }: { rows: [string, string][] }) {
 }
 
 /** Big amount with a quiet "of …" beside it. */
-export function BigAmount({ value, of, size = 52, color = V2.white, ofColor = PALE }: { value: string; of?: string; size?: number; color?: string; ofColor?: string }) {
+export function BigAmount({ value, of, size = 52, color = V2.onGreen, ofColor = PALE }: { value: string; of?: string; size?: number; color?: string; ofColor?: string }) {
   return (
     <Txt weight="semibold" size={size} color={color} style={[{ letterSpacing: -size * 0.045, lineHeight: size * 1.08 }, num]}>
       {value}

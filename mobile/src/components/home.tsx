@@ -15,6 +15,7 @@ import { Button, Card, Txt, useIsWide } from '@/components/ui'
 import { Meter, statusColor } from '@/components/kit'
 import { FONT, useTheme } from '@/theme'
 import { openSection } from '@/components/section'
+import { fill } from '@shared/lib/tones'
 
 /* ------------------------------------------------------------------ Money */
 
@@ -64,7 +65,7 @@ export function LinkAction({ label, onPress }: { label: string; onPress: () => v
 
 /** The fill of bars that are not picked: plain pale green, as on the web app. */
 export function Hatch() {
-  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#DCE8E1' }} />
+  return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: fill('#DCE8E1') }} />
 }
 
 export interface StripeBar { label: string; value: number }

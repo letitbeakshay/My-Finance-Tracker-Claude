@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
-import { Platform } from 'react-native'
+import { onLook, readLook, type Look } from '@shared/lib/look'
+import { setToneMode } from '@shared/lib/tones'
 
 /**
  * Faithful Portion's V2 colours, the same as the web app (src/index.css): a pale sage ground with a mint glow,
- * white cards, and green for anything you can act on. Light only.
+ * white cards, and green for anything you can act on.
  */
 const light = {
   scheme: 'light' as 'light' | 'dark',
@@ -20,6 +21,8 @@ const light = {
   /** The colour of main actions (Next, Save, the + button). */
   action: '#317352',
   onPrimary: '#FFFFFF',
+  /** On a disc of a kind's colour: those are light after dark. */
+  onType: '#FFFFFF',
   accent: '#317352',
   accentSoft: '#DCECE2',
   accentInk: '#317352',
@@ -44,46 +47,60 @@ const light = {
   shadow: '0px 1px 3px rgba(31,45,39,0.05)',
 }
 
-/** V2 is light only; the dark set is the same colours so older code that asks for it still looks right. */
-const dark: typeof light = light
+/** The same theme after dark: a deep green-grey ground, lighter cards on it, and brighter inks (also in src/index.css). */
+const dark: typeof light = {
+  ...light,
+  scheme: 'dark',
+  bg: '#121816',
+  surface: '#232D28',
+  card: '#1B2420',
+  cardEdge: '#303C36',
+  sheet: '#1B2420',
+  border: '#303C36',
+  text: '#E8EEEA',
+  secondary: '#A9B5AE',
+  tertiary: '#95A29B',
+  primary: '#37805C',
+  onType: '#121816',
+  action: '#37805C',
+  accent: '#37805C',
+  accentSoft: '#21392D',
+  accentInk: '#83C9A3',
+  positive: '#83C9A3',
+  danger: '#F2978A',
+  warning: '#DCB566',
+  need: '#A2B4E1',
+  want: '#F0BB94',
+  savings: '#83C9A3',
+  giving: '#B0A7DC',
+  needSoft: '#20283E',
+  wantSoft: '#3F301F',
+  savingsSoft: '#22392D',
+  givingSoft: '#27233B',
+  chart: ['#4E9A74', '#8BA2DE', '#E0A876', '#A99BE0'],
+  chartOther: '#3A443F',
+  shadow: '0px 1px 3px rgba(0,0,0,0.25)',
+}
 
 export type Theme = typeof light
 
-/* The Sun / Moon switch, as on the web: overrides the system setting (remembered on the web). */
-type Scheme = 'light' | 'dark'
-const KEY = 'fp_theme'
-let chosen: Scheme | null = (() => {
-  if (Platform.OS !== 'web') return null
-  try {
-    const v = globalThis.localStorage?.getItem(KEY)
-    return v === 'light' || v === 'dark' ? v : null
-  } catch {
-    return null
-  }
-})()
 const listeners = new Set<() => void>()
+let scheme: Look = readLook()
+setToneMode(scheme)
+onLook((next) => {
+  scheme = next
+  setToneMode(next)
+  listeners.forEach((fn) => fn())
+})
 const subscribe = (fn: () => void) => {
   listeners.add(fn)
   return () => listeners.delete(fn)
 }
-export function setScheme(next: Scheme) {
-  chosen = next
-  try {
-    if (Platform.OS === 'web') globalThis.localStorage?.setItem(KEY, next)
-  } catch {
-    /* remembering is a convenience only */
-  }
-  listeners.forEach((fn) => fn())
-}
 
+/** The colours to draw with: Light or Dark, as picked in Settings (src/lib/look.ts). */
 export function useTheme(): Theme {
-  // Still subscribed so a stored choice cannot crash anything, but V2 always draws the light theme.
-  useSyncExternalStore(subscribe, () => chosen, () => chosen)
-  return light
+  return useSyncExternalStore(subscribe, () => scheme, () => scheme) === 'dark' ? dark : light
 }
-
-/** Kept for old call sites; there is only one theme now. */
-export const darkTheme = dark
 
 /** The green panel behind headline cards. Colours are flat throughout: no gradients or glows. */
 export const HERO = '#275542'

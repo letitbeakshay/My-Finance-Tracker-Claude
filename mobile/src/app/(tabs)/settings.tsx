@@ -3,7 +3,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-nat
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { format } from 'date-fns'
-import { Camera, ChevronDown, ChevronRight, CreditCard, FileText, KeyRound, LayoutGrid, Lock, LogOut, MessageSquareHeart, type LucideIcon } from 'lucide-react-native'
+import { Camera, ChevronDown, ChevronRight, CreditCard, FileText, KeyRound, LayoutGrid, Lock, LogOut, MessageSquareHeart, Moon, Sun, type LucideIcon } from 'lucide-react-native'
 import { dataRepo, settingsRepo } from '@shared/db/repository'
 import { ensureSeeded, resetSeeding } from '@shared/db/seed'
 import { usePaymentAccounts, useSettings } from '@shared/hooks/useLiveData'
@@ -12,6 +12,7 @@ import { APP_NAME } from '@shared/lib/config'
 import { CURRENCIES, getCurrency, setCurrency } from '@shared/lib/currency'
 import { FEEDBACK_ROW } from '@shared/lib/feedback'
 import { buildTree } from '@shared/lib/categoryTree'
+import { setLook, useLook, type Look } from '@shared/lib/look'
 import { INSTALL_STEPS, installPlatform } from '@shared/lib/installSteps'
 import { Button, PageHeader, Screen, Txt } from '@/components/ui'
 import { Choice, ChoiceRow, Input, Sheet, notify } from '@/components/kit'
@@ -24,6 +25,7 @@ import { exportFile } from '@/lib/exportFile'
 import { useAuth } from '@/lib/auth'
 import { useMonth } from '@/lib/month'
 import { useTheme } from '@/theme'
+import { fill, ink } from '@shared/lib/tones'
 
 const WEB = 'https://faithfulportion.site/app/'
 
@@ -123,8 +125,8 @@ export default function SettingsScreen() {
 
       {/* How the records are kept */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 24, marginBottom: 28 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E3EFE8', alignItems: 'center', justifyContent: 'center' }}>
-          <Lock size={18} color="#317352" strokeWidth={1.8} />
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: fill('#E3EFE8'), alignItems: 'center', justifyContent: 'center' }}>
+          <Lock size={18} color={ink('#317352')} strokeWidth={1.8} />
         </View>
         <Txt size={14} color={t.secondary} style={{ flex: 1, lineHeight: 20 }}>Your amounts, names and notes are encrypted before they are saved. Our database shows only scrambled text.</Txt>
       </View>
@@ -147,6 +149,8 @@ export default function SettingsScreen() {
           <ChevronDown size={16} color={t.secondary} strokeWidth={1.7} />
         </View>
       </Pressable>
+
+      <LookSwitch userId={user?.id} />
 
       {install && (
         <View style={{ backgroundColor: t.card, borderRadius: 22, padding: 18, marginTop: 24, boxShadow: t.shadow }}>
@@ -209,6 +213,33 @@ export default function SettingsScreen() {
 function Label({ children }: { children: string }) {
   const t = useTheme()
   return <Txt weight="medium" size={14} color={t.secondary} style={{ marginBottom: 10 }}>{children}</Txt>
+}
+
+const LOOKS: { value: Look; label: string; icon: LucideIcon }[] = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+]
+
+/** Light or Dark, remembered on the account. */
+function LookSwitch({ userId }: { userId?: string }) {
+  const t = useTheme()
+  const look = useLook()
+  return (
+    <View style={{ minHeight: 58, borderRadius: 22, backgroundColor: t.card, boxShadow: t.shadow, paddingLeft: 18, paddingRight: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <Txt size={15} color={t.secondary}>Appearance</Txt>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Appearance" style={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 24, backgroundColor: fill('#EDF3EF') }}>
+        {LOOKS.map(({ value, label, icon: Icon }) => {
+          const on = look === value
+          return (
+            <Pressable key={value} onPress={() => setLook(value, userId)} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} hitSlop={4} style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? t.primary : 'transparent' }}>
+              <Icon size={16} color={on ? t.onPrimary : t.secondary} strokeWidth={1.8} />
+              <Txt weight={on ? 'semibold' : 'medium'} size={14} color={on ? t.onPrimary : t.secondary}>{label}</Txt>
+            </Pressable>
+          )
+        })}
+      </View>
+    </View>
+  )
 }
 
 /** The white card that holds Settings rows. */
@@ -306,7 +337,7 @@ function TypeDeleteSheet({ kind, onClose }: { kind: 'account' | 'data'; onClose:
       {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Button variant="secondary" title="Cancel" onPress={onClose} style={{ flex: 1 }} />
-        <Button variant="danger" title={kind === 'account' ? 'Delete my account' : 'Delete Everything'} onPress={run} loading={busy} disabled={typed.trim() !== 'DELETE'} style={{ flex: 1, backgroundColor: t.danger }} textColor="#ffffff" />
+        <Button variant="danger" title={kind === 'account' ? 'Delete my account' : 'Delete Everything'} onPress={run} loading={busy} disabled={typed.trim() !== 'DELETE'} style={{ flex: 1, backgroundColor: '#B9432F' }} textColor="#ffffff" />
       </View>
     </Sheet>
   )

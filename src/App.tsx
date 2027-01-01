@@ -33,6 +33,7 @@ import { VaultGate } from './components/auth/VaultGate'
 import { closeVault } from './lib/vault'
 import { categoryRepo } from './db/repository'
 import { DEMO, emailLinkFromUrl, useAuth } from './lib/accounts'
+import { useAccountLook } from './lib/look'
 import { useSettings } from './hooks/useLiveData'
 import { keepSessionFresh, writeSession } from './lib/session'
 import { useBack } from './lib/backStack'
@@ -43,7 +44,7 @@ type Route = Tab | 'add' | 'stewardship' | 'budgets' | 'shared' | 'splits'
 const AWAY_MS = 20_000
 
 /** Signed-in app: the screens below. Everything here can assume a person is signed in. */
-function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps and tour are out of the way. */ welcomed: boolean }) {
+function SignedInApp({ name, welcomed, invite, setInvite }: { name?: string; /** The welcome steps and tour are out of the way. */ welcomed: boolean; /** A partner's invite to answer. */ invite: string | null; setInvite: (token: string | null) => void }) {
   const startOnAdd = new URLSearchParams(location.search).has('action')
   const [route, setRoute] = useState<Route>(startOnAdd ? 'add' : new URLSearchParams(location.search).get('view') === 'data' ? 'insights' : 'home')
   const [entryMode, setEntryMode] = useState<'expense' | 'income'>(() => (new URLSearchParams(location.search).get('action') === 'income' ? 'income' : 'expense'))
@@ -56,16 +57,6 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
   // Someone else's money, read-only (a couple partner or someone you are accountability partner for).
   const [shared, setShared] = useState<{ id: string; name: string } | null>(null)
   const [sharedFrom, setSharedFrom] = useState<Tab>('partner')
-  // An invite link opened now, or before signing in.
-  const [invite, setInvite] = useState<string | null>(() => (DEMO ? null : takeInviteToken()))
-  const askedInvites = useRef(false)
-  useEffect(() => {
-    // No link this time, but someone may have invited them: ask once, rather than leaving it unseen under Partner.
-    if (DEMO || !welcomed || askedInvites.current) return
-    askedInvites.current = true
-    if (invite || startOnAdd) return
-    waitingInvite().then((t) => t && setInvite((now) => now ?? t), () => undefined)
-  }, [welcomed, invite, startOnAdd])
   // Splits with friends: opened from Home, or from an expense ("Split it").
   const [splitTarget, setSplitTarget] = useState<SplitTarget>({})
   const [splitFrom, setSplitFrom] = useState<Route>('home')
@@ -191,6 +182,8 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
               onOpenSection={openSection}
               onOpenSettings={() => setRoute('settings')}
               onFeedback={() => setTelling(true)}
+              onAnswerInvite={setInvite}
+              onOpenPartner={() => openTab('partner')}
               onAddExpense={() => openAdd('expense')}
               onAddIncome={() => openAdd('income')}
             />
@@ -278,13 +271,15 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
       </AnimatePresence>
       )}
 
-      {/* After the welcome steps: behind them it cannot be seen, and the first tap would close it. */}
-      {invite && welcomed && (
+      {/* Comes before everything else, also before a new person's welcome steps (they wait for it). */}
+      {invite && (
         <InviteAccept
+          key={invite}
           token={invite}
+          isNew={!welcomed}
           onDone={(opened) => {
             setInvite(null)
-            if (opened) {
+            if (opened && welcomed) {
               setView('enter')
               setShared(opened)
               setSharedFrom('partner')
@@ -309,6 +304,26 @@ function Authed({ userId, name }: { userId: string; name?: string }) {
   const [ready, setReady] = useState(() => DEMO || seededBefore(userId))
   const [failed, setFailed] = useState(false)
   const [welcomed, setWelcomed] = useState(DEMO)
+  // An invite from a link (opened now, or before signing in), or else one that is waiting for this person's email.
+  const [invite, setInvite] = useState<string | null>(() => (DEMO ? null : takeInviteToken()))
+  const [looked, setLooked] = useState(() => DEMO || !!invite || new URLSearchParams(location.search).has('action'))
+  useEffect(() => {
+    if (looked) return
+    let live = true
+    const done = (token?: string | null) => {
+      if (!live) return
+      live = false
+      if (token) setInvite(token)
+      setLooked(true)
+    }
+    waitingInvite().then(done, () => done())
+    // A slow connection must not hold up the welcome steps; the invite is still under the bell and Partner.
+    const timer = setTimeout(done, 5000)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [looked])
 
   useEffect(() => {
     if (DEMO) return
@@ -334,8 +349,8 @@ function Authed({ userId, name }: { userId: string; name?: string }) {
   }
   return (
     <>
-      <SignedInApp key={userId} name={name} welcomed={welcomed} />
-      <Welcome name={name} onClear={setWelcomed} />
+      <SignedInApp key={userId} name={name} welcomed={welcomed} invite={invite} setInvite={setInvite} />
+      <Welcome name={name} onClear={setWelcomed} hold={!looked || !!invite} />
       {failed && (
         <p role="alert" className="fixed bottom-24 inset-x-4 z-[95] max-w-[520px] mx-auto rounded-2xl bg-card border border-border px-4 py-3 text-danger text-[14px] text-center">
           We could not finish setting up your account. Please check your connection and reload.
@@ -346,7 +361,7 @@ function Authed({ userId, name }: { userId: string; name?: string }) {
 }
 
 /** The welcome steps, shown once to a new person (settings have no onboarded date yet). */
-function Welcome({ name, onClear }: { name?: string; onClear: (clear: boolean) => void }) {
+function Welcome({ name, onClear, hold }: { name?: string; onClear: (clear: boolean) => void; /** A partner's invite is answered first. */ hold: boolean }) {
   const settings = useSettings()
   const [done, setDone] = useState(false)
   const [tour, setTour] = useState(false)
@@ -357,6 +372,8 @@ function Welcome({ name, onClear }: { name?: string; onClear: (clear: boolean) =
   useEffect(() => onClear(clear), [clear, onClear])
   if (tour) return <Tour onClose={() => setTour(false)} />
   if (DEMO || !settings || settings.onboardedAt || done) return null
+  // An empty page behind the invite, instead of a Home they have not been shown yet.
+  if (hold) return <div className="fixed inset-0 fp-page z-[45]" aria-hidden />
   // A brand-new person gets the short tour right after the welcome steps.
   return <Onboarding name={name} onDone={() => { setDone(true); setTour(true) }} />
 }
@@ -368,6 +385,7 @@ function App() {
   const [joinCode] = useState(() => (DEMO ? '' : (new URLSearchParams(location.search).get('join') ?? '').slice(0, 40)))
   const [inviteToken] = useState(() => (DEMO ? null : takeInviteToken()))
   const { loading, user, recovering, clearRecovery } = useAuth()
+  useAccountLook(user)
   const [emailLink, setEmailLink] = useState(() => (DEMO ? null : emailLinkFromUrl()))
   const userId = user?.id
 

@@ -38,6 +38,7 @@ import {
 } from '../../lib/splits'
 import { canSharePicture, drawSplitPicture, sharePicture, splitPictureText } from '../../lib/splitPicture'
 import { PAID_METHOD_LABEL, peopleLine, waitingLabel } from '../../lib/splitLook'
+import { fill, ink } from '../../lib/tones'
 
 type Page =
   | { kind: 'home' }
@@ -168,7 +169,7 @@ function SplitsHome({ splits, events, byId, onBack, onOpen, onNew, onConfirm }: 
                   <span className="text-[15px] font-semibold truncate" style={{ color: INK }}>{f.name}</span>
                   <span className="text-[13px] truncate" style={{ color: MUTED }}>{sub}</span>
                 </span>
-                <span className="text-[15px] font-semibold tabular-nums" style={{ color: f.balance > 0 ? '#317352' : f.balance < 0 ? '#B9432F' : MUTED }}>{money(Math.abs(f.balance))}</span>
+                <span className="text-[15px] font-semibold tabular-nums" style={{ color: f.balance > 0 ? ink('#317352') : f.balance < 0 ? ink('#B9432F') : MUTED }}>{money(Math.abs(f.balance))}</span>
                 <ChevronRight size={18} color={MUTED} />
               </button>
             )
@@ -194,7 +195,7 @@ function SplitsHome({ splits, events, byId, onBack, onOpen, onNew, onConfirm }: 
                 {s.categoryId && byId.get(s.categoryId) ? (
                   <KindDisc category={byId.get(s.categoryId)} byId={byId} />
                 ) : (
-                  <span className="w-[42px] h-[42px] rounded-full bg-[#E3EFE8] text-[#317352] flex items-center justify-center shrink-0"><Users size={19} /></span>
+                  <span className="w-[42px] h-[42px] rounded-full bg-[var(--f-e3efe8,#e3efe8)] text-accent-ink flex items-center justify-center shrink-0"><Users size={19} /></span>
                 )}
                 <span className="flex flex-col flex-1 min-w-0">
                   <span className="text-[15px] font-semibold truncate" style={{ color: INK }}>{s.place ? `${s.title}, ${s.place}` : s.title}</span>
@@ -301,7 +302,7 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
       />
     )
 
-  const field = 'h-12 w-full rounded-[14px] bg-[#F3F4F1] px-3.5 text-[15px] outline-none focus:ring-2 focus:ring-[#317352]/40'
+  const field = 'h-12 w-full rounded-[14px] bg-bg px-3.5 text-[15px] outline-none focus:ring-2 focus:ring-[#317352]/40'
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={<PageTitle title={head} sub={sub} />} onBack={onBack} className="mb-3" />
@@ -346,7 +347,7 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
       </div>
       <div className="flex flex-wrap gap-2">
         {people.map((p) => (
-          <span key={p.id} className="flex items-center gap-2 h-11 pl-1 pr-2 rounded-[22px] bg-[#fff]">
+          <span key={p.id} className="flex items-center gap-2 h-11 pl-1 pr-2 rounded-[22px] bg-card">
             <Avatar name={p.name} me={p.me} size={34} />
             <span className="text-[15px] font-semibold pr-1" style={{ color: INK }}>{p.name}</span>
             {!p.me && (
@@ -363,7 +364,7 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
           <h2 className={clsx(H2, 'mt-2')}>Who paid?</h2>
           <div className="flex flex-wrap gap-2">
             {people.map((p) => (
-              <button key={p.id} type="button" onClick={() => setPaidBy(p.id)} aria-pressed={paidBy === p.id} className={clsx('h-10 px-4 rounded-[20px] text-[14px] font-semibold', paidBy === p.id ? 'text-[#fff]' : '')} style={paidBy === p.id ? { background: '#317352' } : { background: '#fff', color: INK }}>
+              <button key={p.id} type="button" onClick={() => setPaidBy(p.id)} aria-pressed={paidBy === p.id} className={clsx('h-10 px-4 rounded-[20px] text-[14px] font-semibold', paidBy === p.id ? 'text-[#fff]' : '')} style={paidBy === p.id ? { background: fill('#317352') } : { background: fill('#fff'), color: INK }}>
                 {p.me ? 'You' : p.name}
               </button>
             ))}
@@ -412,7 +413,7 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
                       setTyped({ ...typed, [p.id]: v })
                       setPeople(people.map((x) => (x.id === p.id ? { ...x, value: amountValue(v) } : x)))
                     }}
-                    className="w-[104px] h-10 rounded-[12px] bg-[#F3F4F1] px-3 text-right text-[15px] font-semibold tabular-nums outline-none focus:ring-2 focus:ring-[#317352]/40"
+                    className="w-[104px] h-10 rounded-[12px] bg-bg px-3 text-right text-[15px] font-semibold tabular-nums outline-none focus:ring-2 focus:ring-[#317352]/40"
                     style={{ color: INK }}
                   />
                   {method !== 'exact' && <span className="w-4 text-[13px]" style={{ color: MUTED }}>{method === 'percent' ? '%' : '×'}</span>}
@@ -433,17 +434,17 @@ function SplitEditor({ split, expenseId, past, byId, owner, onBack, onSaved, onD
         </DarkCard>
       )}
 
-      {error && <p role="alert" className="text-[14px] text-[#B9432F]">{error}</p>}
+      {error && <p role="alert" className="text-[14px] text-danger">{error}</p>}
       <Btn size="lg" onClick={save} disabled={busy}>{split ? 'Save' : 'Save and share'}</Btn>
 
       {split && (
         confirmDelete ? (
           <div className="flex gap-2">
             <Btn tone="white" size="lg" className="flex-1" onClick={() => setConfirmDelete(false)}>Keep it</Btn>
-            <Btn tone="white" size="lg" className="flex-1 text-[#B9432F]!" onClick={async () => { await deleteSplit(split.id); onDeleted() }}>Delete split</Btn>
+            <Btn tone="white" size="lg" className="flex-1 text-danger!" onClick={async () => { await deleteSplit(split.id); onDeleted() }}>Delete split</Btn>
           </div>
         ) : (
-          <button type="button" onClick={() => setConfirmDelete(true)} className="h-11 text-[15px] font-semibold text-[#B9432F]">Delete this split</button>
+          <button type="button" onClick={() => setConfirmDelete(true)} className="h-11 text-[15px] font-semibold text-danger">Delete this split</button>
         )
       )}
     </div>
@@ -508,7 +509,7 @@ function AddPeople({ past, current, onBack, onDone }: { past: ReturnType<typeof 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={<PageTitle title="Add people" sub={`${picked.size} picked`} />} onBack={onBack} className="mb-3" />
-      <label className="flex items-center gap-3 h-[50px] rounded-[25px] bg-[#fff] px-4">
+      <label className="flex items-center gap-3 h-[50px] rounded-[25px] bg-card px-4">
         <Search size={19} color={MUTED} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search or type a name" className="flex-1 bg-transparent outline-none text-[16px]" style={{ color: INK }} autoFocus />
       </label>
@@ -516,7 +517,7 @@ function AddPeople({ past, current, onBack, onDone }: { past: ReturnType<typeof 
       {canAddTyped && (
         <Card className="py-2!">
           <button type="button" onClick={() => { toggle({ id: '', name: typed }); setQ('') }} className="w-full flex items-center gap-3 min-h-[56px] text-left">
-            <span className="w-[42px] h-[42px] rounded-full bg-[#E3EFE8] text-[#317352] flex items-center justify-center"><Plus size={19} /></span>
+            <span className="w-[42px] h-[42px] rounded-full bg-[var(--f-e3efe8,#e3efe8)] text-accent-ink flex items-center justify-center"><Plus size={19} /></span>
             <span className="text-[15px] font-semibold" style={{ color: INK }}>Add “{typed}”</span>
           </button>
         </Card>
@@ -567,7 +568,7 @@ function ContactForm({ taken, onAdd }: { taken: Set<string>; onAdd: (p: SplitPer
   const [name, setName] = useState('')
   const [tel, setTel] = useState('')
   const [error, setError] = useState('')
-  const field = 'h-12 w-full min-w-0 rounded-[14px] bg-[#F3F4F1] px-3.5 text-[16px] outline-none focus:ring-2 focus:ring-[#317352]/40'
+  const field = 'h-12 w-full min-w-0 rounded-[14px] bg-bg px-3.5 text-[16px] outline-none focus:ring-2 focus:ring-[#317352]/40'
   function add() {
     const n = name.trim()
     if (!n) return setError('Enter a name, or pick a contact.')
@@ -581,7 +582,7 @@ function ContactForm({ taken, onAdd }: { taken: Set<string>; onAdd: (p: SplitPer
   }
   return (
     <form
-      className="rounded-[22px] bg-[#fff] p-[18px] flex flex-col gap-2.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]"
+      className="rounded-[22px] bg-card p-[18px] flex flex-col gap-2.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]"
       onSubmit={(e) => {
         e.preventDefault()
         add()
@@ -590,8 +591,8 @@ function ContactForm({ taken, onAdd }: { taken: Set<string>; onAdd: (p: SplitPer
       <p className="text-[13px] leading-[1.45]" style={{ color: MUTED }}>Tap Name and choose <span className="font-semibold" style={{ color: INK }}>AutoFill › Contact</span> to fill it from your contacts, or type it in.</p>
       <input name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" aria-label="Name" maxLength={60} className={field} style={{ color: INK }} />
       <input name="tel" type="tel" autoComplete="tel" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="Phone, for WhatsApp (optional)" aria-label="Phone number" maxLength={24} className={field} style={{ color: INK }} />
-      {error && <p role="alert" className="text-[13px] text-[#B9432F]">{error}</p>}
-      <button type="submit" className="h-11 rounded-[22px] bg-[#EDF3EF] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ color: INK }}>
+      {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
+      <button type="submit" className="h-11 rounded-[22px] bg-[var(--f-edf3ef,#edf3ef)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ color: INK }}>
         <Plus size={16} strokeWidth={2} /> Add this person
       </button>
     </form>
@@ -673,10 +674,10 @@ function SplitShare({ split, events, owner, first, onBack }: { split: Split; eve
       <p className="text-[14px] font-medium" style={{ color: MUTED }}>Send to</p>
       <div className="flex flex-wrap gap-2 -mt-1">
         {others.map((p) => (
-          <button key={p.id} type="button" onClick={() => setTo(p.id)} aria-pressed={p.id === person.id} className="flex items-center gap-2 h-11 pl-1 pr-3.5 rounded-[22px] bg-[#fff]" style={p.id === person.id ? { boxShadow: 'inset 0 0 0 2px #317352' } : undefined}>
+          <button key={p.id} type="button" onClick={() => setTo(p.id)} aria-pressed={p.id === person.id} className="flex items-center gap-2 h-11 pl-1 pr-3.5 rounded-[22px] bg-card" style={p.id === person.id ? { boxShadow: 'inset 0 0 0 2px #317352' } : undefined}>
             <Avatar name={p.name} size={34} />
             <span className="text-[15px] font-semibold" style={{ color: INK }}>{p.name}</span>
-            {split.sharedAt?.[p.id] && <Check size={15} color="#317352" />}
+            {split.sharedAt?.[p.id] && <Check size={15} color={ink('#317352')} />}
           </button>
         ))}
       </div>
@@ -689,11 +690,11 @@ function SplitShare({ split, events, owner, first, onBack }: { split: Split; eve
         onChange={(e) => setEdited({ ...edited, [person.id]: e.target.value })}
         rows={12}
         aria-label="Message"
-        className="w-full rounded-[22px] bg-[#fff] p-[18px] text-[15px] leading-[1.5] outline-none focus:ring-2 focus:ring-[#317352]/40 resize-none"
+        className="w-full rounded-[22px] bg-card p-[18px] text-[15px] leading-[1.5] outline-none focus:ring-2 focus:ring-[#317352]/40 resize-none"
         style={{ color: INK }}
       />
       <Card className="flex-row! items-center gap-3!">
-        <span className="w-[42px] h-[42px] rounded-full bg-[#E3EFE8] text-[#317352] flex items-center justify-center shrink-0"><Eye size={19} /></span>
+        <span className="w-[42px] h-[42px] rounded-full bg-[var(--f-e3efe8,#e3efe8)] text-accent-ink flex items-center justify-center shrink-0"><Eye size={19} /></span>
         <span className="flex flex-col min-w-0">
           <span className="text-[15px] font-semibold" style={{ color: INK }}>What {person.name} will see</span>
           <span className="text-[13px] leading-[1.4]" style={{ color: MUTED }}>Their share, who was there and the bill total. Not your other money.</span>
@@ -720,14 +721,14 @@ function SplitShare({ split, events, owner, first, onBack }: { split: Split; eve
           <div className={clsx('grid gap-2.5', picture && 'grid-cols-2')}>
             {copyButton}
             {picture && (
-              <a href={picture.url} download="split.png" className="flex items-center justify-center gap-2 h-[50px] rounded-[25px] bg-[#fff] text-[16px] font-semibold" style={{ color: INK }}>
+              <a href={picture.url} download="split.png" className="flex items-center justify-center gap-2 h-[50px] rounded-[25px] bg-card text-[16px] font-semibold" style={{ color: INK }}>
                 <Download size={18} /> Save picture
               </a>
             )}
           </div>
         </>
       )}
-      {shareError && <p role="alert" className="text-[14px] text-[#B9432F]">{shareError}</p>}
+      {shareError && <p role="alert" className="text-[14px] text-danger">{shareError}</p>}
     </div>
   )
 }
@@ -741,7 +742,7 @@ function WhatsAppLink({ message, phone, onOpen, white, children }: { message: st
       rel="noreferrer"
       onClick={onOpen}
       className="flex items-center justify-center gap-2 h-[50px] rounded-[25px] text-[16px] font-semibold"
-      style={white ? { background: '#fff', color: INK } : { background: '#317352', color: '#fff' }}
+      style={white ? { background: fill('#fff'), color: INK } : { background: fill('#317352'), color: '#fff' }}
     >
       <MessageCircle size={19} /> {children}
     </a>
@@ -804,7 +805,7 @@ function SplitDetail({ split, events, owner, onBack, onEdit, onShare, onConfirm 
         {pieces.length > 0 && (
           <div className="flex gap-1 mt-2" role="img" aria-label={`${sum.done} of ${sum.owing} paid`}>
             {pieces.map((k, i) => (
-              <span key={i} className="flex-1 h-2.5 rounded-[5px]" style={{ background: k === 'received' ? '#fff' : k === 'says_paid' ? '#A9C4F5' : 'rgba(255,255,255,0.2)' }} />
+              <span key={i} className="flex-1 h-2.5 rounded-[5px]" style={{ background: k === 'received' ? fill('#fff') : k === 'says_paid' ? '#A9C4F5' : 'rgba(255,255,255,0.2)' }} />
             ))}
           </div>
         )}

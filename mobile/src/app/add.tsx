@@ -24,6 +24,7 @@ import { DragList } from '@/components/DragList'
 import { CategoryForm } from '@/components/sections/Categories'
 import { useMonth } from '@/lib/month'
 import { FONT } from '@/theme'
+import { fill, ink } from '@shared/lib/tones'
 
 const TYPES: { value: ExpenseType; label: string; hint: string; icon: LucideIcon }[] = [
   { value: 'need', label: 'Need', hint: 'Essentials like rent, food, bills and fuel', icon: Home },
@@ -222,13 +223,13 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
 
   const amountBig = (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' }}>
-      <Txt weight="semibold" size={60} color={amount ? V2.ink : '#9AA59F'} style={{ letterSpacing: -3, lineHeight: 66 }}>{getCurrency().symbol.trim()}</Txt>
+      <Txt weight="semibold" size={60} color={amount ? V2.ink : ink('#9AA59F')} style={{ letterSpacing: -3, lineHeight: 66 }}>{getCurrency().symbol.trim()}</Txt>
       <TextInput
         value={amount}
         onChangeText={(v) => setAmount(v.replace(/[^0-9.]/g, ''))}
         keyboardType="decimal-pad"
         placeholder="0"
-        placeholderTextColor="#9AA59F"
+        placeholderTextColor={ink('#9AA59F')}
         autoFocus={!isEdit && !template && !p.amount}
         accessibilityLabel="Amount"
         style={[NO_OUTLINE, { fontFamily: FONT.semibold, fontSize: 60, letterSpacing: -3, color: V2.ink, width: Math.min(300, 8 + Math.max(1, amount.length) * 36), paddingVertical: 0, fontVariant: ['tabular-nums'] }]}
@@ -242,13 +243,13 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
         <Label>Note</Label>
         <Field value={note} onChangeText={setNote} placeholder="Add a note" accessibilityLabel="Note" />
         {showSuggestion && (
-          <Pressable onPress={applySuggestion} accessibilityRole="button" style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 18, backgroundColor: '#E3EFE8', opacity: pressed ? 0.85 : 1 })}>
-            <Sparkles size={18} color={V2.green} />
+          <Pressable onPress={applySuggestion} accessibilityRole="button" style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 18, backgroundColor: fill('#E3EFE8'), opacity: pressed ? 0.85 : 1 })}>
+            <Sparkles size={18} color={V2.greenInk} />
             <View style={{ flex: 1 }}>
               <Txt weight="semibold" size={14}>{`${suggestedCategory!.name} · ${PAYMENT_METHOD_LABELS[suggestion!.paymentMethod]}`}</Txt>
               <Txt size={13} color={V2.muted}>Like before. Tap to fill it in.</Txt>
             </View>
-            <Txt weight="semibold" size={14} color={V2.green}>Use</Txt>
+            <Txt weight="semibold" size={14} color={V2.greenInk}>Use</Txt>
           </Pressable>
         )}
       </View>
@@ -310,13 +311,13 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
               }}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              style={({ pressed }) => ({ width: '48.5%', flexGrow: 1, minHeight: 168, borderRadius: 22, padding: 16, paddingBottom: 20, backgroundColor: selected ? V2.green : V2.white, borderWidth: 2, borderColor: preset ? k.ink : 'transparent', boxShadow: selected ? undefined : V2.shadow, transform: [{ scale: pressed ? 0.98 : 1 }] })}
+              style={({ pressed }) => ({ width: '48.5%', flexGrow: 1, minHeight: 168, borderRadius: 22, padding: 16, paddingBottom: 20, backgroundColor: selected ? V2.green : V2.card, borderWidth: 2, borderColor: preset ? k.ink : 'transparent', boxShadow: selected ? undefined : V2.shadow, transform: [{ scale: pressed ? 0.98 : 1 }] })}
             >
               {suggestedHere && <Txt weight="semibold" size={13} color={selected ? '#FDE6BC' : k.ink} style={{ position: 'absolute', top: 12, right: 14 }}>Suggested</Txt>}
               <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? V2.greenDeep : k.tint }}>
-                <Icon size={21} color={selected ? V2.white : k.ink} strokeWidth={1.8} />
+                <Icon size={21} color={selected ? V2.onGreen : k.ink} strokeWidth={1.8} />
               </View>
-              <Txt weight="semibold" size={19} color={selected ? V2.white : V2.ink} style={{ marginTop: 16 }}>{x.label}</Txt>
+              <Txt weight="semibold" size={19} color={selected ? V2.onGreen : V2.ink} style={{ marginTop: 16 }}>{x.label}</Txt>
               <Txt size={14} color={selected ? V2.greenPale : V2.muted} style={{ marginTop: 4, lineHeight: 19 }}>{x.hint}</Txt>
             </Pressable>
           )
@@ -337,15 +338,15 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
             onPress={() => setAccountId(on ? undefined : a.id)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={({ pressed }) => ({ minHeight: 64, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: on ? V2.green : V2.white, boxShadow: on ? undefined : V2.shadow, transform: [{ scale: pressed ? 0.99 : 1 }] })}
+            style={({ pressed }) => ({ minHeight: 64, paddingVertical: 12, paddingHorizontal: 18, borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: on ? V2.green : V2.card, boxShadow: on ? undefined : V2.shadow, transform: [{ scale: pressed ? 0.99 : 1 }] })}
           >
             {on && <GreenFill radius={22} />}
-            <View><Icon size={22} color={on ? V2.white : V2.ink} strokeWidth={1.8} /></View>
+            <View><Icon size={22} color={on ? V2.onGreen : V2.ink} strokeWidth={1.8} /></View>
             <View style={{ flex: 1 }}>
-              <Txt weight="semibold" size={16} color={on ? V2.white : V2.ink}>{a.label}</Txt>
+              <Txt weight="semibold" size={16} color={on ? V2.onGreen : V2.ink}>{a.label}</Txt>
               {(a.bankName || a.last4) && <Txt size={13} color={on ? V2.greenPale : V2.muted} numberOfLines={1}>{[a.bankName, a.last4 ? `ending ${a.last4}` : null].filter(Boolean).join(', ')}</Txt>}
             </View>
-            {on && <View><Check size={20} color={V2.white} /></View>}
+            {on && <View><Check size={20} color={V2.onGreen} /></View>}
           </Pressable>
         )
       })}
@@ -378,10 +379,10 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
             const on = method === pm
             const Icon = PAYMENT_METHOD_ICONS[pm] as unknown as LucideIcon
             return (
-              <Pressable key={pm} onPress={() => pickMethod(pm)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ height: 44, paddingLeft: 14, paddingRight: 16, borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? V2.green : V2.white }}>
+              <Pressable key={pm} onPress={() => pickMethod(pm)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ height: 44, paddingLeft: 14, paddingRight: 16, borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? V2.green : V2.card }}>
                 {on && <GreenFill radius={22} />}
-                <View><Icon size={17} color={on ? V2.white : V2.ink} strokeWidth={1.8} /></View>
-                <Txt weight={on ? 'semibold' : 'medium'} size={14} color={on ? V2.white : V2.ink}>{PAYMENT_METHOD_LABELS[pm]}</Txt>
+                <View><Icon size={17} color={on ? V2.onGreen : V2.ink} strokeWidth={1.8} /></View>
+                <Txt weight={on ? 'semibold' : 'medium'} size={14} color={on ? V2.onGreen : V2.ink}>{PAYMENT_METHOD_LABELS[pm]}</Txt>
               </Pressable>
             )
           })}
@@ -432,10 +433,10 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
                 }}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 22, backgroundColor: on ? '#E3EFE8' : V2.white, boxShadow: on ? undefined : V2.shadow }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 14, borderRadius: 22, backgroundColor: on ? fill('#E3EFE8') : V2.card, boxShadow: on ? undefined : V2.shadow }}
               >
                 <View style={{ width: 22, height: 22, borderRadius: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? V2.green : 'transparent', borderWidth: on ? 0 : 1.5, borderColor: V2.muted }}>
-                  {on && <Check size={15} color={V2.white} strokeWidth={3} />}
+                  {on && <Check size={15} color={V2.onGreen} strokeWidth={3} />}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Txt weight="semibold" size={16}>{e.notes || 'Reimbursable expense'}</Txt>
@@ -465,8 +466,8 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
       {fitting.length > 0 && (
         <View>
           <Label>Received in</Label>
-          <Pressable onPress={() => setAccountPicker(true)} accessibilityRole="button" accessibilityLabel="Received in" style={{ height: 56, borderRadius: 18, backgroundColor: V2.white, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <Txt weight={accountId ? 'medium' : 'regular'} size={16} color={accountId ? V2.ink : '#6F7A73'} numberOfLines={1} style={{ flex: 1 }}>{fitting.find((a) => a.id === accountId)?.label ?? 'Optional'}</Txt>
+          <Pressable onPress={() => setAccountPicker(true)} accessibilityRole="button" accessibilityLabel="Received in" style={{ height: 56, borderRadius: 18, backgroundColor: V2.card, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Txt weight={accountId ? 'medium' : 'regular'} size={16} color={accountId ? V2.ink : ink('#6F7A73')} numberOfLines={1} style={{ flex: 1 }}>{fitting.find((a) => a.id === accountId)?.label ?? 'Optional'}</Txt>
             <ChevronDown size={18} color={V2.muted} />
           </Pressable>
         </View>
@@ -507,7 +508,7 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
             onClose={() => goBack()}
             right={
               isEdit ? (
-                <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel="Delete" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: V2.white, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel="Delete" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: V2.card, alignItems: 'center', justifyContent: 'center' }}>
                   <Trash2 size={18} color={V2.over} strokeWidth={1.8} />
                 </Pressable>
               ) : undefined
@@ -515,9 +516,9 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
           />
 
           {editing && (
-            <Pressable onPress={() => router.replace({ pathname: '/splits', params: { expense: editing.id } })} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, backgroundColor: V2.white, padding: 14, opacity: pressed ? 0.85 : 1 })}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F3DCE1', alignItems: 'center', justifyContent: 'center' }}>
-                <Users size={18} color="#A3445A" strokeWidth={1.8} />
+            <Pressable onPress={() => router.replace({ pathname: '/splits', params: { expense: editing.id } })} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 22, backgroundColor: V2.card, padding: 14, opacity: pressed ? 0.85 : 1 })}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: fill('#F3DCE1'), alignItems: 'center', justifyContent: 'center' }}>
+                <Users size={18} color={ink('#A3445A')} strokeWidth={1.8} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt weight="semibold" size={15}>Split with friends</Txt>
@@ -547,12 +548,12 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
 
           {done && (
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 44, borderRadius: 22, backgroundColor: V2.green }}>
-              <Txt size={14} color={V2.white} numberOfLines={1} style={{ flex: 1 }}>{done}</Txt>
+              <Txt size={14} color={V2.onGreen} numberOfLines={1} style={{ flex: 1 }}>{done}</Txt>
             </View>
           )}
 
           {pausing && (
-            <View style={{ backgroundColor: V2.white, borderRadius: 22, padding: 18, boxShadow: V2.shadow }}>
+            <View style={{ backgroundColor: V2.card, borderRadius: 22, padding: 18, boxShadow: V2.shadow }}>
               <Txt weight="semibold" size={19}>Count the cost</Txt>
               <Txt size={14} color={V2.muted} style={{ marginTop: 4 }}>{`${formatCurrency(value)} is a large want. Pause before you save it.`}</Txt>
               <Txt size={14} color={KIND_COLOR.giving.ink} style={{ marginTop: 10, lineHeight: 20 }}>{`“${VERSES.countCost.text}” ${VERSES.countCost.ref}`}</Txt>
@@ -615,10 +616,10 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
 
 function YesNo({ label, icon: Icon, on, onPress }: { label: string; icon: LucideIcon; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={({ pressed }) => ({ flex: 1, height: 54, borderRadius: 27, overflow: 'hidden', backgroundColor: on ? V2.green : V2.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={({ pressed }) => ({ flex: 1, height: 54, borderRadius: 27, overflow: 'hidden', backgroundColor: on ? V2.green : V2.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       {on && <GreenFill radius={27} />}
-      <View><Icon size={18} color={on ? V2.white : V2.ink} strokeWidth={2.2} /></View>
-      <Txt weight="semibold" size={16} color={on ? V2.white : V2.ink}>{label}</Txt>
+      <View><Icon size={18} color={on ? V2.onGreen : V2.ink} strokeWidth={2.2} /></View>
+      <Txt weight="semibold" size={16} color={on ? V2.onGreen : V2.ink}>{label}</Txt>
     </Pressable>
   )
 }
@@ -634,9 +635,9 @@ function PlanPicker({ plans, value, onChange, title }: { plans: SavingsPlan[]; v
         {open.map((x) => {
           const on = value === x.id
           return (
-            <Pressable key={x.id} onPress={() => onChange(on ? undefined : x.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, overflow: 'hidden', justifyContent: 'center', backgroundColor: on ? V2.green : V2.white }}>
+            <Pressable key={x.id} onPress={() => onChange(on ? undefined : x.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, overflow: 'hidden', justifyContent: 'center', backgroundColor: on ? V2.green : V2.card }}>
               {on && <GreenFill radius={22} />}
-              <Txt weight={on ? 'semibold' : 'medium'} size={14} color={on ? V2.white : V2.ink}>{x.name}</Txt>
+              <Txt weight={on ? 'semibold' : 'medium'} size={14} color={on ? V2.onGreen : V2.ink}>{x.name}</Txt>
             </Pressable>
           )
         })}
@@ -679,7 +680,7 @@ function Frequent({ m, onSaved }: { m: ReturnType<typeof useMonth>; onSaved: (te
             }}
             accessibilityRole="button"
             accessibilityLabel={`Add ${formatCurrency(f.amount)} ${f.label} again, today`}
-            style={({ pressed }) => ({ height: 54, paddingLeft: 12, paddingRight: 16, borderRadius: 27, backgroundColor: V2.white, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}
+            style={({ pressed }) => ({ height: 54, paddingLeft: 12, paddingRight: 16, borderRadius: 27, backgroundColor: V2.card, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}
           >
             <CatIcon category={m.byId.get(f.template.categoryId)} color={V2.ink} />
             <View>
@@ -734,9 +735,9 @@ function CategoryCards({ categories: saved, byId: savedById, value, onPick, line
       >
         Where did it go?
       </StepTitle>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 18, borderRadius: 25, backgroundColor: V2.white, marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 18, borderRadius: 25, backgroundColor: V2.card, marginBottom: 12 }}>
         <Search size={18} color={V2.muted} />
-        <TextInput value={query} onChangeText={setQuery} editable={!ordering} placeholder="Search categories" placeholderTextColor="#6F7A73" accessibilityLabel="Search categories" autoCorrect={false} style={[NO_OUTLINE, { flex: 1, fontFamily: FONT.regular, fontSize: 15, color: V2.ink, height: 50 }]} />
+        <TextInput value={query} onChangeText={setQuery} editable={!ordering} placeholder="Search categories" placeholderTextColor={ink('#6F7A73')} accessibilityLabel="Search categories" autoCorrect={false} style={[NO_OUTLINE, { flex: 1, fontFamily: FONT.regular, fontSize: 15, color: V2.ink, height: 50 }]} />
         {!!query && (
           <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10}>
             <X size={16} color={V2.muted} />
@@ -745,13 +746,13 @@ function CategoryCards({ categories: saved, byId: savedById, value, onPick, line
       </View>
 
       {ordering ? (
-        <View style={{ backgroundColor: V2.white, borderRadius: 22, paddingVertical: 6, boxShadow: V2.shadow }}>
+        <View style={{ backgroundColor: V2.card, borderRadius: 22, paddingVertical: 6, boxShadow: V2.shadow }}>
           <DragList
             items={tree}
             keyOf={(n) => n.category.id}
             onReorder={(next) => categoryRepo.reorder(next.map((n) => n.category.id)).catch(() => undefined)}
             renderItem={(n, handle) => (
-              <View style={{ height: 50, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: V2.white }}>
+              <View style={{ height: 50, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: V2.card }}>
                 <CatIcon category={n.category} color={V2.ink} />
                 <Txt weight="medium" size={16} numberOfLines={1} style={{ flex: 1 }}>{n.category.name}</Txt>
                 <View {...handle} accessibilityLabel={`Drag ${n.category.name} to reorder`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12, cursor: 'grab' } as never}>
@@ -767,7 +768,7 @@ function CategoryCards({ categories: saved, byId: savedById, value, onPick, line
             <View style={{ borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: V2.dashed, paddingHorizontal: 16, paddingVertical: 22, alignItems: 'center', gap: 12 }}>
               <Txt size={14} color={V2.muted} style={{ textAlign: 'center' }}>{`No category matches “${query.trim()}”.`}</Txt>
               <Pressable onPress={() => setAdding({})} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 22, backgroundColor: V2.green, justifyContent: 'center' }}>
-                <Txt weight="semibold" size={14} color={V2.white}>{`Create “${query.trim()}”`}</Txt>
+                <Txt weight="semibold" size={14} color={V2.onGreen}>{`Create “${query.trim()}”`}</Txt>
               </Pressable>
             </View>
           )}
@@ -779,7 +780,7 @@ function CategoryCards({ categories: saved, byId: savedById, value, onPick, line
             const selected = value === c.id || !!chosenKid
             const kind = KIND_COLOR[categoryKind(c, byId)]
             return (
-              <View key={c.id} style={{ borderRadius: 22, backgroundColor: selected ? V2.green : V2.white, boxShadow: selected ? undefined : V2.shadow }}>
+              <View key={c.id} style={{ borderRadius: 22, backgroundColor: selected ? V2.green : V2.card, boxShadow: selected ? undefined : V2.shadow }}>
                 <Pressable
                   onPress={() => (hasKids ? !tokens.length && setOpenId(isOpen ? '' : c.id) : onPick(c))}
                   accessibilityRole="button"
@@ -788,14 +789,14 @@ function CategoryCards({ categories: saved, byId: savedById, value, onPick, line
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? V2.greenDeep : kind.tint }}>
-                      <CatIcon category={c} color={selected ? V2.white : kind.ink} />
+                      <CatIcon category={c} color={selected ? V2.onGreen : kind.ink} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Txt weight="semibold" size={16} color={selected ? V2.white : V2.ink}>{c.name}</Txt>
+                      <Txt weight="semibold" size={16} color={selected ? V2.onGreen : V2.ink}>{c.name}</Txt>
                       {chosenKid && <Txt size={13} color={V2.greenPale} numberOfLines={1}>{chosenKid.name}</Txt>}
                     </View>
                     {line && <LeftText line={line} selected={selected} />}
-                    {hasKids && <ChevronDown size={18} color={selected ? V2.white : V2.muted} style={{ transform: [{ scaleY: isOpen ? -1 : 1 }] }} />}
+                    {hasKids && <ChevronDown size={18} color={selected ? V2.onGreen : V2.muted} style={{ transform: [{ scaleY: isOpen ? -1 : 1 }] }} />}
                   </View>
                   {line && <CardBar line={line} amount={amount} selected={selected} />}
                 </Pressable>
@@ -848,9 +849,9 @@ function CategoryCards({ categories: saved, byId: savedById, value, onPick, line
 
 /** The dashed pill after the choices: makes a new sub-category without leaving the expense. */
 function AddKindChip({ dark, group, onPress }: { dark: boolean; group: string; onPress: () => void }) {
-  const fg = dark ? V2.white : V2.ink
+  const fg = dark ? V2.onGreen : V2.ink
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add sub-category to ${group}`} style={({ pressed }) => ({ height: 44, paddingHorizontal: 15, borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: dark ? '#A9CDB9' : '#AEBBB3', flexDirection: 'row', alignItems: 'center', gap: 7, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Add sub-category to ${group}`} style={({ pressed }) => ({ height: 44, paddingHorizontal: 15, borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: dark ? '#A9CDB9' : fill('#AEBBB3'), flexDirection: 'row', alignItems: 'center', gap: 7, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <Plus size={17} color={fg} />
       <Txt weight="medium" size={14} color={fg}>Add sub-category</Txt>
     </Pressable>
@@ -858,9 +859,9 @@ function AddKindChip({ dark, group, onPress }: { dark: boolean; group: string; o
 }
 
 function KindChip({ on, dark, onPress, label, category }: { on: boolean; dark: boolean; onPress: () => void; label: string; category?: Category }) {
-  const fg = on ? V2.ink : dark ? V2.white : V2.ink
+  const fg = on ? V2.ink : dark ? V2.onGreen : V2.ink
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={({ pressed }) => ({ height: 44, paddingHorizontal: 15, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: on ? V2.white : dark ? V2.greenDeep : V2.chip, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={({ pressed }) => ({ height: 44, paddingHorizontal: 15, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: on ? V2.card : dark ? V2.greenDeep : V2.chip, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       {category && <CatIcon category={category} size={17} color={fg} />}
       <Txt weight="medium" size={14} color={fg}>{label}</Txt>
     </Pressable>
@@ -876,7 +877,7 @@ function LeftText({ line, selected }: { line: BudgetLine; selected: boolean }) {
 function CardBar({ line, amount, selected }: { line: BudgetLine; amount: number; selected: boolean }) {
   const used = Math.min(100, line.limit > 0 ? (line.spent / line.limit) * 100 : 100)
   const after = line.remaining - amount
-  const fill = selected ? V2.white : line.remaining < 0 ? V2.over : line.status === 'warning' ? V2.close : V2.green
+  const fill = selected ? V2.onGreen : line.remaining < 0 ? V2.over : line.status === 'warning' ? V2.close : V2.green
   const sub = selected ? V2.greenPale : V2.muted
   return (
     <View style={{ marginTop: 12 }}>

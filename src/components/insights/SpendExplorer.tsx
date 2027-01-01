@@ -24,6 +24,7 @@ import {
 } from '../../lib/explorer'
 import { Card as V2Card, GREEN, KindDisc, ListRow, RING_COLORS, RING_OTHER, Seg } from './v2'
 import { Ring } from './AnalyticsPages'
+import { fill, ink } from '../../lib/tones'
 
 type Mode = 'line' | 'bar' | 'ring'
 const W = 340
@@ -80,7 +81,7 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
     if (by === 'category') return <KindDisc category={categoryMap.get(key)} byId={categoryMap} />
     const I = key.startsWith('a:') ? Landmark : PAYMENT_METHOD_ICONS[key.slice(2) as PaymentMethod]
     return (
-      <span className="w-[42px] h-[42px] rounded-full bg-[#EDF3EF] text-[#317352] flex items-center justify-center shrink-0">{I ? <I size={19} strokeWidth={1.8} /> : null}</span>
+      <span className="w-[42px] h-[42px] rounded-full bg-[var(--f-edf3ef,#edf3ef)] text-accent-ink flex items-center justify-center shrink-0">{I ? <I size={19} strokeWidth={1.8} /> : null}</span>
     )
   }
 
@@ -102,10 +103,10 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
       <V2Card gap={12}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1 min-w-0">
-            <span className="text-[14px] text-[#5B655F] truncate">{title}</span>
-            <span className="text-[34px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1F2D27] tabular-nums">{formatCurrency(spent)}</span>
+            <span className="text-[14px] text-secondary truncate">{title}</span>
+            <span className="text-[34px] font-semibold leading-[1.05] tracking-[-0.045em] text-white tabular-nums">{formatCurrency(spent)}</span>
           </div>
-          <div role="tablist" aria-label="Chart" className="flex gap-[2px] p-1 rounded-[26px] bg-[#EDF3EF] shrink-0">
+          <div role="tablist" aria-label="Chart" className="flex gap-[2px] p-1 rounded-[26px] bg-[var(--f-edf3ef,#edf3ef)] shrink-0">
             {([
               ['line', ChartSpline, 'Line chart'],
               ['bar', ChartColumn, 'Bar chart'],
@@ -119,21 +120,21 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
                 aria-label={label}
                 onClick={() => setMode(m)}
                 className="w-11 h-11 rounded-full flex items-center justify-center transition-colors duration-[var(--duration-fast)]"
-                style={{ background: mode === m ? GREEN : '#fff', color: mode === m ? '#fff' : '#5B655F' }}
+                style={{ background: mode === m ? GREEN : fill('#fff'), color: mode === m ? '#fff' : ink('#5B655F') }}
               >
                 <Icon size={19} strokeWidth={1.8} />
               </button>
             ))}
           </div>
         </div>
-        {mode === 'bar' && <p className="text-[14px] font-medium text-[#1F2D27]">{avgLabel}</p>}
+        {mode === 'bar' && <p className="text-[14px] font-medium text-white">{avgLabel}</p>}
         {mode === 'line' && period !== 'MAX' && (
-          <p className={clsx('text-[14px] font-medium inline-flex items-center gap-0.5', diff > 0 ? 'text-[#9A5018]' : 'text-[#317352]')}>
+          <p className={clsx('text-[14px] font-medium inline-flex items-center gap-0.5', diff > 0 ? 'text-[var(--i-9a5018,#9a5018)]' : 'text-accent-ink')}>
             {diff > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
             {formatCurrency(Math.abs(Math.round(diff)))} {diff > 0 ? 'more' : 'less'} than {BEFORE_LABEL[period]}
           </p>
         )}
-        {mode === 'ring' && <p className="text-[14px] font-medium text-[#1F2D27]">{range.label}</p>}
+        {mode === 'ring' && <p className="text-[14px] font-medium text-white">{range.label}</p>}
 
         <div>
           {mode === 'bar' && <Bars bars={bars} />}
@@ -146,35 +147,35 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
 
       {picked ? (
         <section className="flex flex-col gap-3 fp-wide-card">
-          <div className="flex items-center gap-3 rounded-[22px] bg-[#fff] p-3.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
+          <div className="flex items-center gap-3 rounded-[22px] bg-card p-3.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
             <span className="shrink-0">{discOf(picked.by, picked.key)}</span>
             <span className="flex-1 min-w-0">
-              <span className="block text-[16px] font-semibold text-[#1F2D27] truncate">{title}</span>
-              <span className="block text-[13px] text-[#5B655F]">{inside.length} transaction{inside.length === 1 ? '' : 's'}</span>
+              <span className="block text-[16px] font-semibold text-white truncate">{title}</span>
+              <span className="block text-[13px] text-secondary">{inside.length} transaction{inside.length === 1 ? '' : 's'}</span>
             </span>
-            <button type="button" onClick={() => setPicked(null)} className="h-11 px-4 rounded-full bg-[#EDF3EF] text-[#1F2D27] text-[14px] font-semibold">
+            <button type="button" onClick={() => setPicked(null)} className="h-11 px-4 rounded-full bg-[var(--f-edf3ef,#edf3ef)] text-white text-[14px] font-semibold">
               Clear
             </button>
           </div>
           {byDay(inside).map((d) => (
             <div key={d.date}>
               <div className="flex items-center justify-between mt-2 mb-0.5">
-                <span className="text-[15px] font-semibold text-[#1F2D27]">{d.label}</span>
-                <span className="text-[14px] text-[#5B655F] tabular-nums">−{formatCurrency(d.total)}</span>
+                <span className="text-[15px] font-semibold text-white">{d.label}</span>
+                <span className="text-[14px] text-secondary tabular-nums">−{formatCurrency(d.total)}</span>
               </div>
               {d.items.map((e) => (
                 <TxnRow key={e.id} e={e} categoryMap={categoryMap} sub={e.notes || (e.accountId ? accountMap.get(e.accountId)?.label : PAYMENT_METHOD_LABELS[e.paymentMethod]) || ''} onClick={() => onSelect(e)} />
               ))}
             </div>
           ))}
-          {inside.length === 0 && <p className="text-[14px] text-[#5B655F] text-center py-6">Nothing spent here in this time.</p>}
+          {inside.length === 0 && <p className="text-[14px] text-secondary text-center py-6">Nothing spent here in this time.</p>}
         </section>
       ) : (
         <section className="flex flex-col gap-3 fp-wide-card">
           <Seg
             label="Group by"
             value={group}
-            className="lg:!bg-[#EDF3EF]"
+            className="lg:!bg-[var(--f-edf3ef,#edf3ef)]"
             onChange={(g) => {
               setGroup(g)
               setShowAll(false)
@@ -193,10 +194,10 @@ export function SpendExplorer({ expenses, month, categories, accounts, onSelect 
               : rows.slice(0, showAll ? undefined : 5).map((r) => (
                   <ListRow key={r.key} icon={discOf(group, r.key)} name={nameOf(group, r.key)} sub={`${r.count} transaction${r.count === 1 ? '' : 's'}`} amount={`−${formatCurrency(r.amount)}`} amountSub={`${r.pct}%`} onClick={() => pick(group, r.key)} />
                 ))}
-            {inside.length === 0 && <p className="text-[14px] text-[#5B655F] text-center py-6">Nothing spent in this time.</p>}
+            {inside.length === 0 && <p className="text-[14px] text-secondary text-center py-6">Nothing spent in this time.</p>}
           </div>
           {listCount > 5 && (
-            <button type="button" onClick={() => setShowAll((v) => !v)} className="h-14 rounded-[28px] bg-[#fff] text-[#1F2D27] text-[17px] font-semibold tracking-[-0.01em] active:scale-[0.98] transition-transform">
+            <button type="button" onClick={() => setShowAll((v) => !v)} className="h-14 rounded-[28px] bg-card text-white text-[17px] font-semibold tracking-[-0.01em] active:scale-[0.98] transition-transform">
               {showAll ? 'See less' : 'See all'}
             </button>
           )}
@@ -234,15 +235,15 @@ function Bars({ bars }: { bars: ReturnType<typeof buckets> }) {
         const on = i === sel && b.total > 0
         return (
           <button key={i} type="button" onClick={() => setTapped(i)} aria-pressed={on} aria-label={`${b.label}: ${formatCurrency(b.total)}`} className="flex flex-col items-center justify-end gap-2 h-[200px] min-w-0">
-            <span className={clsx('text-[12px] font-semibold text-[#1F2D27] whitespace-nowrap', !on && 'invisible')}>{formatCurrencyCompact(b.total).replace(/\.\d+/, '')}</span>
+            <span className={clsx('text-[12px] font-semibold text-white whitespace-nowrap', !on && 'invisible')}>{formatCurrencyCompact(b.total).replace(/\.\d+/, '')}</span>
             <motion.span
               className="block rounded-[10px]"
-              style={{ width: 'min(30px, 70%)', background: on ? GREEN : b.future ? '#EEF2EF' : '#CBDED3' }}
+              style={{ width: 'min(30px, 70%)', background: on ? GREEN : b.future ? fill('#EEF2EF') : fill('#CBDED3') }}
               initial={{ height: 6 }}
               animate={{ height: Math.max(6, Math.round((b.total / max) * 150)) }}
               transition={{ duration: 0.4, delay: i * 0.02, ease: [0.22, 1, 0.36, 1] }}
             />
-            <span className={clsx('text-[12px] whitespace-nowrap', on ? 'font-semibold text-[#1F2D27]' : 'text-[#5B655F]', i % every !== 0 && !on && 'invisible')}>{b.label}</span>
+            <span className={clsx('text-[12px] whitespace-nowrap', on ? 'font-semibold text-white' : 'text-secondary', i % every !== 0 && !on && 'invisible')}>{b.label}</span>
           </button>
         )
       })}
@@ -265,9 +266,9 @@ function Line({ data, compare }: { data: ReturnType<typeof runningTotals>; compa
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`Running total ${formatCurrency(lastV)}`}>
       {[0.25, 0.5, 0.75, 1].map((f) => (
-        <line key={f} x1={0} x2={W} y1={base - f * (base - top)} y2={base - f * (base - top)} stroke="#EDF0EC" strokeWidth={1} />
+        <line key={f} x1={0} x2={W} y1={base - f * (base - top)} y2={base - f * (base - top)} stroke={fill('#EDF0EC')} strokeWidth={1} />
       ))}
-      {compare && <path d={path(data.previous)} fill="none" stroke="#C5D1CA" strokeWidth={1.5} />}
+      {compare && <path d={path(data.previous)} fill="none" stroke={fill('#C5D1CA')} strokeWidth={1.5} />}
       <motion.path
         d={path(data.current)}
         fill="none"
@@ -279,10 +280,10 @@ function Line({ data, compare }: { data: ReturnType<typeof runningTotals>; compa
         animate={{ pathLength: 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
       />
-      <line x1={0} x2={W} y1={y(lastV)} y2={y(lastV)} stroke="#C5D1CA" strokeDasharray="3 4" />
-      <circle cx={x(lastI)} cy={y(lastV)} r={5} fill="#fff" stroke={GREEN} strokeWidth={2.4} />
-      <text x={2} y={H - 6} fontSize={11} fill="#5B655F">{data.startLabel}</text>
-      <text x={W - 2} y={H - 6} fontSize={11} textAnchor="end" fill="#5B655F">{data.endLabel}</text>
+      <line x1={0} x2={W} y1={y(lastV)} y2={y(lastV)} stroke={fill('#C5D1CA')} strokeDasharray="3 4" />
+      <circle cx={x(lastI)} cy={y(lastV)} r={5} fill={fill('#fff')} stroke={GREEN} strokeWidth={2.4} />
+      <text x={2} y={H - 6} fontSize={11} fill={fill('#5B655F')}>{data.startLabel}</text>
+      <text x={W - 2} y={H - 6} fontSize={11} textAnchor="end" fill={fill('#5B655F')}>{data.endLabel}</text>
     </svg>
   )
 }
@@ -296,8 +297,8 @@ function ExploreRing({ rows, spent }: { rows: ReturnType<typeof groupRows>; spen
     <div className="relative mx-auto w-[210px] h-[210px]">
       <Ring parts={parts} total={spent} size={210} />
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[24px] font-semibold tracking-[-0.04em] text-[#1F2D27] tabular-nums">{formatCurrencyCompact(spent)}</span>
-        <span className="text-[13px] text-[#5B655F]">Total spent</span>
+        <span className="text-[24px] font-semibold tracking-[-0.04em] text-white tabular-nums">{formatCurrencyCompact(spent)}</span>
+        <span className="text-[13px] text-secondary">Total spent</span>
       </div>
     </div>
   )

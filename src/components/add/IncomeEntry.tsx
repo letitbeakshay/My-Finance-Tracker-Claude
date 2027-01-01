@@ -40,7 +40,7 @@ export function IncomeEntry({
       {/* Beside the form on computers, where an expense shows its preview. */}
       <aside className="hidden lg:block w-[300px] xl:w-[360px] shrink-0 pt-[92px] pb-7 pr-5 xl:pr-0 overflow-y-auto">
         <StepTitle>First fruits</StepTitle>
-        <div className="rounded-[22px] bg-[#E9E5F8] p-[18px] flex flex-col gap-3">
+        <div className="rounded-[22px] bg-[var(--f-e9e5f8,#e9e5f8)] p-[18px] flex flex-col gap-3">
           {(settings?.givingPercent ?? 10) > 0 && <p className="text-[15px] leading-[1.5] text-white">When you save it, we show you {settings?.givingPercent ?? 10}% of this income to give first. Money paid back to you is not counted.</p>}
           <p className="text-[14px] leading-[1.5] text-secondary">“{VERSES.firstFruits.text}” {VERSES.firstFruits.ref}</p>
         </div>

@@ -4,7 +4,7 @@ import { APP_NAME, SUPPORT_EMAIL } from '../../lib/config'
 
 export type LegalKind = 'privacy' | 'terms'
 
-const UPDATED = '28 December 2026'
+const UPDATED = '1 January 2027'
 
 function H({ children }: { children: ReactNode }) {
   return <h2 className="text-white text-[18px] font-bold mt-8 mb-2">{children}</h2>
@@ -70,6 +70,11 @@ function Privacy() {
         Without opening anything, we can see some basics: your email address and first name, the dates on your records, how many there are, and which ones belong together. We also keep which days you opened the app, how you were invited, and how many people visit our front page each day (a number only). Feedback you send us is readable, so we can answer it.
       </P>
 
+      <H>Sharing with a partner</H>
+      <P>
+        If you invite someone, or accept an invite, we keep both email addresses, when it was sent and accepted, that the terms were agreed to, and short notifications about it for the two of you. A partner can only look. Either of you can stop it at any time under Partner, and they lose access straight away.
+      </P>
+
       <H>Adding an expense by voice</H>
       <P>
         This is optional. When you tap the microphone, your browser turns your voice into words using its own speech service (Google in Chrome, Apple in Safari), so your voice goes to them under their privacy policy while you speak. We never receive, record or keep the sound. Working out the amount, category and date from the words happens on your device.
@@ -118,6 +123,15 @@ function Terms() {
 
       <H>Your data</H>
       <P>Your records belong to you. You give us permission to store and process them only to run the app for you, as described in the Privacy Policy. Export or delete them any time from Settings.</P>
+
+      <H>Sharing with a partner</H>
+      <UL
+        items={[
+          'You can invite a spouse or an accountability partner. They see your records only after they accept, and they cannot change anything.',
+          'If someone shares with you, keep what you see private. Do not copy it, pass it on or use it against them.',
+          'Either of you can stop sharing at any time. We cannot take back what the other person has already seen.',
+        ]}
+      />
 
       <H>Plans and payments</H>
       <P>The app is free to start. Some features may become paid in future. If that happens we will tell you clearly before you are charged, and nothing is charged without your action.</P>

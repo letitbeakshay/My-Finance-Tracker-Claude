@@ -30,7 +30,7 @@ import { VERSES } from '../../lib/scripture'
 type Step = 'email' | 'code' | 'password' | 'invite' | 'signup' | 'forgot'
 
 const FIELD =
-  'w-full h-14 bg-[#fff] border-0 rounded-[18px] px-4 text-white text-[16px] font-[550] placeholder:text-tertiary placeholder:font-normal outline-none shadow-[0_1px_3px_rgba(31,45,39,0.05)] focus-visible:ring-0 focus:shadow-[inset_0_0_0_2px_#317352] transition-shadow'
+  'w-full h-14 bg-card border-0 rounded-[18px] px-4 text-white text-[16px] font-[550] placeholder:text-tertiary placeholder:font-normal outline-none shadow-[0_1px_3px_rgba(31,45,39,0.05)] focus-visible:ring-0 focus:shadow-[inset_0_0_0_2px_#317352] transition-shadow'
 const LINK = 'text-white text-[14px] font-semibold h-11 px-1'
 const RESEND_WAIT = 60
 
@@ -40,7 +40,7 @@ function Shell({ children }: { children: ReactNode }) {
     <div className="fixed inset-0 fp-page z-[100] overflow-y-auto">
       <div className="min-h-full flex flex-col items-center justify-center px-5 py-8">
         <div className="w-full max-w-[420px]">
-          <div className="rounded-[32px] px-6 py-7 mb-7 bg-[#e1f0e7] shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
+          <div className="rounded-[32px] px-6 py-7 mb-7 bg-[var(--f-e1f0e7,#e1f0e7)] shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
             <img
               src={`${base}icon-192.png`}
               alt=""
@@ -247,9 +247,9 @@ function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
 /** The email being used, with a way to change it. */
 function EmailChip({ email, onChange }: { email: string; onChange: () => void }) {
   return (
-    <div className="flex items-center gap-3 bg-[#fff] rounded-[18px] h-14 pl-4 pr-1.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
+    <div className="flex items-center gap-3 bg-card rounded-[18px] h-14 pl-4 pr-1.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
       <span className="flex-1 min-w-0 truncate text-white text-[16px] font-[550]">{email.trim()}</span>
-      <button type="button" onClick={onChange} className="text-primary text-[14px] font-semibold h-11 px-3 shrink-0">
+      <button type="button" onClick={onChange} className="text-accent-ink text-[14px] font-semibold h-11 px-3 shrink-0">
         Change
       </button>
     </div>
@@ -416,17 +416,22 @@ export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?
       if (!password) return setError('Please enter your password.')
       return run(() => signIn(email, password))
     }
-    if (!emailOk()) return
+    // On a slow connection the invited email may not be filled in yet: it is looked up below instead.
+    const emailComing = step === 'signup' && !email.trim() && !!inviteToken
+    if (!emailComing && !emailOk()) return
     if (step === 'signup') {
       const problem = passwordProblem(password)
       if (problem) return setError(problem)
       return run(async () => {
-        const { signedIn } = await signUp({ email, password, name, invite })
+        const to = emailComing && inviteToken ? await inviteEmail(inviteToken) : email
+        if (!to) return setError('Please enter your email address.')
+        setEmail(to)
+        const { signedIn } = await signUp({ email: to, password, name, invite })
         if (!signedIn) {
           // The project asks people to confirm their email first.
           go('email')
           setNeedsConfirm(true)
-          setInfo(`We sent a confirmation link to ${email.trim()}. Open it, then come back and sign in.`)
+          setInfo(`We sent a confirmation link to ${to.trim()}. Open it, then come back and sign in.`)
         }
       })
     }
@@ -446,7 +451,7 @@ export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?
     <>
       {error && <Notice tone="error">{error}</Notice>}
       {noAccount && (
-        <Button type="button" variant="outline" onClick={startSignUp} disabled={busy} className="!bg-[#fff]">
+        <Button type="button" variant="outline" onClick={startSignUp} disabled={busy} className="!bg-card">
           {invitedEmail ? 'Create my account' : 'I have an invite code'}
         </Button>
       )}

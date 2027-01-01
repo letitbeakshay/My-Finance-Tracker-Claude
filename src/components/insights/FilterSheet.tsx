@@ -5,6 +5,7 @@ import type { Category, ExpenseType, PaymentMethod } from '../../types'
 import { EXPENSE_TYPE_LABELS, PAYMENT_METHOD_LABELS } from '../../types'
 import { PAYMENT_METHODS, PAYMENT_METHOD_ICONS } from '../../lib/paymentIcons'
 import { GREEN } from './v2'
+import { fill, ink } from '../../lib/tones'
 
 export interface Filters {
   categoryId: string | null
@@ -32,7 +33,7 @@ export function FilterSheet({ open, onClose, categories, filters, onChange }: Fi
   return (
     <BottomSheet open={open} onClose={onClose} label="Filters">
       <div className="flex flex-col gap-[22px]">
-        <h2 className="text-[22px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#1F2D27]">Filters</h2>
+        <h2 className="text-[22px] font-semibold leading-[1.25] tracking-[-0.015em] text-white">Filters</h2>
         <Group title="Type">
           {TYPES.map((t) => (
             <FilterChip key={t} on={filters.type === t} onClick={() => toggle('type', t)}>
@@ -62,7 +63,7 @@ export function FilterSheet({ open, onClose, categories, filters, onChange }: Fi
             ))}
         </Group>
         <div className="flex gap-2.5 pt-1">
-          <button type="button" disabled={!any} onClick={() => onChange({ categoryId: null, type: null, paymentMethod: null })} className="h-14 px-6 rounded-[28px] bg-[#fff] text-[#1F2D27] text-[17px] font-semibold disabled:text-[#7E8A83]">
+          <button type="button" disabled={!any} onClick={() => onChange({ categoryId: null, type: null, paymentMethod: null })} className="h-14 px-6 rounded-[28px] bg-card text-white text-[17px] font-semibold disabled:text-[var(--i-7e8a83,#7e8a83)]">
             Clear
           </button>
           <button type="button" onClick={onClose} className="flex-1 h-14 rounded-[28px] text-[#fff] text-[17px] font-semibold" style={{ background: GREEN }}>
@@ -77,7 +78,7 @@ export function FilterSheet({ open, onClose, categories, filters, onChange }: Fi
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="text-[14px] font-medium text-[#5B655F]">{title}</p>
+      <p className="text-[14px] font-medium text-secondary">{title}</p>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   )
@@ -90,7 +91,7 @@ function FilterChip({ on, onClick, children }: { on: boolean; onClick: () => voi
       aria-pressed={on}
       onClick={onClick}
       className="inline-flex items-center gap-[7px] h-11 px-[15px] rounded-[22px] text-[14px] whitespace-nowrap active:scale-[0.97] transition-transform"
-      style={on ? { background: GREEN, color: '#fff', fontWeight: 600 } : { background: '#fff', color: '#1F2D27', fontWeight: 500 }}
+      style={on ? { background: GREEN, color: '#fff', fontWeight: 600 } : { background: fill('#fff'), color: ink('#1F2D27'), fontWeight: 500 }}
     >
       {children}
     </button>

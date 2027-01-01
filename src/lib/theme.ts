@@ -1,45 +1,19 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { onLook, readLook, type Look } from './look'
+import { darkCss } from './tones'
 
-export type Theme = 'light' | 'dark'
-
-const KEY = 'finance_tracker_theme'
-const EVENT = 'finance-tracker-theme'
 /** The browser / phone toolbar colour: the same flat colour as the page, so no band shows above it. */
-const TOOLBAR: Record<Theme, string> = { light: '#f3f4f1', dark: '#f3f4f1' }
+const TOOLBAR: Record<Look, string> = { light: '#f3f4f1', dark: '#121816' }
 
-/** V2 is light only, whatever was picked before. */
-export function readTheme(): Theme {
-  return 'light'
+function paint(look: Look) {
+  document.documentElement.dataset.theme = look
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', TOOLBAR[look])
 }
 
-/** Puts the theme on the page (the colours themselves live in index.css). */
-export function applyTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', TOOLBAR[theme])
-}
-
-export function setTheme(theme: Theme) {
-  try {
-    localStorage.setItem(KEY, theme)
-  } catch {
-    // Remembering the choice is a convenience only.
-  }
-  applyTheme(theme)
-  window.dispatchEvent(new Event(EVENT))
-}
-
-function subscribe(onChange: () => void) {
-  window.addEventListener(EVENT, onChange)
-  window.addEventListener('storage', onChange) // another tab changed it
-  return () => {
-    window.removeEventListener(EVENT, onChange)
-    window.removeEventListener('storage', onChange)
-  }
-}
-
-/** The current theme, plus a function to flip it. Re-renders when it changes. */
-export function useTheme() {
-  const theme = useSyncExternalStore(subscribe, readTheme, () => 'light' as Theme)
-  const toggle = useCallback(() => setTheme(readTheme() === 'dark' ? 'light' : 'dark'), [])
-  return { theme, toggle, set: setTheme }
+/** Puts Light or Dark on the page and keeps it in step with Settings. The named colours are in index.css, the rest in tones.ts. */
+export function startTheme() {
+  const style = document.createElement('style')
+  style.textContent = darkCss()
+  document.head.append(style)
+  paint(readLook())
+  onLook(paint)
 }

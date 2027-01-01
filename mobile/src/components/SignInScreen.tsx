@@ -19,6 +19,7 @@ import { APP_NAME } from '@shared/lib/config'
 import { VERSES } from '@shared/lib/scripture'
 import { Button, NO_OUTLINE, Screen, Txt } from '@/components/ui'
 import { FONT, useTheme } from '@/theme'
+import { fill } from '@shared/lib/tones'
 
 /** email → code (or password) to sign in; invite → signup for someone new; forgot is its own step. */
 type Step = 'email' | 'code' | 'password' | 'invite' | 'signup' | 'forgot'
@@ -75,7 +76,7 @@ export function Field({ label, value, onChangeText, secure, keyboard, autoComple
               letterSpacing: big ? 6 : 0,
               textAlign: big ? 'center' : 'left',
               color: t.text,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: fill('#FFFFFF'),
               borderWidth: 2,
               borderColor: focus ? t.primary : 'transparent',
               boxShadow: CARD_SHADOW,
@@ -121,7 +122,7 @@ function Notice({ tone, children }: { tone: 'error' | 'ok'; children: string }) 
   const t = useTheme()
   const c = tone === 'error' ? t.danger : t.positive
   return (
-    <View accessibilityRole={tone === 'error' ? 'alert' : undefined} accessibilityLiveRegion="polite" style={{ borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: tone === 'error' ? '#F6E4E0' : '#E3EFE8' }}>
+    <View accessibilityRole={tone === 'error' ? 'alert' : undefined} accessibilityLiveRegion="polite" style={{ borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: tone === 'error' ? fill('#F6E4E0') : fill('#E3EFE8') }}>
       <Txt size={14} color={c} style={{ lineHeight: 20 }}>{children}</Txt>
     </View>
   )
@@ -334,7 +335,7 @@ export function SignInScreen() {
             borderRadius: 32,
             overflow: 'hidden',
             boxShadow: CARD_SHADOW,
-            backgroundColor: '#E1F0E7',
+            backgroundColor: fill('#E1F0E7'),
           }}
         >
           <Image source={require('@/assets/images/icon.png')} style={{ width: 60, height: 60, borderRadius: 18, marginBottom: 20 }} accessibilityIgnoresInvertColors />
@@ -363,9 +364,9 @@ export function SignInScreen() {
               <Field label="Email" value={email} onChangeText={setEmail} keyboard="email-address" autoComplete="email" placeholder="you@example.com" />
             )}
             {step === 'password' && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', height: 56, borderRadius: 18, paddingLeft: 16, paddingRight: 6, backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', height: 56, borderRadius: 18, paddingLeft: 16, paddingRight: 6, backgroundColor: fill('#FFFFFF'), boxShadow: CARD_SHADOW }}>
                 <Txt size={16} weight="medium" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>{email.trim()}</Txt>
-                <TextLink title="Change" color={t.primary} onPress={() => go('email')} />
+                <TextLink title="Change" color={t.accentInk} onPress={() => go('email')} />
               </View>
             )}
             {step === 'code' && (

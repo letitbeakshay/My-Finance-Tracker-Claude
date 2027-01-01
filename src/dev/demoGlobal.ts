@@ -1,6 +1,7 @@
 import { addDays, format, subDays } from 'date-fns'
 import { DEFAULT_PLAN } from '../lib/categoryPlan'
 import { setCurrency } from '../lib/currency'
+import { IS_DEMO } from '../lib/env'
 
 /**
  * Dev-only neutral sample data (`?demo=global` on the dev server), used for screenshots on the
@@ -8,8 +9,9 @@ import { setCurrency } from '../lib/currency'
  * and generic account names. Never shipped to people who sign up.
  */
 // `&cur=EUR` (or any code) shows the same sample in another currency, for screenshots.
-const CUR = new URLSearchParams(location.search).get('cur') || 'USD'
-setCurrency(CUR)
+// The phone app's bundle carries this file, so it must do nothing there: it used to switch people's money to dollars.
+const CUR: string = (IS_DEMO && new URLSearchParams(location.search).get('cur')) || 'USD'
+if (IS_DEMO && new URLSearchParams(location.search).get('demo') === 'global') setCurrency(CUR)
 
 const d = (daysAgo: number) => format(subDays(new Date(), daysAgo), 'yyyy-MM-dd')
 const now = new Date().toISOString()

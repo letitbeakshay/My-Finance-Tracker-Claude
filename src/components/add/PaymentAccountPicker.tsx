@@ -42,7 +42,7 @@ export function PaymentAccountPicker({
                 type="button"
                 onClick={() => onChange(a.id)}
                 aria-pressed={selected}
-                className={`min-h-[64px] py-3 rounded-[22px] flex items-center gap-3.5 px-[18px] text-left transition-colors active:scale-[0.99] ${selected ? 'fp-action' : 'bg-[#fff] text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]'}`}
+                className={`min-h-[64px] py-3 rounded-[22px] flex items-center gap-3.5 px-[18px] text-left transition-colors active:scale-[0.99] ${selected ? 'fp-action' : 'bg-card text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]'}`}
               >
                 <I size={22} className="shrink-0" />
                 <span className="min-w-0 flex-1">
@@ -55,7 +55,7 @@ export function PaymentAccountPicker({
               </button>
             )
           })}
-          <button type="button" onClick={() => setCreating(true)} className="h-14 rounded-[22px] border-[1.5px] border-dashed border-[#C9D3CD] text-white text-[15px] font-semibold flex items-center justify-center gap-2">
+          <button type="button" onClick={() => setCreating(true)} className="h-14 rounded-[22px] border-[1.5px] border-dashed border-[var(--f-c9d3cd,#c9d3cd)] text-white text-[15px] font-semibold flex items-center justify-center gap-2">
             <Plus size={18} /> {addLabel}
           </button>
         </div>

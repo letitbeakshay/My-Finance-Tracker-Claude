@@ -121,14 +121,48 @@ async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
+const changed = new Set<() => void>()
+/** Called after an invite is made, answered or stopped here, so lists and the bell load again. */
+export function onSharingChange(fn: () => void) {
+  changed.add(fn)
+  return () => {
+    changed.delete(fn)
+  }
+}
+async function change<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const out = await call<T>(fn, args)
+  changed.forEach((f) => f())
+  return out
+}
+
+export interface InviteInfo {
+  kind: ShareKind
+  status: string
+  from: SharePerson
+  for_me: boolean
+  invite_email: string
+}
+
+/** What accepting means, in one or two sentences. */
+export const inviteMeaning = (i: InviteInfo) =>
+  i.kind === 'couple'
+    ? 'You will both see each other’s money, read-only: expenses, plan, loans and savings. Neither of you can change the other’s data.'
+    : `You will see ${i.from.name}’s money, read-only, so you can encourage them. You cannot change anything.`
+
 export const sharing = {
-  list: () => call<Share[]>('my_shares'),
-  invite: (email: string, kind: ShareKind) => call<{ id: number; status: 'sent' | 'saved'; link: string }>('invite_share', { p_email: email, p_kind: kind }),
-  inviteInfo: (token: string) => call<{ kind: ShareKind; status: string; from: SharePerson; for_me: boolean; invite_email: string } | null>('share_invite_info', { p_token: token }),
-  accept: (token: string) => call<ShareKind>('accept_share', { p_token: token }),
+  list: (): Promise<Share[]> => call<Share[]>('my_shares'),
+  invite: (email: string, kind: ShareKind) => change<{ id: number; status: 'sent' | 'saved'; link: string }>('invite_share', { p_email: email, p_kind: kind }),
+  inviteInfo: (token: string) => call<InviteInfo | null>('share_invite_info', { p_token: token }),
+  /** Only after the box for the Terms of Use and Privacy Policy is ticked; the database checks that too. */
+  accept: (token: string) => change<ShareKind>('accept_invite', { p_token: token, p_agree: true }),
+  /** Says no to an invite; the person who sent it is told. */
+  decline: async (token: string) => {
+    const s = (await sharing.list()).find((x) => x.token === token)
+    if (s) await sharing.remove(s.id)
+  },
   /** Lets someone who shares with you as accountability partner see your money too. */
-  shareBack: (owner: string) => call<void>('share_back', { p_owner: owner }),
-  remove: (id: number) => call<void>('remove_share', { p_id: id }),
+  shareBack: (owner: string) => change<void>('share_back', { p_owner: owner }),
+  remove: (id: number) => change<void>('remove_share', { p_id: id }),
   summary: async (owner: string, month: string) => {
     const data = await loadShared(owner)
     return data?.encrypted ? summarise(data, month) : call<SharedSummary>('shared_summary', { p_owner: owner, p_month: month })

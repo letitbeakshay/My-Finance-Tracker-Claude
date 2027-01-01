@@ -11,11 +11,11 @@ import { CategoryBadgeIcon } from '@/components/home'
 import { DragList } from '@/components/DragList'
 import { useMonth } from '@/lib/month'
 import { FONT, useTheme } from '@/theme'
+import { fill, ink } from '@shared/lib/tones'
 
 const ICONS = Object.keys(PICKABLE_ICONS)
 /** transitions.dev accordion: 250ms on the smooth-out curve, both ways. */
 const ACC = { duration: 250, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: false }
-const GRIP = '#7A847E'
 
 /** Savings and the catch-all "Other" group hold the app together, so they can be renamed but not deleted. */
 export function isProtectedGroup(c: Category) {
@@ -95,7 +95,7 @@ function IconBtn({ label, onPress, children }: { label: string; onPress: () => v
 function Grip({ handle, name, gapRight = 0 }: { handle: GestureResponderHandlers; name: string; gapRight?: number }) {
   return (
     <View {...handle} accessibilityLabel={`Drag ${name} to reorder`} style={{ width: 32, height: 44, marginRight: gapRight, alignItems: 'center', justifyContent: 'center', cursor: 'grab' } as object}>
-      <GripVertical size={18} color={GRIP} strokeWidth={1.8} />
+      <GripVertical size={18} color={ink('#7A847E')} strokeWidth={1.8} />
     </View>
   )
 }
@@ -158,7 +158,7 @@ function GroupCard({ node, handle, open, onToggle, onAdd, onEdit, onDelete }: { 
               )}
             />
           )}
-          <Pressable onPress={onAdd} accessibilityRole="button" accessibilityLabel={`Add sub-category to ${category.name}`} style={({ pressed }) => ({ alignSelf: 'flex-start', height: 44, marginLeft: 36, marginTop: 4, marginBottom: 8, paddingLeft: 12, paddingRight: 16, borderRadius: 22, backgroundColor: '#EDF3EF', flexDirection: 'row', alignItems: 'center', gap: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+          <Pressable onPress={onAdd} accessibilityRole="button" accessibilityLabel={`Add sub-category to ${category.name}`} style={({ pressed }) => ({ alignSelf: 'flex-start', height: 44, marginLeft: 36, marginTop: 4, marginBottom: 8, paddingLeft: 12, paddingRight: 16, borderRadius: 22, backgroundColor: fill('#EDF3EF'), flexDirection: 'row', alignItems: 'center', gap: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
             <Plus size={18} color={t.text} strokeWidth={2} />
             <Txt weight="semibold" size={14}>Add sub-category</Txt>
           </Pressable>
@@ -193,7 +193,7 @@ function RemoveSheet({ category, children, onClose }: { category: Category; chil
       {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Button variant="secondary" title="Cancel" onPress={onClose} style={{ flex: 1 }} />
-        <Button title="Delete" onPress={run} loading={busy} style={{ flex: 1, backgroundColor: t.danger }} textColor="#ffffff" variant="danger" />
+        <Button title="Delete" onPress={run} loading={busy} style={{ flex: 1, backgroundColor: '#B9432F' }} textColor="#ffffff" variant="danger" />
       </View>
     </Sheet>
   )

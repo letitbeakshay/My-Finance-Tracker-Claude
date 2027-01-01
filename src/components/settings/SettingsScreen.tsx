@@ -7,6 +7,7 @@ import { AccountCard, DeleteAccountButton, ProfileHeader, RowCard, SectionLabel,
 import { CategoriesPage } from './CategoriesPage'
 import { PaymentAccountManager } from './PaymentAccountManager'
 import { FEEDBACK_ROW } from '../../lib/feedback'
+import { LookSwitch } from './LookSwitch'
 import { PrivacyCard } from './PrivacyCard'
 import { SharingCard } from './SharingCard'
 import { TourCard } from '../tour/TourCard'
@@ -129,6 +130,7 @@ export function SettingsScreen({ onBack, onSignedOut, onFeedback, onViewShared }
                 }}
               />
             </div>
+            <LookSwitch />
           </div>
 
           <div className="fp-glass rounded-[22px] p-[18px] mb-7">
@@ -195,7 +197,7 @@ export function SettingsScreen({ onBack, onSignedOut, onFeedback, onViewShared }
           >
             Cancel
           </Button>
-          <Button onClick={handleDeleteAll} disabled={typed.trim() !== 'DELETE'} className="bg-danger! text-onfill!">
+          <Button onClick={handleDeleteAll} disabled={typed.trim() !== 'DELETE'} className="bg-danger-fill! text-onfill!">
             Delete Everything
           </Button>
         </div>

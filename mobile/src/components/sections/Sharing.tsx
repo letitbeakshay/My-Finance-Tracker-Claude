@@ -3,22 +3,24 @@ import { View } from 'react-native'
 import { router } from 'expo-router'
 import { Check, Eye, HeartHandshake, Mail, Users } from 'lucide-react-native'
 import { EMAIL_RE } from '@shared/lib/accounts'
-import { KIND_LABEL, sharedBothWays, sharing, type Share, type ShareKind } from '@shared/lib/sharing'
+import { KIND_LABEL, onSharingChange, sharedBothWays, sharing, type Share, type ShareKind } from '@shared/lib/sharing'
 import { Button, Card, Txt } from '@/components/ui'
+import { askInvite } from '@/components/InvitePrompt'
 import { Empty, Input, Label, ListRow, RowIcon, Sheet, confirm, notify, shareText } from '@/components/kit'
 import { useTheme } from '@/theme'
+import { fill, ink } from '@shared/lib/tones'
 
 const ABOUT: Record<ShareKind, { title: string; text: string; icon: typeof Users; ink: string; tint: string }> = {
   couple: {
-    ink: '#4263B5',
-    tint: '#E8EDFA',
+    ink: ink('#4263B5'),
+    tint: fill('#E8EDFA'),
     title: 'Your spouse or partner',
     text: 'You both see each other’s money, read-only: expenses, plan, loans and savings. Neither of you can change the other’s data.',
     icon: Users,
   },
   accountability: {
-    ink: '#5E4FB0',
-    tint: '#E9E6F7',
+    ink: ink('#5E4FB0'),
+    tint: fill('#E9E6F7'),
     title: 'Accountability partner',
     text: 'A trusted friend sees all your money, read-only, so they can encourage you. They cannot change anything. You see theirs only if they choose to share it with you too.',
     icon: HeartHandshake,
@@ -45,24 +47,14 @@ export function SharingCards() {
   )
   useEffect(() => {
     sharing.list().then(setShares, () => setLoadError('Could not load your sharing. Please check your connection.'))
-  }, [])
+    return onSharingChange(() => void load())
+  }, [load])
 
   const list = shares ?? []
   const invites = list.filter((s) => s.role === 'invited')
   const withMe = list.filter((s) => s.role === 'viewer' && s.status === 'active')
   const mine = list.filter((s) => s.role === 'owner')
   const nameOf = (s: Share) => s.other?.name || s.other?.email || s.invite_email
-
-  async function accept(s: Share) {
-    if (!s.token) return
-    try {
-      await sharing.accept(s.token)
-      await load()
-    } catch (e) {
-      return notify('Could not accept', e instanceof Error ? e.message : undefined)
-    }
-    if (s.kind === 'accountability') await shareBack(s)
-  }
 
   async function shareBack(s: Share) {
     if (!s.other) return
@@ -99,7 +91,7 @@ export function SharingCards() {
           </View>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
             <Button variant="secondary" title="Decline" onPress={() => remove(s, 'Decline')} style={{ flex: 1, height: 46 }} />
-            <Button title="Accept" onPress={() => accept(s)} style={{ flex: 1, height: 46 }} />
+            <Button title="Accept" onPress={() => s.token && askInvite(s.token)} style={{ flex: 1, height: 46 }} />
           </View>
         </Card>
       ))}
@@ -150,7 +142,7 @@ export function SharingCards() {
                 <Button variant="danger" title={s.status === 'active' ? 'Stop' : 'Cancel'} onPress={() => remove(s, s.status === 'active' ? 'Stop sharing' : 'Cancel invite')} style={{ height: 36, paddingHorizontal: 10 }} />
               </View>
             ))}
-            <Button variant="secondary" title={kind === 'couple' ? 'Invite your spouse or partner' : 'Invite an accountability partner'} onPress={() => setInviting(kind)} style={{ marginTop: 14, height: 48, borderRadius: 24, backgroundColor: '#EDF3EF' }} />
+            <Button variant="secondary" title={kind === 'couple' ? 'Invite your spouse or partner' : 'Invite an accountability partner'} onPress={() => setInviting(kind)} style={{ marginTop: 14, height: 48, borderRadius: 24, backgroundColor: fill('#EDF3EF') }} />
           </Card>
         )
       })}

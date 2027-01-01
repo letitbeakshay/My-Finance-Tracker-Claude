@@ -44,7 +44,7 @@ function SideItem({ label, icon: Icon, on, onClick, className }: { label: string
       aria-current={on ? 'page' : undefined}
       className={clsx(
         'h-11 shrink-0 px-3 rounded-2xl flex items-center gap-3 text-[15px] transition-colors duration-[var(--duration-quick)]',
-        on ? 'bg-accent-soft text-primary font-semibold' : 'text-secondary font-medium hover:bg-card',
+        on ? 'bg-accent-soft text-accent-ink font-semibold' : 'text-secondary font-medium hover:bg-card',
         className,
       )}
     >
@@ -62,7 +62,7 @@ function BarItem({ label, icon: Icon, on, onClick }: { label: string; icon: Luci
       aria-current={on ? 'page' : undefined}
       className={clsx(
         'flex-1 min-w-0 h-[60px] flex flex-col items-center justify-center gap-[5px] text-[11px] leading-tight',
-        on ? 'text-primary font-semibold' : 'text-secondary font-medium',
+        on ? 'text-accent-ink font-semibold' : 'text-secondary font-medium',
       )}
     >
       <span className={clsx('w-14 h-8 rounded-2xl flex items-center justify-center transition-colors duration-[var(--duration-quick)]', on && 'bg-accent-soft')}>
@@ -134,7 +134,7 @@ export function AppNav({ active, section, onChange, onSection, onAdd, onFeedback
           onClick={onAdd}
           disabled={adding}
           aria-current={adding ? 'page' : undefined}
-          className={clsx('h-12 rounded-full flex items-center justify-center gap-2 text-[15px] font-semibold mb-4', adding ? 'bg-accent-soft text-primary' : 'fp-action')}
+          className={clsx('h-12 rounded-full flex items-center justify-center gap-2 text-[15px] font-semibold mb-4', adding ? 'bg-accent-soft text-accent-ink' : 'fp-action')}
         >
           <Plus size={20} strokeWidth={2} /> Add expense
         </motion.button>

@@ -116,7 +116,7 @@ export function TransactionSheet({ expense, category, account, onClose }: Transa
             </Button>
             <Button
               onClick={handleDelete}
-              className="bg-danger! text-onfill!"
+              className="bg-danger-fill! text-onfill!"
             >
               Delete
             </Button>

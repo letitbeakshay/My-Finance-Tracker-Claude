@@ -7,26 +7,37 @@ import { resolveIcon } from '@shared/lib/emojiIcons'
 import type { Category } from '@shared/types'
 import { NO_OUTLINE, Txt } from '@/components/ui'
 import { FONT } from '@/theme'
+import { fill, ink } from '@shared/lib/tones'
 
 /** V2 colours used across the add screens. */
-export const V2 = {
-  ink: '#1F2D27',
-  muted: '#5B655F',
-  white: '#FFFFFF',
-  green: '#317352',
+const FIXED = {
+  onGreen: '#FFFFFF',
   greenDeep: '#24573F',
   greenPale: '#E6F2EB',
-  chip: '#EDF3EF',
-  dotOff: '#CAD6CF',
-  disabled: '#D6E2DA',
-  disabledText: '#7E8A83',
-  dashed: '#C9D3CD',
-  track: '#DCE5E0',
-  over: '#B9432F',
   close: '#D09A3E',
-  closeText: '#8A5A14',
   shadow: '0px 1px 3px rgba(31,45,39,0.05)',
 } as const
+export const V2 = {
+  ...FIXED,
+  // Worked out when read, so they follow Light or Dark.
+  get ink() { return ink('#1F2D27') },
+  get muted() { return ink('#5B655F') },
+  /** White cards and fields. Words on green use onGreen, which is white in both. */
+  get card() { return fill('#FFFFFF') },
+  /** Green behind things; greenInk is green for words and icons. */
+  get green() { return fill('#317352') },
+  get greenInk() { return ink('#317352') },
+  get chip() { return fill('#EDF3EF') },
+  /** The dark pill of Expense | Income. */
+  get picked() { return fill('#1F2D28') },
+  get dotOff() { return fill('#CAD6CF') },
+  get disabled() { return fill('#D6E2DA') },
+  get disabledText() { return ink('#7E8A83') },
+  get dashed() { return fill('#C9D3CD') },
+  get track() { return fill('#DCE5E0') },
+  get over() { return ink('#B9432F') },
+  get closeText() { return ink('#8A5A14') },
+}
 
 /** A category's icon, as everywhere on the phone. */
 export function CatIcon({ category, size = 20, color }: { category?: Pick<Category, 'icon' | 'name'>; size?: number; color: string }) {
@@ -39,7 +50,7 @@ export function StepHeader({ title, step, total, onClose, right }: { title: stri
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, gap: 8 }}>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: V2.white, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: V2.card, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
           <X size={20} color={V2.ink} />
         </Pressable>
         <Txt weight="semibold" size={17} style={{ flex: 1, textAlign: 'center' }}>{title}</Txt>
@@ -66,7 +77,7 @@ export function GreenFill({ radius }: { radius: number }) {
 /** Two-way switch on a white pill. `tone="ink"` for Expense / Income, `"green"` for yes / no answers. */
 export function PillSwitch<T extends string>({ value, options, onChange, tone = 'ink', label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; tone?: 'ink' | 'green'; label: string }) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 24, backgroundColor: V2.white }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 24, backgroundColor: V2.card }}>
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -75,10 +86,10 @@ export function PillSwitch<T extends string>({ value, options, onChange, tone = 
             onPress={() => onChange(o.value)}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            style={{ flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, overflow: 'hidden', backgroundColor: on && tone === 'ink' ? V2.ink : 'transparent' }}
+            style={{ flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, overflow: 'hidden', backgroundColor: on && tone === 'ink' ? V2.picked : 'transparent' }}
           >
             {on && tone === 'green' && <GreenFill radius={20} />}
-            <Txt weight={on ? 'semibold' : 'medium'} size={14} color={on ? V2.white : V2.muted} numberOfLines={1}>{o.label}</Txt>
+            <Txt weight={on ? 'semibold' : 'medium'} size={14} color={on ? V2.onGreen : V2.muted} numberOfLines={1}>{o.label}</Txt>
           </Pressable>
         )
       })}
@@ -92,7 +103,7 @@ export function StepFooter({ onBack, onNext, nextLabel, disabled, busy }: { onBa
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {onBack && (
-        <Pressable onPress={onBack} accessibilityRole="button" style={({ pressed }) => ({ height: 56, paddingHorizontal: 22, borderRadius: 28, backgroundColor: V2.white, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <Pressable onPress={onBack} accessibilityRole="button" style={({ pressed }) => ({ height: 56, paddingHorizontal: 22, borderRadius: 28, backgroundColor: V2.card, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Txt weight="semibold" size={17}>Back</Txt>
         </Pressable>
       )}
@@ -104,7 +115,7 @@ export function StepFooter({ onBack, onNext, nextLabel, disabled, busy }: { onBa
         style={({ pressed }) => ({ flex: 1, height: 56, borderRadius: 28, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: disabled ? V2.disabled : V2.green, transform: [{ scale: pressed ? 0.98 : 1 }] })}
       >
         {!disabled && <GreenFill radius={28} />}
-        <Txt weight="semibold" size={17} color={disabled ? V2.disabledText : V2.white}>{busy ? 'Saving…' : nextLabel}</Txt>
+        <Txt weight="semibold" size={17} color={disabled ? V2.disabledText : V2.onGreen}>{busy ? 'Saving…' : nextLabel}</Txt>
       </Pressable>
     </View>
   )
@@ -130,7 +141,7 @@ export function Field({ style, ...props }: TextInputProps) {
   const [focus, setFocus] = useState(false)
   return (
     <TextInput
-      placeholderTextColor="#6F7A73"
+      placeholderTextColor={ink('#6F7A73')}
       {...props}
       onFocus={(e) => {
         setFocus(true)
@@ -140,7 +151,7 @@ export function Field({ style, ...props }: TextInputProps) {
         setFocus(false)
         props.onBlur?.(e)
       }}
-      style={[NO_OUTLINE, { height: 56, borderRadius: 18, paddingHorizontal: 18, backgroundColor: V2.white, fontFamily: FONT.medium, fontSize: 16, color: V2.ink, borderWidth: 2, borderColor: focus ? V2.green : 'transparent' }, style]}
+      style={[NO_OUTLINE, { height: 56, borderRadius: 18, paddingHorizontal: 18, backgroundColor: V2.card, fontFamily: FONT.medium, fontSize: 16, color: V2.ink, borderWidth: 2, borderColor: focus ? V2.green : 'transparent' }, style]}
     />
   )
 }
@@ -159,7 +170,7 @@ export function dateLabel(value: string, long?: boolean) {
 export function DateBox({ value, onChange, onOpen, long }: { value: string; onChange: (v: string) => void; onOpen?: () => void; long?: boolean }) {
   const label = dateLabel(value, long)
   const face = (
-    <View style={{ height: 56, borderRadius: 18, backgroundColor: V2.white, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+    <View style={{ height: 56, borderRadius: 18, backgroundColor: V2.card, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <Txt weight="medium" size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{label}</Txt>
       <CalendarDays size={20} color={V2.muted} />
     </View>
@@ -265,7 +276,7 @@ export function Ruler({ value, onChange }: { value: number; onChange: (v: number
         const fade = Math.max(0, Math.min(1, (1 - Math.abs(x - value) / half) / 0.45))
         return (
           <View key={x} pointerEvents="none" style={{ position: 'absolute', left: left - 1, top: 0, opacity: fade }}>
-            <View style={{ width: 2, height: (major ? 38 : 22) * k, marginTop: (major ? 0 : 10) * k, borderRadius: 1, backgroundColor: major ? '#9AA59F' : '#C3CDC7' }} />
+            <View style={{ width: 2, height: (major ? 38 : 22) * k, marginTop: (major ? 0 : 10) * k, borderRadius: 1, backgroundColor: major ? fill('#9AA59F') : fill('#C3CDC7') }} />
             {major && (
               <Txt size={12} color={V2.muted} style={{ position: 'absolute', top: 44 * k, left: -30, width: 62, textAlign: 'center' }}>
                 {x >= 1000 ? `${x / 1000}k` : String(x)}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Pressable, View } from 'react-native'
+import { AppState, Pressable, View } from 'react-native'
 import { router } from 'expo-router'
 import { format, parseISO } from 'date-fns'
 import { ArrowDownLeft, Bell, CalendarDays, ChevronRight, CreditCard, FileText, HandHeart, MessageSquareHeart, PiggyBank, Plus, ReceiptText, Target, Users } from 'lucide-react-native'
@@ -9,11 +9,13 @@ import { resolveIcon } from '@shared/lib/emojiIcons'
 import { ACTION_COLOR, GLANCE_COLOR, KIND_COLOR, greeting } from '@shared/lib/kinds'
 import { useHomeSummary, type Change, type RecentRow } from '@shared/hooks/useHomeSummary'
 import { useSettings, useSplitEvents, useSplits } from '@shared/hooks/useLiveData'
+import { useNotices } from '@shared/lib/notices'
 import { friendBalances, type Split } from '@shared/lib/splits'
 import { HeroFill, Screen, Txt, useIsWide } from '@/components/ui'
 import { FeedbackSheet } from '@/components/FeedbackSheet'
+import { LoanDues } from '@/components/LoanDues'
 import { ProfilePhoto } from '@/components/ProfilePhoto'
-import { notify } from '@/components/kit'
+import { NoticesSheet } from '@/components/NoticesSheet'
 import { openSection } from '@/components/section'
 import { useAuth } from '@/lib/auth'
 import { FONT, useTheme } from '@/theme'
@@ -36,6 +38,13 @@ export default function HomeScreen() {
     if (settings?.currency) setCurrency(settings.currency)
   }, [settings?.currency])
 
+  const [bell, setBell] = useState(false)
+  const { notices, unread, reload, markSeen } = useNotices()
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (now) => now === 'active' && reload())
+    return () => sub.remove()
+  }, [reload])
+
   const first = name?.trim().split(/\s+/)[0]
   const b = home?.budget
 
@@ -48,9 +57,18 @@ export default function HomeScreen() {
         <Txt size={13} color={t.secondary}>{greeting(now)}</Txt>
         <Txt weight="semibold" size={17} numberOfLines={1}>{first || 'Welcome'}</Txt>
       </View>
-      <Pressable onPress={() => notify('Notifications', 'You are all caught up. Notes from your partner will show here.')} accessibilityRole="button" accessibilityLabel="Notifications" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={() => setBell(true)} accessibilityRole="button" accessibilityLabel={unread ? `Notifications, ${unread} new` : 'Notifications'} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
         <Bell size={20} color={t.text} strokeWidth={1.75} />
+        {unread > 0 && <View style={{ position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: t.danger, borderWidth: 2, borderColor: t.card }} />}
       </Pressable>
+      <NoticesSheet
+        open={bell}
+        notices={notices}
+        onClose={() => {
+          setBell(false)
+          markSeen()
+        }}
+      />
     </View>
   )
 
@@ -95,6 +113,8 @@ export default function HomeScreen() {
         <ActionTile label="Give" tone="give" icon={(c) => <HandHeart size={22} color={c} strokeWidth={1.75} />} onPress={() => openSection('stewardship')} />
         <ActionTile label="Report" tone="plain" icon={(c) => <FileText size={20} color={c} strokeWidth={1.75} />} onPress={() => router.push('/report')} />
       </View>
+
+      <LoanDues dues={home.loanDues} />
 
       <View style={{ gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
@@ -160,7 +180,7 @@ function ActionTile({ label, tone, icon, onPress }: { label: string; tone: keyof
   const plain = tone === 'plain'
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ flex: 1, minWidth: 0, height: 82, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.tint, boxShadow: `inset 0px 0px 0px 1px ${c.ring}` }, pressed && { transform: [{ scale: 0.95 }] }]}>
-      <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: plain ? c.soft : c.ink }}>{icon(plain ? c.ink : '#fff')}</View>
+      <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: plain ? c.soft : c.ink }}>{icon(plain ? c.ink : t.onType)}</View>
       <Txt weight="semibold" size={13} color={t.text} numberOfLines={1}>{label}</Txt>
     </Pressable>
   )
@@ -231,7 +251,7 @@ function Glance({ tone, icon, label, value, status, onPress }: { tone: keyof typ
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}, ${status}`} style={({ pressed }) => [{ flexBasis: '45%', flexGrow: 1, minWidth: 0, borderRadius: 22, overflow: 'hidden', padding: 16, gap: 10, backgroundColor: c.tint, boxShadow: SHADOW }, pressed && { transform: [{ scale: 0.98 }] }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ink }}>{icon('#fff')}</View>
+        <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ink }}>{icon(t.onType)}</View>
         <ChevronRight size={18} color={t.secondary} strokeWidth={1.75} />
       </View>
       <View style={{ gap: 2 }}>

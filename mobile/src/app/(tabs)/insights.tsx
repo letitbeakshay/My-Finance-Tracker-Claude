@@ -22,6 +22,7 @@ import { CardsV2, LoansV2, ReimbV2, SavingsV2, StewardV2, TxnsV2 } from '@/compo
 import { SpendExplorer } from '@/components/SpendExplorer'
 import { useMonth } from '@/lib/month'
 import { FONT } from '@/theme'
+import { ink } from '@shared/lib/tones'
 
 type Filters = { categoryId: string | null; type: ExpenseType | null; paymentMethod: PaymentMethod | null }
 const NO_FILTERS: Filters = { categoryId: null, type: null, paymentMethod: null }
@@ -110,8 +111,8 @@ export default function InsightsScreen() {
     <Screen maxWidth={wide ? 980 : undefined}>
       <View style={{ gap: 12, marginBottom: section === 'charts' ? 28 : 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 48 }}>
-          <Pressable onPress={() => setSearchOpen((v) => !v)} accessibilityRole="button" accessibilityLabel="Search" accessibilityState={{ expanded: searchOpen }} style={round(searchOpen ? V2.green : V2.white)}>
-            <Search size={19} color={searchOpen ? V2.white : V2.ink} strokeWidth={1.9} />
+          <Pressable onPress={() => setSearchOpen((v) => !v)} accessibilityRole="button" accessibilityLabel="Search" accessibilityState={{ expanded: searchOpen }} style={round(searchOpen ? V2.green : V2.card)}>
+            <Search size={19} color={searchOpen ? V2.onGreen : V2.ink} strokeWidth={1.9} />
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Pressable onPress={() => setMonth((d) => subMonths(d, 1))} accessibilityRole="button" accessibilityLabel="Previous month" style={[round('transparent'), { marginRight: -4 }]}>
@@ -119,10 +120,10 @@ export default function InsightsScreen() {
             </Pressable>
             <Txt weight="semibold" size={17} numberOfLines={1} style={{ textAlign: 'center', minWidth: 124 }}>{format(month, 'MMMM yyyy')}</Txt>
             <Pressable onPress={() => !atNow && setMonth((d) => addMonths(d, 1))} disabled={atNow} accessibilityRole="button" accessibilityLabel="Next month" style={[round('transparent'), { marginLeft: -4 }]}>
-              <ChevronRight size={20} color={atNow ? '#76817B' : V2.ink} />
+              <ChevronRight size={20} color={atNow ? ink('#76817B') : V2.ink} />
             </Pressable>
           </View>
-          <Pressable onPress={() => router.push({ pathname: '/report', params: { month: format(month, 'yyyy-MM') } })} accessibilityRole="button" accessibilityLabel="Share this month" style={round(V2.white)}>
+          <Pressable onPress={() => router.push({ pathname: '/report', params: { month: format(month, 'yyyy-MM') } })} accessibilityRole="button" accessibilityLabel="Share this month" style={round(V2.card)}>
             <Share2 size={19} color={V2.ink} strokeWidth={1.9} />
           </Pressable>
         </View>
@@ -149,14 +150,14 @@ export default function InsightsScreen() {
 
         {searchOpen && (
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, borderRadius: 25, paddingHorizontal: 18, backgroundColor: V2.white }}>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, borderRadius: 25, paddingHorizontal: 18, backgroundColor: V2.card }}>
               <Search size={18} color={V2.muted} strokeWidth={1.9} />
               <TextInput
                 value={q}
                 onChangeText={setQ}
                 autoFocus
                 placeholder="Category, amount, notes"
-                placeholderTextColor="#6F7A73"
+                placeholderTextColor={ink('#6F7A73')}
                 style={[{ flex: 1, fontSize: 16, color: V2.ink, fontFamily: FONT.regular, height: 50 }, NO_OUTLINE]}
                 accessibilityLabel="Category, amount, notes"
               />
@@ -166,11 +167,11 @@ export default function InsightsScreen() {
                 </Pressable>
               )}
             </View>
-            <Pressable onPress={() => setFilterOpen(true)} accessibilityRole="button" accessibilityLabel={activeFilters ? `Filters, ${activeFilters} on` : 'Filters'} style={round(V2.white)}>
+            <Pressable onPress={() => setFilterOpen(true)} accessibilityRole="button" accessibilityLabel={activeFilters ? `Filters, ${activeFilters} on` : 'Filters'} style={round(V2.card)}>
               <SlidersHorizontal size={19} color={V2.ink} strokeWidth={1.9} />
               {activeFilters > 0 && (
                 <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: V2.green, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt weight="semibold" size={11} color={V2.white}>{activeFilters}</Txt>
+                  <Txt weight="semibold" size={11} color={V2.onGreen}>{activeFilters}</Txt>
                 </View>
               )}
             </Pressable>
@@ -244,12 +245,12 @@ export default function InsightsScreen() {
               ))}
           </FilterGroup>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Pressable onPress={() => setFilters(NO_FILTERS)} disabled={!activeFilters} accessibilityRole="button" style={{ height: 56, paddingHorizontal: 24, borderRadius: 28, backgroundColor: V2.white, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => setFilters(NO_FILTERS)} disabled={!activeFilters} accessibilityRole="button" style={{ height: 56, paddingHorizontal: 24, borderRadius: 28, backgroundColor: V2.card, alignItems: 'center', justifyContent: 'center' }}>
               <Txt weight="semibold" size={17} color={activeFilters ? V2.ink : V2.disabledText}>Clear</Txt>
             </Pressable>
             <Pressable onPress={() => setFilterOpen(false)} accessibilityRole="button" style={{ flex: 1, height: 56, borderRadius: 28, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
               <GreenFill radius={28} />
-              <Txt weight="semibold" size={17} color={V2.white}>Show results</Txt>
+              <Txt weight="semibold" size={17} color={V2.onGreen}>Show results</Txt>
             </Pressable>
           </View>
         </View>
@@ -284,9 +285,9 @@ function FilterGroup({ label, children }: { label: string; children: React.React
 }
 
 function FilterChip({ label, on, onPress, Icon, category }: { label: string; on: boolean; onPress: () => void; Icon?: LucideIcon; category?: Category }) {
-  const fg = on ? V2.white : V2.ink
+  const fg = on ? V2.onGreen : V2.ink
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={({ pressed }) => ({ height: 44, paddingHorizontal: 15, borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: on ? V2.green : V2.white, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={({ pressed }) => ({ height: 44, paddingHorizontal: 15, borderRadius: 22, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: on ? V2.green : V2.card, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       {on && <GreenFill radius={22} />}
       {Icon && <View><Icon size={17} color={fg} strokeWidth={1.8} /></View>}
       {category && <View><CatIcon category={category} size={17} color={fg} /></View>}

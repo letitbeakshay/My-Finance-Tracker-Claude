@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabaseClient'
 import { appUrl } from '../../lib/env'
 import { inSentence, markPaid, methodLabel, openSharedSplit, type OpenedSplit, type PaidNote } from '../../lib/splits'
 import { PAID_METHOD_LABEL } from '../../lib/splitLook'
+import { fill, ink } from '../../lib/tones'
 
 type View = 'split' | 'signin' | 'paid'
 
@@ -83,9 +84,9 @@ export function SplitPublicPage({ token, person, splitKey }: { token: string; pe
       <span className="text-[15px] font-semibold" style={{ color: INK }}>{data.me!.name}</span>
     </span>
   ) : view === 'signin' ? (
-    <button type="button" aria-label="Close" onClick={() => setView('split')} className="w-11 h-11 rounded-full bg-[#fff] flex items-center justify-center" style={{ color: INK }}><X size={20} /></button>
+    <button type="button" aria-label="Close" onClick={() => setView('split')} className="w-11 h-11 rounded-full bg-card flex items-center justify-center" style={{ color: INK }}><X size={20} /></button>
   ) : (
-    <button type="button" onClick={() => setView('signin')} className="h-10 px-4 rounded-[20px] bg-[#EDF3EF] text-[15px] font-semibold" style={{ color: INK }}>Sign in</button>
+    <button type="button" onClick={() => setView('signin')} className="h-10 px-4 rounded-[20px] bg-[var(--f-edf3ef,#edf3ef)] text-[15px] font-semibold" style={{ color: INK }}>Sign in</button>
   )
 
   if (view === 'signin' || (view === 'paid' && !saidPaid && !received))
@@ -109,7 +110,7 @@ export function SplitPublicPage({ token, person, splitKey }: { token: string; pe
     return shell(
       <>
         <div className="flex flex-col items-center text-center gap-2 mt-6">
-          <span className="w-20 h-20 rounded-full bg-[#E3EFE8] flex items-center justify-center"><Check size={28} color="#317352" /></span>
+          <span className="w-20 h-20 rounded-full bg-[var(--f-e3efe8,#e3efe8)] flex items-center justify-center"><Check size={28} color={ink('#317352')} /></span>
           <h1 className="text-[28px] font-semibold tracking-[-0.025em] mt-4" style={{ color: INK }}>{received ? `${ownerName} received it` : 'Marked as paid'}</h1>
           <p className="text-[15px] leading-[1.45] max-w-[300px]" style={{ color: MUTED }}>{received ? 'Your share of this split is all done. Thank you!' : `We told ${ownerName}. It shows as done once they confirm.`}</p>
         </div>
@@ -122,7 +123,7 @@ export function SplitPublicPage({ token, person, splitKey }: { token: string; pe
           <p className="text-[14px] leading-[1.45]" style={{ color: MUTED }}>See what you owe and what friends owe you, and plan your month, with Faithful Portion.</p>
           <a href={appUrl()} className="mt-2 h-12 rounded-[24px] bg-[rgba(255,255,255,0.7)] flex items-center justify-center text-[16px] font-semibold" style={{ color: INK }}>Open the app</a>
         </section>
-        {saidPaid && !received && <button type="button" onClick={() => setView('split')} className="h-11 text-[15px] font-semibold" style={{ color: '#317352' }}>See the split</button>}
+        {saidPaid && !received && <button type="button" onClick={() => setView('split')} className="h-11 text-[15px] font-semibold" style={{ color: ink('#317352') }}>See the split</button>}
       </>,
       who,
     )
@@ -161,7 +162,7 @@ export function SplitPublicPage({ token, person, splitKey }: { token: string; pe
       {you && !youPaidBill && (
         <>
           <Card className="flex-row! items-center gap-3!">
-            <span className="w-[42px] h-[42px] rounded-full bg-[#E3E9FA] text-[#4A63B8] flex items-center justify-center shrink-0"><SmartphoneNfc size={19} /></span>
+            <span className="w-[42px] h-[42px] rounded-full bg-[var(--f-e3e9fa,#e3e9fa)] text-[var(--i-4a63b8,#4a63b8)] flex items-center justify-center shrink-0"><SmartphoneNfc size={19} /></span>
             <span className="flex flex-col min-w-0">
               <span className="text-[15px] font-semibold" style={{ color: INK }}>Pay {payer?.name ?? ownerName}</span>
               <span className="text-[13px]" style={{ color: MUTED }}>Use any UPI app or cash, like you usually do</span>
@@ -222,7 +223,7 @@ function MarkPaid({ token, owner, signedIn, onDone }: { token: string; owner: st
     return run(() => onDone({ method, note: note.trim() || undefined }))
   }
 
-  const field = 'h-[54px] w-full rounded-[18px] bg-[#fff] px-4 text-[17px] outline-none focus:ring-2 focus:ring-[#317352]/40'
+  const field = 'h-[54px] w-full rounded-[18px] bg-card px-4 text-[17px] outline-none focus:ring-2 focus:ring-[#317352]/40'
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void submit() }}>
       <h1 className="text-[26px] font-semibold tracking-[-0.025em] leading-tight" style={{ color: INK }}>{signedIn ? 'Mark it as paid' : 'Sign in to mark it as paid'}</h1>
@@ -246,7 +247,7 @@ function MarkPaid({ token, owner, signedIn, onDone }: { token: string; owner: st
           <p className="text-[14px] font-semibold" style={{ color: INK }}>How did you pay?</p>
           <div className="flex flex-wrap gap-2 -mt-2">
             {(['upi', 'cash', 'bank_transfer'] as const).map((m) => (
-              <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={method === m} className="h-10 px-4 rounded-[20px] text-[15px] font-semibold" style={method === m ? { background: '#317352', color: '#fff' } : { background: '#fff', color: INK }}>
+              <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={method === m} className="h-10 px-4 rounded-[20px] text-[15px] font-semibold" style={method === m ? { background: fill('#317352'), color: '#fff' } : { background: fill('#fff'), color: INK }}>
                 {PAID_METHOD_LABEL[m]}
               </button>
             ))}
@@ -254,12 +255,12 @@ function MarkPaid({ token, owner, signedIn, onDone }: { token: string; owner: st
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder={`A note for ${owner} (optional)`} className={clsx(field, 'text-[15px]')} style={{ color: INK }} />
         </>
       )}
-      {error && <p role="alert" className="text-[14px] text-[#B9432F]">{error}</p>}
-      <button type="submit" disabled={busy} className="flex items-center justify-center gap-2 h-[54px] rounded-[27px] text-[16px] font-semibold text-[#fff] disabled:opacity-60" style={{ background: '#317352' }}>
+      {error && <p role="alert" className="text-[14px] text-danger">{error}</p>}
+      <button type="submit" disabled={busy} className="flex items-center justify-center gap-2 h-[54px] rounded-[27px] text-[16px] font-semibold text-[#fff] disabled:opacity-60" style={{ background: fill('#317352') }}>
         {busy && <Loader2 size={18} className="animate-spin" />}
         {signedIn || sent ? 'Mark as paid' : 'Email me a code'}
       </button>
-      {sent && !signedIn && <button type="button" onClick={() => void sendCode()} className="h-11 text-[15px] font-semibold" style={{ color: '#317352' }}>Send a new code</button>}
+      {sent && !signedIn && <button type="button" onClick={() => void sendCode()} className="h-11 text-[15px] font-semibold" style={{ color: ink('#317352') }}>Send a new code</button>}
     </form>
   )
 }

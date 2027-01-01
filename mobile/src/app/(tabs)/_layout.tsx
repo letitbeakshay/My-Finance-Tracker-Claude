@@ -156,9 +156,9 @@ function BarButton({ icon: Icon, label, on, ...props }: ItemProps) {
   return (
     <Pressable {...props} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ flex: 1, minWidth: 0, height: 60, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
       <View style={{ width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.accentSoft : 'transparent' }}>
-        <Icon size={22} color={on ? t.primary : t.secondary} strokeWidth={1.75} />
+        <Icon size={22} color={on ? t.accentInk : t.secondary} strokeWidth={1.75} />
       </View>
-      <Txt weight={on ? 'semibold' : 'medium'} size={11} color={on ? t.primary : t.secondary}>{label}</Txt>
+      <Txt weight={on ? 'semibold' : 'medium'} size={11} color={on ? t.accentInk : t.secondary}>{label}</Txt>
     </Pressable>
   )
 }
@@ -173,8 +173,8 @@ function SideButton({ icon: Icon, label, on, ...props }: ItemProps) {
   const t = useTheme()
   return (
     <Pressable {...props} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} style={({ hovered }) => ({ height: 44, borderRadius: 16, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: on ? t.accentSoft : hovered ? t.card : 'transparent' })}>
-      <Icon size={20} color={on ? t.primary : t.secondary} strokeWidth={1.75} />
-      <Txt weight={on ? 'semibold' : 'medium'} size={15} color={on ? t.primary : t.secondary}>{label}</Txt>
+      <Icon size={20} color={on ? t.accentInk : t.secondary} strokeWidth={1.75} />
+      <Txt weight={on ? 'semibold' : 'medium'} size={15} color={on ? t.accentInk : t.secondary}>{label}</Txt>
     </Pressable>
   )
 }

@@ -50,6 +50,7 @@ import { V2, Field } from '@/components/addkit'
 import { ACard, Btn, DarkCard, H2, KindDisc, PALE, Seg } from '@/components/analytics'
 import { useAuth } from '@/lib/auth'
 import { FONT } from '@/theme'
+import { fill, ink, tones } from '@shared/lib/tones'
 
 type Page =
   | { kind: 'home' }
@@ -61,7 +62,6 @@ type Page =
 const num = { fontVariant: ['tabular-nums' as const] }
 const day = (iso: string) => format(parseISO(iso), 'd MMM')
 const money = (n: number) => formatCurrency(n)
-const BLUE_TINT = '#E6ECFB'
 const LOGO = require('../../assets/images/icon.png') as number
 
 export default function SplitsRoute() {
@@ -142,11 +142,11 @@ function Avatar({ name, me, size = 42 }: { name: string; me?: boolean; size?: nu
 
 type Tone = 'green' | 'amber' | 'red' | 'blue' | 'grey'
 const PILL: Record<Tone, { bg: string; ink: string }> = {
-  green: { bg: '#E3EFE8', ink: '#2B6748' },
-  amber: { bg: '#F7EBD3', ink: '#875711' },
-  red: { bg: '#F7E0DB', ink: '#B9432F' },
-  blue: { bg: '#E3E9FA', ink: '#3F5BB0' },
-  grey: { bg: '#EEF0EE', ink: '#5B655F' },
+  green: tones({ bg: '#E3EFE8', ink: '#2B6748' }),
+  amber: tones({ bg: '#F7EBD3', ink: '#875711' }),
+  red: tones({ bg: '#F7E0DB', ink: '#B9432F' }),
+  blue: tones({ bg: '#E3E9FA', ink: '#3F5BB0' }),
+  grey: tones({ bg: '#EEF0EE', ink: '#5B655F' }),
 }
 function Pill({ tone, children }: { tone: Tone; children: string }) {
   return (
@@ -158,22 +158,22 @@ function Pill({ tone, children }: { tone: Tone; children: string }) {
 
 function Box({ on, round }: { on: boolean; round?: boolean }) {
   return (
-    <View style={{ width: 24, height: 24, borderRadius: round ? 12 : 7, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? V2.green : V2.white, borderWidth: on ? 0 : 1.5, borderColor: round ? '#A9B4AE' : '#C9D3CD' }}>
-      {on && <Check size={15} color={V2.white} strokeWidth={2.6} />}
+    <View style={{ width: 24, height: 24, borderRadius: round ? 12 : 7, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? V2.green : V2.card, borderWidth: on ? 0 : 1.5, borderColor: round ? fill('#A9B4AE') : fill('#C9D3CD') }}>
+      {on && <Check size={15} color={V2.onGreen} strokeWidth={2.6} />}
     </View>
   )
 }
 
 function Big({ children, size = 52 }: { children: string; size?: number }) {
-  return <Txt weight="semibold" size={size} color={V2.white} numberOfLines={1} adjustsFontSizeToFit style={[{ letterSpacing: -size * 0.045, lineHeight: size * 1.08 }, num]}>{children}</Txt>
+  return <Txt weight="semibold" size={size} color={V2.onGreen} numberOfLines={1} adjustsFontSizeToFit style={[{ letterSpacing: -size * 0.045, lineHeight: size * 1.08 }, num]}>{children}</Txt>
 }
 
 function SplitIcon({ split, byId }: { split: Split; byId: Map<string, Category> }) {
   const c = split.categoryId ? byId.get(split.categoryId) : undefined
   if (c) return <KindDisc category={c} byId={byId} />
   return (
-    <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E3EFE8', alignItems: 'center', justifyContent: 'center' }}>
-      <Users size={19} color={V2.green} />
+    <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: fill('#E3EFE8'), alignItems: 'center', justifyContent: 'center' }}>
+      <Users size={19} color={V2.greenInk} />
     </View>
   )
 }
@@ -196,7 +196,7 @@ function Home({ splits, events, byId, onOpen, onNew, onConfirm }: { splits: Spli
         <Txt size={15} color={PALE}>Friends owe you</Txt>
         <Big>{money(owed)}</Big>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-          <Txt weight="semibold" size={15} color={V2.white}>You owe {money(owe)}</Txt>
+          <Txt weight="semibold" size={15} color={V2.onGreen}>You owe {money(owe)}</Txt>
           <Txt size={14} color={PALE}>Net {money(Math.abs(owed - owe))} {owed - owe >= 0 ? 'to you' : 'from you'}</Txt>
         </View>
       </DarkCard>
@@ -210,7 +210,7 @@ function Home({ splits, events, byId, onOpen, onNew, onConfirm }: { splits: Spli
       )}
 
       {claims.length > 0 && (
-        <View style={{ borderRadius: 22, backgroundColor: BLUE_TINT, padding: 18, gap: 12, boxShadow: V2.shadow }}>
+        <View style={{ borderRadius: 22, backgroundColor: fill('#E6ECFB'), padding: 18, gap: 12, boxShadow: V2.shadow }}>
           <H2>Says they paid</H2>
           {claims.map((c) => (
             <View key={c.split.id + c.person.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -238,7 +238,7 @@ function Home({ splits, events, byId, onOpen, onNew, onConfirm }: { splits: Spli
                   <Txt weight="semibold" size={15} numberOfLines={1}>{f.name}</Txt>
                   <Txt size={13} color={V2.muted} numberOfLines={1}>{sub}</Txt>
                 </View>
-                <Txt weight="semibold" size={15} color={f.balance > 0 ? V2.green : f.balance < 0 ? V2.over : V2.muted} style={num}>{money(Math.abs(f.balance))}</Txt>
+                <Txt weight="semibold" size={15} color={f.balance > 0 ? V2.greenInk : f.balance < 0 ? V2.over : V2.muted} style={num}>{money(Math.abs(f.balance))}</Txt>
                 <ChevronRight size={18} color={V2.muted} />
               </Pressable>
             )
@@ -364,17 +364,17 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
       ) : (
         <ACard gap={10}>
           <Txt weight="medium" size={13} color={V2.muted}>What was it for?</Txt>
-          <Field value={title} onChangeText={setTitle} placeholder="Dinner" maxLength={60} style={{ backgroundColor: '#F3F4F1', height: 50 }} />
+          <Field value={title} onChangeText={setTitle} placeholder="Dinner" maxLength={60} style={{ backgroundColor: fill('#F3F4F1'), height: 50 }} />
           <Txt weight="medium" size={13} color={V2.muted}>Where (optional)</Txt>
-          <Field value={place} onChangeText={setPlace} placeholder="Barbeque Nation" maxLength={60} style={{ backgroundColor: '#F3F4F1', height: 50 }} />
+          <Field value={place} onChangeText={setPlace} placeholder="Barbeque Nation" maxLength={60} style={{ backgroundColor: fill('#F3F4F1'), height: 50 }} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1, gap: 6 }}>
               <Txt weight="medium" size={13} color={V2.muted}>Amount</Txt>
-              <Field value={amount} onChangeText={(v) => setAmount(typedAmount(v))} placeholder="0" keyboardType="decimal-pad" style={{ backgroundColor: '#F3F4F1', height: 50 }} />
+              <Field value={amount} onChangeText={(v) => setAmount(typedAmount(v))} placeholder="0" keyboardType="decimal-pad" style={{ backgroundColor: fill('#F3F4F1'), height: 50 }} />
             </View>
             <View style={{ flex: 1, gap: 6 }}>
               <Txt weight="medium" size={13} color={V2.muted}>Date</Txt>
-              <Field value={date} onChangeText={(v) => setDate(v.replace(/[^\d-]/g, '').slice(0, 10))} placeholder="2026-12-24" style={{ backgroundColor: '#F3F4F1', height: 50 }} />
+              <Field value={date} onChangeText={(v) => setDate(v.replace(/[^\d-]/g, '').slice(0, 10))} placeholder="2026-12-24" style={{ backgroundColor: fill('#F3F4F1'), height: 50 }} />
             </View>
           </View>
         </ACard>
@@ -389,7 +389,7 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {people.map((x) => (
-          <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 4, paddingRight: x.me ? 14 : 4, borderRadius: 22, backgroundColor: V2.white }}>
+          <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 4, paddingRight: x.me ? 14 : 4, borderRadius: 22, backgroundColor: V2.card }}>
             <Avatar name={x.name} me={x.me} size={34} />
             <Txt weight="semibold" size={15}>{x.name}</Txt>
             {!x.me && (
@@ -406,8 +406,8 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
           <View style={{ marginTop: 8 }}><H2>Who paid?</H2></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {people.map((x) => (
-              <Pressable key={x.id} onPress={() => setPaidBy(x.id)} accessibilityRole="button" accessibilityState={{ selected: paidBy === x.id }} style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: paidBy === x.id ? V2.green : V2.white }}>
-                <Txt weight="semibold" size={14} color={paidBy === x.id ? V2.white : V2.ink}>{x.me ? 'You' : x.name}</Txt>
+              <Pressable key={x.id} onPress={() => setPaidBy(x.id)} accessibilityRole="button" accessibilityState={{ selected: paidBy === x.id }} style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: paidBy === x.id ? V2.green : V2.card }}>
+                <Txt weight="semibold" size={14} color={paidBy === x.id ? V2.onGreen : V2.ink}>{x.me ? 'You' : x.name}</Txt>
               </Pressable>
             ))}
           </View>
@@ -448,9 +448,9 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
                     keyboardType="decimal-pad"
                     value={typed[x.id] ?? (x.value == null ? '' : String(x.value))}
                     placeholder={method === 'shares' ? '1' : '0'}
-                    placeholderTextColor="#8A948E"
+                    placeholderTextColor={ink('#8A948E')}
                     onChangeText={(t) => { const v = typedAmount(t); setTyped({ ...typed, [x.id]: v }); setPeople(people.map((y) => (y.id === x.id ? { ...y, value: amountValue(v) } : y))) }}
-                    style={[NO_OUTLINE, { width: 104, height: 40, borderRadius: 12, backgroundColor: '#F3F4F1', paddingHorizontal: 12, textAlign: 'right', fontFamily: FONT.semibold, fontSize: 15, color: V2.ink }]}
+                    style={[NO_OUTLINE, { width: 104, height: 40, borderRadius: 12, backgroundColor: fill('#F3F4F1'), paddingHorizontal: 12, textAlign: 'right', fontFamily: FONT.semibold, fontSize: 15, color: V2.ink }]}
                   />
                   {method !== 'exact' && <Txt size={13} color={V2.muted} style={{ width: 14 }}>{method === 'percent' ? '%' : '×'}</Txt>}
                 </View>
@@ -464,7 +464,7 @@ function Editor({ split, expenseId, past, byId, owner, onBack, onSaved, onDelete
         <DarkCard gap={6}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <Txt size={15} color={PALE}>{iPaid ? 'They owe you' : `You owe ${payer?.name ?? 'them'}`}</Txt>
-            <Txt weight="semibold" size={28} color={V2.white} style={[{ letterSpacing: -0.8 }, num]}>{money(iPaid ? Math.max(0, total - myShare) : myShare)}</Txt>
+            <Txt weight="semibold" size={28} color={V2.onGreen} style={[{ letterSpacing: -0.8 }, num]}>{money(iPaid ? Math.max(0, total - myShare) : myShare)}</Txt>
           </View>
           <Txt size={14} color={PALE}>{iPaid ? `Your own share is ${money(myShare)}` : `${payer?.name ?? 'They'} paid ${money(total)}`}</Txt>
         </DarkCard>
@@ -512,14 +512,14 @@ function AddPeople({ past, current, onBack, onDone }: { past: ReturnType<typeof 
   return (
     <>
       <Header title="Add people" sub={`${picked.size} picked`} onBack={onBack} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 50, borderRadius: 25, backgroundColor: V2.white, paddingHorizontal: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 50, borderRadius: 25, backgroundColor: V2.card, paddingHorizontal: 16 }}>
         <Search size={19} color={V2.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search or type a name" placeholderTextColor="#6F7A73" autoFocus style={[NO_OUTLINE, { flex: 1, fontFamily: FONT.regular, fontSize: 16, color: V2.ink }]} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Search or type a name" placeholderTextColor={ink('#6F7A73')} autoFocus style={[NO_OUTLINE, { flex: 1, fontFamily: FONT.regular, fontSize: 16, color: V2.ink }]} />
       </View>
       {canAdd && (
         <ACard gap={0} style={{ paddingVertical: 6 }}>
           <Pressable onPress={() => { toggle({ id: '', name: typed }); setQ('') }} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 }}>
-            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E3EFE8', alignItems: 'center', justifyContent: 'center' }}><Plus size={19} color={V2.green} /></View>
+            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: fill('#E3EFE8'), alignItems: 'center', justifyContent: 'center' }}><Plus size={19} color={V2.greenInk} /></View>
             <Txt weight="semibold" size={15}>Add “{typed}”</Txt>
           </Pressable>
         </ACard>
@@ -559,7 +559,7 @@ function ContactForm({ taken, onAdd }: { taken: Set<string>; onAdd: (p: SplitPer
   const [name, setName] = useState('')
   const [tel, setTel] = useState('')
   const [error, setError] = useState('')
-  const box = [NO_OUTLINE, { height: 48, borderRadius: 14, backgroundColor: '#F3F4F1', paddingHorizontal: 14, fontFamily: FONT.regular, fontSize: 16, color: V2.ink }]
+  const box = [NO_OUTLINE, { height: 48, borderRadius: 14, backgroundColor: fill('#F3F4F1'), paddingHorizontal: 14, fontFamily: FONT.regular, fontSize: 16, color: V2.ink }]
   function add() {
     const n = name.trim()
     if (!n) return setError('Enter a name, or pick a contact.')
@@ -574,8 +574,8 @@ function ContactForm({ taken, onAdd }: { taken: Set<string>; onAdd: (p: SplitPer
   return (
     <ACard gap={10}>
       <Txt size={13} color={V2.muted} style={{ lineHeight: 19 }}>Tap Name and pick a contact from the suggestions above the keyboard (on the web: AutoFill › Contact), or type it in.</Txt>
-      <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor="#6F7A73" accessibilityLabel="Name" autoComplete="name" textContentType="name" maxLength={60} style={box} />
-      <TextInput value={tel} onChangeText={setTel} placeholder="Phone, for WhatsApp (optional)" placeholderTextColor="#6F7A73" accessibilityLabel="Phone number" autoComplete="tel" textContentType="telephoneNumber" keyboardType="phone-pad" maxLength={24} onSubmitEditing={add} style={box} />
+      <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={ink('#6F7A73')} accessibilityLabel="Name" autoComplete="name" textContentType="name" maxLength={60} style={box} />
+      <TextInput value={tel} onChangeText={setTel} placeholder="Phone, for WhatsApp (optional)" placeholderTextColor={ink('#6F7A73')} accessibilityLabel="Phone number" autoComplete="tel" textContentType="telephoneNumber" keyboardType="phone-pad" maxLength={24} onSubmitEditing={add} style={box} />
       {!!error && <Txt size={13} color={V2.over} accessibilityRole="alert">{error}</Txt>}
       <Btn tone="pale" title="Add this person" icon={<Plus size={16} color={V2.ink} strokeWidth={2} />} onPress={add} />
     </ACard>
@@ -667,10 +667,10 @@ function ShareSplit({ split, events, owner, first, onBack }: { split: Split; eve
       <Txt weight="medium" size={14} color={V2.muted}>Send to</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {others.map((x) => (
-          <Pressable key={x.id} onPress={() => setTo(x.id)} accessibilityRole="button" accessibilityState={{ selected: x.id === person.id }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 4, paddingRight: 14, borderRadius: 22, backgroundColor: V2.white, borderWidth: 2, borderColor: x.id === person.id ? V2.green : 'transparent' }}>
+          <Pressable key={x.id} onPress={() => setTo(x.id)} accessibilityRole="button" accessibilityState={{ selected: x.id === person.id }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingLeft: 4, paddingRight: 14, borderRadius: 22, backgroundColor: V2.card, borderWidth: 2, borderColor: x.id === person.id ? V2.green : 'transparent' }}>
             <Avatar name={x.name} size={32} />
             <Txt weight="semibold" size={15}>{x.name}</Txt>
-            {split.sharedAt?.[x.id] && <Check size={15} color={V2.green} />}
+            {split.sharedAt?.[x.id] && <Check size={15} color={V2.greenInk} />}
           </Pressable>
         ))}
       </View>
@@ -683,10 +683,10 @@ function ShareSplit({ split, events, owner, first, onBack }: { split: Split; eve
         value={message}
         onChangeText={(t) => setEdited({ ...edited, [person.id]: t })}
         accessibilityLabel="Message"
-        style={[NO_OUTLINE, { minHeight: 300, borderRadius: 22, backgroundColor: V2.white, padding: 18, fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: V2.ink, textAlignVertical: 'top' }]}
+        style={[NO_OUTLINE, { minHeight: 300, borderRadius: 22, backgroundColor: V2.card, padding: 18, fontFamily: FONT.regular, fontSize: 15, lineHeight: 22, color: V2.ink, textAlignVertical: 'top' }]}
       />
       <ACard style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E3EFE8', alignItems: 'center', justifyContent: 'center' }}><Eye size={19} color={V2.green} /></View>
+        <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: fill('#E3EFE8'), alignItems: 'center', justifyContent: 'center' }}><Eye size={19} color={V2.greenInk} /></View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt weight="semibold" size={15}>What {person.name} will see</Txt>
           <Txt size={13} color={V2.muted} style={{ lineHeight: 18 }}>Their share, who was there and the bill total. Not your other money.</Txt>
@@ -706,13 +706,13 @@ function ShareSplit({ split, events, owner, first, onBack }: { split: Split; eve
       )}
       {withPicture && (
         <>
-          <Btn title="Send with the picture" size="lg" icon={<Share2 size={18} color={V2.white} />} onPress={() => void sendWithPicture()} />
+          <Btn title="Send with the picture" size="lg" icon={<Share2 size={18} color={V2.onGreen} />} onPress={() => void sendWithPicture()} />
           <Txt size={13} color={V2.muted} style={{ textAlign: 'center', lineHeight: 19 }}>
             {Platform.OS === 'android' ? 'This sends the picture. Send the words with “Message only”.' : `Choose WhatsApp, then ${person.name}.${web ? ' If the words do not come along, paste them: they are already copied.' : ''}`}
           </Txt>
         </>
       )}
-      {!withPicture && <Btn title="Send on WhatsApp" size="lg" icon={<MessageCircle size={19} color={V2.white} />} onPress={openWhatsApp} />}
+      {!withPicture && <Btn title="Send on WhatsApp" size="lg" icon={<MessageCircle size={19} color={V2.onGreen} />} onPress={openWhatsApp} />}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {withPicture && <Btn flex tone="white" size="lg" title="Message only" icon={<MessageCircle size={18} color={V2.ink} />} onPress={openWhatsApp} />}
         <Btn
@@ -754,8 +754,8 @@ function ShareSplit({ split, events, owner, first, onBack }: { split: Split; eve
 /** The picture sent with a split, the same card the web app draws (src/lib/splitPicture.ts). */
 function PictureCard({ words }: { words: SplitPictureText }) {
   return (
-    <View style={{ aspectRatio: 1, backgroundColor: '#DCECE2', padding: 18, justifyContent: 'space-between' }}>
-      <View style={{ flex: 1, backgroundColor: V2.white, borderRadius: 16, paddingTop: 16, paddingHorizontal: 14, paddingBottom: 13, justifyContent: 'space-between' }}>
+    <View style={{ aspectRatio: 1, backgroundColor: fill('#DCECE2'), padding: 18, justifyContent: 'space-between' }}>
+      <View style={{ flex: 1, backgroundColor: V2.card, borderRadius: 16, paddingTop: 16, paddingHorizontal: 14, paddingBottom: 13, justifyContent: 'space-between' }}>
         <View style={{ paddingHorizontal: 4 }}>
           <Txt weight="medium" size={11} color={V2.muted}>We split</Txt>
           <Txt weight="semibold" size={23} numberOfLines={1} adjustsFontSizeToFit>{words.title}</Txt>
@@ -767,7 +767,7 @@ function PictureCard({ words }: { words: SplitPictureText }) {
         </View>
         <View style={{ backgroundColor: V2.green, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 8 }}>
           <Txt weight="medium" size={11} color="#D5E8DC">{words.owing}</Txt>
-          <Txt weight="semibold" size={24} color={V2.white} numberOfLines={1} adjustsFontSizeToFit style={num}>{words.settled ? 'Thank you!' : words.amount}</Txt>
+          <Txt weight="semibold" size={24} color={V2.onGreen} numberOfLines={1} adjustsFontSizeToFit style={num}>{words.settled ? 'Thank you!' : words.amount}</Txt>
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 14 }}>
@@ -821,10 +821,10 @@ function Detail({ split, events, onBack, onEdit, onShare, onConfirm }: { split: 
           <Txt size={14} color={PALE}>{iPaid ? `You paid ${money(split.total)}` : `${payer?.name} paid ${money(split.total)}`}</Txt>
         </View>
         <Big>{money(iPaid ? sum.toCome : sum.youOwe)}</Big>
-        <Txt weight="semibold" size={15} color={V2.white}>{iPaid ? `still to come back, of ${money(sum.othersOwe)}` : sum.youOwe > 0 ? `you owe ${payer?.name}` : 'all paid'}</Txt>
+        <Txt weight="semibold" size={15} color={V2.onGreen}>{iPaid ? `still to come back, of ${money(sum.othersOwe)}` : sum.youOwe > 0 ? `you owe ${payer?.name}` : 'all paid'}</Txt>
         {pieces.length > 0 && (
           <View accessible accessibilityRole="image" accessibilityLabel={`${sum.done} of ${sum.owing} paid`} style={{ flexDirection: 'row', gap: 4, marginTop: 8 }}>
-            {pieces.map((k, i) => <View key={i} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: k === 'received' ? V2.white : k === 'says_paid' ? '#A9C4F5' : 'rgba(255,255,255,0.2)' }} />)}
+            {pieces.map((k, i) => <View key={i} style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: k === 'received' ? V2.onGreen : k === 'says_paid' ? '#A9C4F5' : 'rgba(255,255,255,0.2)' }} />)}
           </View>
         )}
       </DarkCard>
@@ -922,7 +922,7 @@ function Confirm({ split, events, personId, onBack }: { split: Split; events: Sp
         </View>
       </ACard>
       <Txt size={14} color={V2.muted} style={{ textAlign: 'center', lineHeight: 20, paddingHorizontal: 8 }}>Check your bank or UPI app first. Once you confirm, {person.name} sees it as received.</Txt>
-      <Btn title="Yes, I received it" size="lg" icon={<Check size={18} color={V2.white} />} disabled={busy || st?.kind === 'received'} onPress={() => answer('received')} />
+      <Btn title="Yes, I received it" size="lg" icon={<Check size={18} color={V2.onGreen} />} disabled={busy || st?.kind === 'received'} onPress={() => answer('received')} />
       {st?.kind === 'says_paid' && <Btn title="Not received yet" tone="white" size="lg" disabled={busy} onPress={() => answer('not_received')} />}
     </>
   )

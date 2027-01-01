@@ -8,11 +8,12 @@ import { Txt } from '@/components/ui'
 import { confirm, notify } from '@/components/kit'
 import { AccountForm } from '@/components/sections/Accounts'
 import { useTheme } from '@/theme'
+import { fill, ink } from '@shared/lib/tones'
 
 const GROUPS: { type: PaymentAccountType; label: string; icon: LucideIcon; ink: string; tint: string }[] = [
-  { type: 'credit_card', label: 'Credit cards', icon: CreditCard, ink: '#317352', tint: '#E3EFE8' },
-  { type: 'debit_card', label: 'Debit cards', icon: CreditCard, ink: '#317352', tint: '#E3EFE8' },
-  { type: 'bank_account', label: 'Bank accounts', icon: Landmark, ink: '#4263B5', tint: '#E8EDFA' },
+  { type: 'credit_card', label: 'Credit cards', icon: CreditCard, ink: ink('#317352'), tint: fill('#E3EFE8') },
+  { type: 'debit_card', label: 'Debit cards', icon: CreditCard, ink: ink('#317352'), tint: fill('#E3EFE8') },
+  { type: 'bank_account', label: 'Bank accounts', icon: Landmark, ink: ink('#4263B5'), tint: fill('#E8EDFA') },
 ]
 
 /** Settings › Bank accounts & cards: grouped by kind, with edit and delete, and "Add card or account" below. */
@@ -64,7 +65,7 @@ export function PaymentAccountList() {
           </View>
         )
       })}
-      <Pressable onPress={() => setEditing('new')} accessibilityRole="button" style={({ pressed }) => ({ height: 56, borderRadius: 22, borderWidth: 1, borderStyle: 'dashed', borderColor: '#C9D3CD', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
+      <Pressable onPress={() => setEditing('new')} accessibilityRole="button" style={({ pressed }) => ({ height: 56, borderRadius: 22, borderWidth: 1, borderStyle: 'dashed', borderColor: fill('#C9D3CD'), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
         <Plus size={18} color={t.text} strokeWidth={2} />
         <Txt weight="semibold" size={16}>Add card or account</Txt>
       </Pressable>

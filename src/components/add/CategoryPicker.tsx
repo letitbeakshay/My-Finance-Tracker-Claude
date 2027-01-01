@@ -12,6 +12,7 @@ import { CategoryIcon } from '../ui/CategoryIcon'
 import { KIND_COLOR, categoryKind } from '../../lib/kinds'
 import { buildTree, categoryPath } from '../../lib/categoryTree'
 import { formatCurrency } from '../../lib/currency'
+import { fill as tint, ink } from '../../lib/tones'
 
 interface CategoryPickerProps {
   categories: Category[]
@@ -115,7 +116,7 @@ export function CategoryPicker({
   )
 
   const search = (
-    <label className="flex items-center gap-2.5 h-[50px] px-[18px] rounded-[25px] bg-[#fff] mb-3 focus-within:shadow-[inset_0_0_0_2px_#317352]">
+    <label className="flex items-center gap-2.5 h-[50px] px-[18px] rounded-[25px] bg-card mb-3 focus-within:shadow-[inset_0_0_0_2px_#317352]">
       <Search size={18} className="text-secondary shrink-0" />
       <input
         type="search"
@@ -142,12 +143,12 @@ export function CategoryPicker({
       <>
         {header}
         {variant === 'cards' && search}
-        <Reorder.Group axis="y" values={order} onReorder={setOrder} className="flex flex-col bg-[#fff] rounded-[22px] py-1.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
+        <Reorder.Group axis="y" values={order} onReorder={setOrder} className="flex flex-col bg-card rounded-[22px] py-1.5 shadow-[0_1px_3px_rgba(31,45,39,0.05)]">
           {order.map((c) => (
             <Reorder.Item
               key={c.id}
               value={c}
-              className="px-[18px] h-[50px] flex items-center gap-3 text-[16px] font-medium bg-[#fff] text-white rounded-2xl cursor-grab active:cursor-grabbing"
+              className="px-[18px] h-[50px] flex items-center gap-3 text-[16px] font-medium bg-card text-white rounded-2xl cursor-grab active:cursor-grabbing"
               whileDrag={{ scale: 1.02, zIndex: 10, boxShadow: '0 6px 18px rgba(31,45,39,0.12)' }}
             >
               <CategoryIcon category={c} size={20} className="text-white shrink-0" />
@@ -190,7 +191,7 @@ export function CategoryPicker({
       {search}
 
       {searching && visible.length === 0 && (
-        <div className="rounded-[22px] border-[1.5px] border-dashed border-[#C9D3CD] px-4 py-6 text-center">
+        <div className="rounded-[22px] border-[1.5px] border-dashed border-[var(--f-c9d3cd,#c9d3cd)] px-4 py-6 text-center">
           <p className="text-secondary text-[14px] mb-3">No category matches “{query.trim()}”.</p>
           <button type="button" onClick={() => add()} className="h-11 px-5 rounded-[22px] fp-action text-[14px] font-semibold">
             Create “{query.trim()}”
@@ -213,7 +214,7 @@ export function CategoryPicker({
               key={category.id}
               className={clsx(
                 'rounded-[22px] transition-colors duration-200',
-                selected ? 'bg-[#317352] text-[#fff]' : 'bg-[#fff] text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]',
+                selected ? 'bg-primary text-[#fff]' : 'bg-card text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]',
               )}
             >
               <button
@@ -295,7 +296,7 @@ export function CategoryPicker({
           <button
             type="button"
             onClick={() => add()}
-            className="h-14 rounded-[22px] border-[1.5px] border-dashed border-[#C9D3CD] flex items-center justify-center gap-2 text-[15px] font-semibold text-white"
+            className="h-14 rounded-[22px] border-[1.5px] border-dashed border-[var(--f-c9d3cd,#c9d3cd)] flex items-center justify-center gap-2 text-[15px] font-semibold text-white"
           >
             <Plus size={18} /> New category
           </button>
@@ -315,7 +316,7 @@ function KindChip({ on, dark, onClick, children }: { on: boolean; dark: boolean;
       onClick={onClick}
       className={clsx(
         'inline-flex items-center gap-[7px] h-11 px-[15px] rounded-[22px] text-[14px] font-medium whitespace-nowrap transition-colors active:scale-[0.97]',
-        on ? 'bg-[#fff] text-white' : dark ? 'bg-[#24573F] text-[#fff]' : 'bg-[#EDF3EF] text-white',
+        on ? 'bg-card text-white' : dark ? 'bg-[#24573F] text-[#fff]' : 'bg-[var(--f-edf3ef,#edf3ef)] text-white',
       )}
     >
       {children}
@@ -332,7 +333,7 @@ function AddKindChip({ dark, group, onClick }: { dark: boolean; group: string; o
       aria-label={`Add sub-category to ${group}`}
       className={clsx(
         'inline-flex items-center gap-[7px] h-11 px-[15px] rounded-[22px] border-[1.5px] border-dashed text-[14px] font-medium whitespace-nowrap transition-transform active:scale-[0.97]',
-        dark ? 'border-[#A9CDB9] text-[#fff]' : 'border-[#AEBBB3] text-white',
+        dark ? 'border-[#A9CDB9] text-[#fff]' : 'border-[var(--f-aebbb3,#aebbb3)] text-white',
       )}
     >
       <Plus size={17} /> Add sub-category
@@ -340,13 +341,13 @@ function AddKindChip({ dark, group, onClick }: { dark: boolean; group: string; o
   )
 }
 
-const OVER = '#B9432F'
+const OVER = ink('#B9432F')
 const CLOSE = '#D09A3E'
 
 /** "₹180 left" or "₹6,200 over" beside the name, coloured by how close the limit is. */
 function LeftLabel({ line, selected }: { line: BudgetLine; selected: boolean }) {
   const over = line.remaining < 0
-  const color = selected ? (over ? '#FFD2C8' : '#FDE6BC') : over ? OVER : line.status === 'warning' ? '#8A5A14' : 'var(--color-white)'
+  const color = selected ? (over ? '#FFD2C8' : '#FDE6BC') : over ? OVER : line.status === 'warning' ? ink('#8A5A14') : 'var(--color-white)'
   return (
     <span className="text-[14px] font-semibold whitespace-nowrap shrink-0" style={{ color }}>
       {over ? `${formatCurrency(-line.remaining)} over` : `${formatCurrency(line.remaining)} left`}
@@ -358,8 +359,8 @@ function LeftLabel({ line, selected }: { line: BudgetLine; selected: boolean }) 
 function CardBar({ line, amount, selected }: { line: BudgetLine; amount: number; selected: boolean }) {
   const used = Math.min(100, line.limit > 0 ? (line.spent / line.limit) * 100 : 100)
   const after = line.remaining - amount
-  const fill = selected ? '#fff' : line.remaining < 0 ? OVER : line.status === 'warning' ? CLOSE : '#317352'
-  const track = selected ? '#5E9A7C' : '#DCE5E0'
+  const fill = selected ? '#fff' : line.remaining < 0 ? OVER : line.status === 'warning' ? CLOSE : tint('#317352')
+  const track = selected ? '#5E9A7C' : tint('#DCE5E0')
   return (
     <div className="mt-3">
       <div role="img" aria-label={`${Math.round(used)} percent of the limit used`} className="flex gap-[3px] h-2 my-[5px]">

@@ -27,6 +27,7 @@ import { BudgetsView } from '../budget/BudgetsView'
 import { CardsSection, LoansSection, ReimbSection, SavingsSection, StewardSection, TxnsSection } from './sections'
 import type { Section } from '../data/SectionNav'
 import type { Expense } from '../../types'
+import { fill } from '../../lib/tones'
 
 export type AnalyticsSection = 'charts' | Exclude<Section, 'overview'>
 
@@ -143,27 +144,27 @@ export function InsightsScreen({ name, section, onSection }: InsightsScreenProps
     <div className={clsx("px-5 pt-3 pb-7 flex flex-col", section === "charts" ? "gap-7" : "gap-4")}>
       <div className="flex flex-col gap-3">
         <header className="flex items-center justify-between lg:gap-2.5 h-12">
-          <p className="hidden lg:block flex-1 min-w-0 text-[24px] font-semibold tracking-[-0.02em] text-[#1F2D27]">{section === 'budgets' || section === 'savings' || section === 'loans' ? SECTIONS.find(([k]) => k === section)?.[1] : 'Analytics'}</p>
+          <p className="hidden lg:block flex-1 min-w-0 text-[24px] font-semibold tracking-[-0.02em] text-white">{section === 'budgets' || section === 'savings' || section === 'loans' ? SECTIONS.find(([k]) => k === section)?.[1] : 'Analytics'}</p>
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
             aria-label="Search"
             aria-expanded={searchOpen}
             className="lg:order-1 w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-colors duration-[var(--duration-fast)]"
-            style={{ background: searchOpen ? GREEN : '#fff', color: searchOpen ? '#fff' : INK }}
+            style={{ background: searchOpen ? GREEN : fill('#fff'), color: searchOpen ? '#fff' : INK }}
           >
             <Search size={19} strokeWidth={1.9} />
           </button>
           <div className="flex items-center">
-            <button type="button" onClick={() => setMonth(subMonths(month, 1))} aria-label="Previous month" className="w-11 h-11 -mr-1 min-[360px]:mr-0 rounded-full flex items-center justify-center text-[#1F2D27]">
+            <button type="button" onClick={() => setMonth(subMonths(month, 1))} aria-label="Previous month" className="w-11 h-11 -mr-1 min-[360px]:mr-0 rounded-full flex items-center justify-center text-white">
               <ChevronLeft size={20} />
             </button>
-            <h1 className="text-[16px] min-[360px]:text-[17px] font-semibold text-[#1F2D27] whitespace-nowrap text-center min-[360px]:min-w-[140px]">{format(month, 'MMMM yyyy')}</h1>
-            <button type="button" onClick={() => setMonth(addMonths(month, 1))} disabled={atNow} aria-label="Next month" className="w-11 h-11 -ml-1 min-[360px]:ml-0 rounded-full flex items-center justify-center text-[#1F2D27] disabled:text-[#76817B]">
+            <h1 className="text-[16px] min-[360px]:text-[17px] font-semibold text-white whitespace-nowrap text-center min-[360px]:min-w-[140px]">{format(month, 'MMMM yyyy')}</h1>
+            <button type="button" onClick={() => setMonth(addMonths(month, 1))} disabled={atNow} aria-label="Next month" className="w-11 h-11 -ml-1 min-[360px]:ml-0 rounded-full flex items-center justify-center text-white disabled:text-[var(--i-76817b,#76817b)]">
               <ChevronRight size={20} />
             </button>
           </div>
-          <button type="button" onClick={() => setSharing(true)} aria-label="Share this month" className="lg:order-2 w-11 h-11 rounded-full bg-[#fff] text-[#1F2D27] flex items-center justify-center shrink-0">
+          <button type="button" onClick={() => setSharing(true)} aria-label="Share this month" className="lg:order-2 w-11 h-11 rounded-full bg-card text-white flex items-center justify-center shrink-0">
             <Share2 size={19} strokeWidth={1.9} />
           </button>
         </header>
@@ -178,7 +179,7 @@ export function InsightsScreen({ name, section, onSection }: InsightsScreenProps
                 type="button"
                 aria-current={on ? 'page' : undefined}
                 onClick={() => onSection(key)}
-                className={clsx('flex flex-col items-center justify-end gap-[7px] h-11 shrink-0 text-[15px] whitespace-nowrap', on ? 'font-semibold text-[#1F2D27]' : 'font-medium text-[#5B655F]')}
+                className={clsx('flex flex-col items-center justify-end gap-[7px] h-11 shrink-0 text-[15px] whitespace-nowrap', on ? 'font-semibold text-white' : 'font-medium text-secondary')}
               >
                 <span>{label}</span>
                 <span className="w-[22px] h-1 rounded-[2px]" style={{ background: on ? GREEN : 'transparent' }} />
@@ -212,7 +213,7 @@ export function InsightsScreen({ name, section, onSection }: InsightsScreenProps
             {filteredResults.length} result{filteredResults.length === 1 ? '' : 's'}
           </h2>
           {filteredResults.length === 0 ? (
-            <p className="text-[15px] text-[#5B655F] py-6 text-center">No matching transactions.</p>
+            <p className="text-[15px] text-secondary py-6 text-center">No matching transactions.</p>
           ) : (
             <div>
               {filteredResults.map((e) => {

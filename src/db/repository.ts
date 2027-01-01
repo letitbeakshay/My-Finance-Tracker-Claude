@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient'
 import { planCategories, type PlanParent } from '../lib/categoryPlan'
 import { buildSchedule } from '../lib/loanMath'
+import { emiExpenseId, tickInstallment } from '../lib/loanDue'
 import { REIMBURSEMENT_PREFIX } from '../lib/reimbursement'
 import { prevMonthKey } from '../lib/planMonth'
 import {
@@ -55,8 +56,7 @@ function withoutNewColumns<T extends Record<string, unknown>>(row: T) {
 }
 
 export const expenseRepo = {
-  async add(input: Omit<Expense, 'id' | 'createdAt' | 'updatedAt'>) {
-    const id = generateId()
+  async add(input: Omit<Expense, 'id' | 'createdAt' | 'updatedAt'>, id: string = generateId()) {
     const row = expenseToRow({ ...input, id, source: input.source ?? 'manual' })
     let { data, error } = await supabase.from('expenses').insert(row).select().single<ExpenseRow>()
     if (isMissingColumn(error)) {
@@ -360,7 +360,7 @@ function withoutLoanColumns(row: Record<string, unknown>) {
 export type LoanInput = Pick<Loan, 'name' | 'kind' | 'principal' | 'paid' | 'emi' | 'interestRate' | 'tenureMonths' | 'emisPaid' | 'nextDueDate'> & { schedule?: Installment[] | null }
 
 /** Every loan gets its own sub-category under EMI, so an expense can say exactly which EMI it paid. */
-export async function ensureLoanCategory(loanName: string) {
+export async function ensureLoanCategory(loanName: string): Promise<string | undefined> {
   try {
     const { data: cats } = await supabase.from('categories').select('id,name,parent_id,archived')
     const list = (cats ?? []) as { id: string; name: string; parent_id: string | null; archived: boolean }[]
@@ -369,8 +369,9 @@ export async function ensureLoanCategory(loanName: string) {
       const made = await categoryRepo.add({ name: 'EMI', icon: 'i:bank', defaultType: 'need' })
       emi = { id: made.id, name: 'EMI', parent_id: null, archived: false }
     }
-    if (list.some((c) => !c.archived && c.parent_id === emi!.id && c.name.toLowerCase() === loanName.toLowerCase())) return
-    await categoryRepo.add({ name: loanName, icon: 'i:bank', parentId: emi.id, defaultType: 'need' })
+    const own = list.find((c) => !c.archived && c.parent_id === emi!.id && c.name.toLowerCase() === loanName.toLowerCase())
+    if (own) return own.id
+    return (await categoryRepo.add({ name: loanName, icon: 'i:bank', parentId: emi.id, defaultType: 'need' })).id
   } catch {
     /* the loan itself is saved; the category can be added later from Settings */
   }
@@ -420,6 +421,33 @@ export const loanRepo = {
   async setInstallmentPaid(loan: Loan, n: number, paid: boolean) {
     const rows = buildSchedule(loan).map((r) => (r.n === n ? { ...r, paid } : r))
     await this.saveSchedule(loan, rows)
+  },
+
+  /**
+   * Home's tick: marks one EMI paid and, when asked, adds it to the expenses too.
+   * The expense goes first, under its own fixed id: if the loan then fails to save, trying again fixes it without adding it twice.
+   */
+  async payInstallment(loan: Loan, n: number, pay: { date: string; expense?: { amount: number; paymentMethod: Expense['paymentMethod']; accountId?: string; categoryId?: string } }) {
+    if (pay.expense) {
+      const { categoryId: known, ...rest } = pay.expense
+      const categoryId = known ?? (await ensureLoanCategory(loan.name))
+      if (!categoryId) throw new Error('No category for this loan.')
+      const id = emiExpenseId(loan.id, n)
+      const row = { ...rest, date: pay.date, categoryId, type: 'need' as const, notes: /\bemi\b/i.test(loan.name) ? loan.name : `${loan.name} EMI` }
+      try {
+        await expenseRepo.add(row, id)
+      } catch (e) {
+        if ((e as { code?: string } | null)?.code !== '23505') throw e
+        await expenseRepo.update(id, row)
+      }
+    }
+    await this.saveSchedule(loan, tickInstallment(buildSchedule(loan), n, pay.date))
+  },
+
+  /** Takes Home's tick back: the EMI is unpaid again, and the expense that tick added goes too. */
+  async unpayInstallment(loan: Loan, n: number) {
+    await this.setInstallmentPaid(loan, n, false)
+    await expenseRepo.remove(emiExpenseId(loan.id, n))
   },
 
   /** Records the next unpaid instalment as paid. */

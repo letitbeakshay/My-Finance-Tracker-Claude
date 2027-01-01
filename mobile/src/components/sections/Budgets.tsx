@@ -63,7 +63,7 @@ export function BudgetsSection({ month }: { month: Date }) {
   const fact = (label: string, value: string) => (
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
       <Txt size={14} color={PALE}>{label}</Txt>
-      <Txt weight="semibold" size={20} color={V2.white} numberOfLines={1} style={{ letterSpacing: -0.3, fontVariant: ['tabular-nums'] }}>{value}</Txt>
+      <Txt weight="semibold" size={20} color={V2.onGreen} numberOfLines={1} style={{ letterSpacing: -0.3, fontVariant: ['tabular-nums'] }}>{value}</Txt>
     </View>
   )
   const statusLabel = overall ? (overall.status === 'ok' ? 'On track' : overall.status === 'warning' ? 'Close to limit' : 'Over budget') : ''

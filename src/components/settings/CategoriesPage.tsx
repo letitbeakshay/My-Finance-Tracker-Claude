@@ -146,7 +146,7 @@ export function CategoriesPage({ onBack, hidden }: { onBack: () => void; hidden?
             </p>
             <div className="flex gap-3">
               <Button variant="secondary" onClick={() => setRemoving(null)}>Cancel</Button>
-              <Button onClick={confirmRemove} disabled={busy} className="bg-danger! text-onfill!">Delete</Button>
+              <Button onClick={confirmRemove} disabled={busy} className="bg-danger-fill! text-onfill!">Delete</Button>
             </div>
           </>
         )}
@@ -186,7 +186,7 @@ function GroupCard({ node, open, onToggle, onDragEnd, onAdd, onEdit, onDelete, o
           type="button"
           aria-label={`Drag ${category.name} to reorder`}
           onPointerDown={(e) => controls.start(e)}
-          className="w-7 min-[22.5em]:w-8 h-11 rounded-xl flex items-center justify-center text-[#7a847e] shrink-0 cursor-grab active:cursor-grabbing touch-none"
+          className="w-7 min-[22.5em]:w-8 h-11 rounded-xl flex items-center justify-center text-[var(--i-7a847e,#7a847e)] shrink-0 cursor-grab active:cursor-grabbing touch-none"
         >
           <GripVertical size={18} strokeWidth={1.8} />
         </button>
@@ -233,7 +233,7 @@ function GroupCard({ node, open, onToggle, onDragEnd, onAdd, onEdit, onDelete, o
             type="button"
             onClick={onAdd}
             aria-label={`Add sub-category to ${category.name}`}
-            className="ml-7 min-[22.5em]:ml-9 mt-1 mb-2 h-11 pl-3 pr-4 rounded-[22px] bg-[#EDF3EF] inline-flex items-center gap-2 text-white text-[14px] font-semibold transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-[0.97]"
+            className="ml-7 min-[22.5em]:ml-9 mt-1 mb-2 h-11 pl-3 pr-4 rounded-[22px] bg-[var(--f-edf3ef,#edf3ef)] inline-flex items-center gap-2 text-white text-[14px] font-semibold transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-[0.97]"
           >
             <Plus size={18} strokeWidth={2} /> Add sub-category
           </button>
@@ -258,7 +258,7 @@ function ChildRow({ category, onEdit, onDelete, onDragEnd }: { category: Categor
         type="button"
         aria-label={`Drag ${category.name} to reorder`}
         onPointerDown={(e) => controls.start(e)}
-        className="w-7 min-[22.5em]:w-8 h-11 mr-1 min-[22.5em]:mr-3 rounded-xl flex items-center justify-center text-[#7a847e] shrink-0 cursor-grab active:cursor-grabbing touch-none"
+        className="w-7 min-[22.5em]:w-8 h-11 mr-1 min-[22.5em]:mr-3 rounded-xl flex items-center justify-center text-[var(--i-7a847e,#7a847e)] shrink-0 cursor-grab active:cursor-grabbing touch-none"
       >
         <GripVertical size={18} strokeWidth={1.8} />
       </button>

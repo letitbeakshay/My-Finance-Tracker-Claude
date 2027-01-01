@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { formatCurrency } from '../../lib/currency'
+import { fill } from '../../lib/tones'
 
 const W = 350
 const H = 62
@@ -68,9 +69,9 @@ export function RulerSlider({ value, onChange, label = 'Drag the scale to set th
           const major = t % 500 === 0
           return (
             <g key={t}>
-              <rect x={x - 1} y={major ? 0 : 10} width={2} height={major ? 38 : 22} rx={1} fill={major ? '#9AA59F' : '#C3CDC7'} />
+              <rect x={x - 1} y={major ? 0 : 10} width={2} height={major ? 38 : 22} rx={1} fill={major ? fill('#9AA59F') : fill('#C3CDC7')} />
               {major && (
-                <text x={x} y={56} textAnchor="middle" fontSize={12} fill="#5B655F" fontFamily="inherit">
+                <text x={x} y={56} textAnchor="middle" fontSize={12} fill={fill('#5B655F')} fontFamily="inherit">
                   {t >= 1000 ? `${t / 1000}k` : t}
                 </text>
               )}

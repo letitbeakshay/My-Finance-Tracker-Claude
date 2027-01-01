@@ -10,6 +10,7 @@ import { VERSES } from '../../lib/scripture'
 import { PAYMENT_METHOD_LABELS, type Category, type Expense, type PaymentMethod } from '../../types'
 import { CategoryIcon } from '../ui/CategoryIcon'
 import { Card, DARK_BG, GREEN, H2, KindDisc, LegendRow, ListRow, PieceBar, RING_COLORS, RING_OTHER, Seg, ShareBar, TYPE_COLOR } from './v2'
+import { fill } from '../../lib/tones'
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 
@@ -48,17 +49,17 @@ export function OverviewPage({ month, monthExpenses, personal, months, spent, in
       <WhereItWent breakdown={breakdown} />
       <Card>
         <h2 className={H2}>Top categories</h2>
-        {topCats.length === 0 && <p className="text-[14px] text-[#5B655F]">Nothing spent this month yet.</p>}
+        {topCats.length === 0 && <p className="text-[14px] text-secondary">Nothing spent this month yet.</p>}
         {topCats.slice(0, 5).map((t) => {
           const c = categoryMap.get(t.categoryId)
           const p = pct(t.amount, spent)
           return (
             <div key={t.categoryId} className="flex items-center gap-3.5">
-              <span className="text-[#1F2D27] shrink-0 w-[22px] flex justify-center">{c ? <CategoryIcon category={c} size={20} /> : null}</span>
+              <span className="text-white shrink-0 w-[22px] flex justify-center">{c ? <CategoryIcon category={c} size={20} /> : null}</span>
               <span className="flex flex-col gap-1 flex-1 min-w-0">
                 <span className="flex items-center justify-between gap-3">
-                  <span className="text-[15px] font-semibold text-[#1F2D27] truncate">{c?.name ?? 'Other'}</span>
-                  <span className="text-[15px] font-semibold text-[#1F2D27] tabular-nums">{formatCurrency(t.amount)}</span>
+                  <span className="text-[15px] font-semibold text-white truncate">{c?.name ?? 'Other'}</span>
+                  <span className="text-[15px] font-semibold text-white tabular-nums">{formatCurrency(t.amount)}</span>
                 </span>
                 <ShareBar pct={p} label={`${c?.name ?? 'Other'} ${p} percent`} />
               </span>
@@ -138,22 +139,22 @@ function SpendingCard({ month, personal }: { month: Date; personal: Expense[] })
           ]}
         />
       </div>
-      <p className="text-[30px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1F2D27] tabular-nums">{formatCurrency(total)}</p>
+      <p className="text-[30px] font-semibold leading-[1.05] tracking-[-0.045em] text-white tabular-nums">{formatCurrency(total)}</p>
       <div className="grid items-end min-h-[170px]" style={{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }}>
         {bars.map((b, k) => {
           const on = k === sel
           return (
             <button key={b.long} type="button" onClick={() => setPicked(k)} aria-pressed={on} aria-label={`${b.long}, ${formatCurrency(b.value)}`} className="flex flex-col items-center justify-end gap-2 h-[170px]">
-              <span className={clsx('text-[12px] font-semibold text-[#1F2D27] whitespace-nowrap', !on && 'invisible')}>{formatCurrency(b.value)}</span>
-              <span className="block w-[30px] max-w-[80%] rounded-[10px] transition-[height] duration-[var(--duration-slow)] ease-smooth-out" style={{ height: Math.max(6, Math.round((b.value / max) * 120)), background: on ? GREEN : '#CBDED3' }} />
-              <span className={clsx('text-[12px]', on ? 'font-semibold text-[#1F2D27]' : 'text-[#5B655F]')}>{b.short}</span>
+              <span className={clsx('text-[12px] font-semibold text-white whitespace-nowrap', !on && 'invisible')}>{formatCurrency(b.value)}</span>
+              <span className="block w-[30px] max-w-[80%] rounded-[10px] transition-[height] duration-[var(--duration-slow)] ease-smooth-out" style={{ height: Math.max(6, Math.round((b.value / max) * 120)), background: on ? GREEN : fill('#CBDED3') }} />
+              <span className={clsx('text-[12px]', on ? 'font-semibold text-white' : 'text-secondary')}>{b.short}</span>
             </button>
           )
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 pt-3 border-t border-[#EDF0EC]">
-        <span className="text-[15px] font-semibold text-[#1F2D27] whitespace-nowrap">{x.long}</span>
-        <span className="text-[14px] text-[#5B655F] whitespace-nowrap">{x.count === 0 ? 'No spending' : `${formatCurrency(x.value)} on ${x.count} ${x.count === 1 ? 'expense' : 'expenses'}`}</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 pt-3 border-t border-[var(--f-edf0ec,#edf0ec)]">
+        <span className="text-[15px] font-semibold text-white whitespace-nowrap">{x.long}</span>
+        <span className="text-[14px] text-secondary whitespace-nowrap">{x.count === 0 ? 'No spending' : `${formatCurrency(x.value)} on ${x.count} ${x.count === 1 ? 'expense' : 'expenses'}`}</span>
       </div>
     </Card>
   )
@@ -174,9 +175,9 @@ function IncomeAndSpending({ months }: { months: { label: string; income: number
           <div key={label} className="flex flex-col gap-[2px]">
             <span className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-[4px] shrink-0" style={{ background: color }} />
-              <span className="text-[14px] text-[#5B655F]">{label}</span>
+              <span className="text-[14px] text-secondary">{label}</span>
             </span>
-            <span className="text-[20px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#1F2D27] tabular-nums">{formatCurrency(value)}</span>
+            <span className="text-[20px] font-semibold leading-[1.25] tracking-[-0.015em] text-white tabular-nums">{formatCurrency(value)}</span>
           </div>
         ))}
       </div>
@@ -186,10 +187,10 @@ function IncomeAndSpending({ months }: { months: { label: string; income: number
           return (
             <div key={m.label + i} className="flex flex-col items-center justify-end gap-2">
               <span className="flex gap-1 items-end">
-                <span className="block w-[15px] rounded-[7px]" style={{ height: Math.max(4, Math.round((m.income / max) * 120)), background: last ? GREEN : '#BFD8CB' }} />
-                <span className="block w-[15px] rounded-[7px]" style={{ height: Math.max(4, Math.round((m.spent / max) * 120)), background: last ? '#CF9A4A' : '#EBD9B4' }} />
+                <span className="block w-[15px] rounded-[7px]" style={{ height: Math.max(4, Math.round((m.income / max) * 120)), background: last ? GREEN : fill('#BFD8CB') }} />
+                <span className="block w-[15px] rounded-[7px]" style={{ height: Math.max(4, Math.round((m.spent / max) * 120)), background: last ? '#CF9A4A' : fill('#EBD9B4') }} />
               </span>
-              <span className={clsx('text-[12px]', last ? 'font-semibold text-[#1F2D27]' : 'text-[#5B655F]')}>{m.label}</span>
+              <span className={clsx('text-[12px]', last ? 'font-semibold text-white' : 'text-secondary')}>{m.label}</span>
             </div>
           )
         })}
@@ -230,7 +231,7 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
   breakdown: TypeSplit
   onSelect: (e: Expense) => void
 }) {
-  if (monthExpenses.length === 0) return <p className="text-center text-[15px] text-[#5B655F] py-10">No expenses this month yet.</p>
+  if (monthExpenses.length === 0) return <p className="text-center text-[15px] text-secondary py-10">No expenses this month yet.</p>
   const legend = topCats.slice(0, 5).map((t, i) => ({ name: categoryMap.get(t.categoryId)?.name ?? 'Other', amount: t.amount, color: RING_COLORS[i] }))
   const rest = topCats.slice(5).reduce((s, t) => s + t.amount, 0)
   if (rest > 0) legend.push({ name: 'Others', amount: rest, color: RING_OTHER })
@@ -243,8 +244,8 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
         <div className="relative self-center w-[250px] h-[250px]">
           <Ring parts={legend} total={spent} />
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-            <span className="text-[32px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1F2D27] tabular-nums">{formatCurrency(spent)}</span>
-            <span className="text-[14px] text-[#5B655F]">Total spent</span>
+            <span className="text-[32px] font-semibold leading-[1.05] tracking-[-0.045em] text-white tabular-nums">{formatCurrency(spent)}</span>
+            <span className="text-[14px] text-secondary">Total spent</span>
           </div>
         </div>
         <div className="flex flex-col gap-1">
@@ -257,14 +258,14 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
       {overall && (
         <Card gap={14}>
           <div className="flex items-center gap-3">
-            <span className={clsx('w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0', overall.status === 'over' ? 'bg-[#F8EADB] text-[#9A5018]' : 'bg-[#EDF3EF] text-[#317352]')}>
+            <span className={clsx('w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0', overall.status === 'over' ? 'bg-[var(--f-f8eadb,#f8eadb)] text-[var(--i-9a5018,#9a5018)]' : 'bg-[var(--f-edf3ef,#edf3ef)] text-accent-ink')}>
               {overall.status === 'over' ? <TriangleAlert size={19} /> : <Sprout size={19} />}
             </span>
             <span className="flex flex-col gap-[1px] flex-1 min-w-0">
-              <span className="text-[16px] font-semibold text-[#1F2D27]">
+              <span className="text-[16px] font-semibold text-white">
                 {overall.status === 'over' ? `You are ${Math.abs(100 - overall.pct)}% over your plan` : `You are ${Math.max(0, 100 - overall.pct)}% under your plan`}
               </span>
-              <span className="text-[14px] text-[#5B655F]">
+              <span className="text-[14px] text-secondary">
                 {formatCurrency(overall.spent)} of {formatCurrency(overall.limit)} this month
               </span>
             </span>
@@ -281,11 +282,11 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
             return (
               <div key={b.method} className="flex flex-col gap-1">
                 <span className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-[15px] font-semibold text-[#1F2D27]">
+                  <span className="flex items-center gap-2 text-[15px] font-semibold text-white">
                     <Icon size={18} strokeWidth={1.8} />
                     {PAYMENT_METHOD_LABELS[b.method]}
                   </span>
-                  <span className="text-[15px] font-semibold text-[#1F2D27] tabular-nums">{formatCurrency(b.amount)}</span>
+                  <span className="text-[15px] font-semibold text-white tabular-nums">{formatCurrency(b.amount)}</span>
                 </span>
                 <ShareBar pct={p} label={`${PAYMENT_METHOD_LABELS[b.method]} ${p} percent`} />
               </div>
@@ -300,7 +301,7 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
         <section className="flex flex-col gap-2 fp-wide-card">
           <div className="flex flex-col gap-[2px]">
             <h2 className={H2}>Things you may regret</h2>
-            <p className="text-[14px] text-[#5B655F]">Large “want” purchases this month</p>
+            <p className="text-[14px] text-secondary">Large “want” purchases this month</p>
           </div>
           <div>
             {regrets.map((e) => {
@@ -334,10 +335,10 @@ export function CategoriesPage({ monthExpenses, spent, topCats, categoryMap, ove
             ['Savings', breakdown.savingsPct, TYPE_COLOR.savings],
           ] as const).map(([label, p, color]) => (
             <div key={label} className="flex flex-col">
-              <span className="text-[20px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#1F2D27] tabular-nums">{p}%</span>
+              <span className="text-[20px] font-semibold leading-[1.25] tracking-[-0.015em] text-white tabular-nums">{p}%</span>
               <span className="flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-[4px] shrink-0" style={{ background: color }} />
-                <span className="text-[13px] text-[#5B655F]">{label}</span>
+                <span className="text-[13px] text-secondary">{label}</span>
               </span>
             </div>
           ))}
@@ -371,7 +372,7 @@ export function Ring({ parts, total, size = 250 }: { parts: { amount: number; co
           const [x2, y2] = pt(to)
           return <path key={i} d={`M${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`} stroke={p.color} strokeWidth={size * 0.104} fill="none" />
         })}
-      {total <= 0 && <circle cx={c} cy={c} r={r} fill="none" stroke="#DDE7E1" strokeWidth={size * 0.104} />}
+      {total <= 0 && <circle cx={c} cy={c} r={r} fill="none" stroke={fill('#DDE7E1')} strokeWidth={size * 0.104} />}
     </svg>
   )
 }
@@ -385,42 +386,42 @@ export function NecessaryCard({ expenses, categoryMap, onSelect }: { expenses: E
   const p = pct(total(yes), answered)
   const reflect = [...no].sort((a, b) => b.amount - a.amount).slice(0, 5)
   return (
-    <Card gap={12} style={{ background: '#E1F0E7' }}>
+    <Card gap={12} style={{ background: fill('#E1F0E7') }}>
       <h2 className={H2}>Necessary spending</h2>
-      <p className="text-[14px] text-[#5B655F] -mt-1">What you said about each expense this month</p>
-      <p className="text-[40px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1F2D27] tabular-nums">
+      <p className="text-[14px] text-secondary -mt-1">What you said about each expense this month</p>
+      <p className="text-[40px] font-semibold leading-[1.05] tracking-[-0.045em] text-white tabular-nums">
         {answered > 0 ? `${p}%` : '—'}
-        <span className="text-[15px] font-[450] tracking-[-0.01em] text-[#5B655F] ml-2">was necessary</span>
+        <span className="text-[15px] font-[450] tracking-[-0.01em] text-secondary ml-2">was necessary</span>
       </p>
       <PieceBar height={28} radius={10} label={`${p} percent necessary`} parts={[{ value: total(yes), color: GREEN }, { value: total(no), color: '#B9432F' }]} />
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-[15px] font-medium text-[#1F2D27]"><Check size={17} strokeWidth={2.4} /> Necessary</span>
-        <span className="text-[15px] font-semibold text-[#1F2D27] tabular-nums">{formatCurrency(total(yes))}</span>
+        <span className="flex items-center gap-2 text-[15px] font-medium text-white"><Check size={17} strokeWidth={2.4} /> Necessary</span>
+        <span className="text-[15px] font-semibold text-white tabular-nums">{formatCurrency(total(yes))}</span>
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-[15px] font-medium text-[#B9432F]"><X size={17} strokeWidth={2.4} /> Not necessary</span>
-        <span className="text-[15px] font-semibold text-[#1F2D27] tabular-nums">{formatCurrency(total(no))}</span>
+        <span className="flex items-center gap-2 text-[15px] font-medium text-danger"><X size={17} strokeWidth={2.4} /> Not necessary</span>
+        <span className="text-[15px] font-semibold text-white tabular-nums">{formatCurrency(total(no))}</span>
       </div>
       {reflect.length > 0 && (
         <>
-          <p className="text-[14px] font-medium text-[#5B655F]">To reflect on</p>
+          <p className="text-[14px] font-medium text-secondary">To reflect on</p>
           <div>
             {reflect.map((e) => {
               const c = categoryMap.get(e.categoryId)
               return (
                 <button key={e.id} type="button" onClick={() => onSelect(e)} className="w-full flex items-center gap-3 min-h-[56px] text-left">
                   <span className="flex flex-col gap-[1px] flex-1 min-w-0">
-                    <span className="text-[15px] font-[550] text-[#1F2D27] truncate">{c?.name ?? 'Expense'}</span>
-                    <span className="text-[13px] text-[#5B655F] truncate">{[format(parseISO(e.date), 'd MMM'), e.notes].filter(Boolean).join(', ')}</span>
+                    <span className="text-[15px] font-[550] text-white truncate">{c?.name ?? 'Expense'}</span>
+                    <span className="text-[13px] text-secondary truncate">{[format(parseISO(e.date), 'd MMM'), e.notes].filter(Boolean).join(', ')}</span>
                   </span>
-                  <span className="text-[15px] font-semibold text-[#1F2D27] tabular-nums">{formatCurrency(e.amount)}</span>
+                  <span className="text-[15px] font-semibold text-white tabular-nums">{formatCurrency(e.amount)}</span>
                 </button>
               )
             })}
           </div>
         </>
       )}
-      <p className="text-[13px] text-[#5B655F] text-pretty">{`“${VERSES.glory.text}” ${VERSES.glory.ref}`}</p>
+      <p className="text-[13px] text-secondary text-pretty">{`“${VERSES.glory.text}” ${VERSES.glory.ref}`}</p>
     </Card>
   )
 }

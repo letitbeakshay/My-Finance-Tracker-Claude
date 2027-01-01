@@ -17,6 +17,7 @@ import { budgetProgress } from '../lib/budgets'
 import { parentMap } from '../lib/categoryTree'
 import { itemsForMonth } from '../lib/planMonth'
 import { loanStats } from '../lib/loanMath'
+import { loanDues, type LoanDue } from '../lib/loanDue'
 import { monthPlan } from '../lib/stewardship'
 import { planProgress } from '../lib/savings'
 import { earnedOnly, isReimbursementIncome, pendingReimbursements, personalOnly, reimbursableIds } from '../lib/reimbursement'
@@ -66,6 +67,8 @@ export interface HomeSummary {
   expenseChange: Change | null
   recent: RecentRow[]
   upcoming: { total: number; count: number; items: DueItem[] }
+  /** This month's loan payments, to tick off. */
+  loanDues: LoanDue[]
   budgets: { pct: number | null; over: number; count: number }
   cards: { spent: number; count: number }
   giving: { given: number; remaining: number; target: number }
@@ -199,6 +202,7 @@ export function useHomeSummary(): HomeSummary | undefined {
       expenseChange: change(sum(soFar(monthOwn)), sum(soFar(filterByMonth(personal, prev))), prev),
       recent: rows,
       upcoming: { total: sum(due), count: due.length, items: due },
+      loanDues: loanDues(loans ?? [], expenses, categories, today),
       budgets: {
         pct: overall ? overall.pct : null,
         over: (progress?.categories ?? []).filter((l) => l.status === 'over').length + (overall?.status === 'over' ? 1 : 0),

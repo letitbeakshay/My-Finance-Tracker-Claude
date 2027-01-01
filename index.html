@@ -10,7 +10,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <script>
       try {
-        if (localStorage.getItem('finance_tracker_theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+        if (localStorage.getItem('fp_look') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+          document.documentElement.style.background = '#121816'
+        }
       } catch (e) {}
     </script>
     <meta name="theme-color" content="#f3f4f1" />

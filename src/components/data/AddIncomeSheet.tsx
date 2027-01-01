@@ -11,6 +11,7 @@ import { pendingReimbursements, reimbursableIds } from '../../lib/reimbursement'
 import { formatCurrency, getCurrency } from '../../lib/currency'
 import { VERSES } from '../../lib/scripture'
 import type { PaymentAccount } from '../../types'
+import { ink } from '../../lib/tones'
 
 interface AddIncomeSheetProps {
   open: boolean
@@ -140,7 +141,7 @@ export function IncomeForm({ open, onClose, bankAccounts, givingPercent, onGive,
         <div className="flex flex-col gap-2.5">
           <h3 className="text-[19px] font-semibold text-white leading-tight">Which expenses did it cover?</h3>
           {pending.length > 4 && (
-            <label className="flex items-center gap-2.5 h-[50px] px-[18px] rounded-[25px] bg-[#fff] focus-within:shadow-[inset_0_0_0_2px_#317352]">
+            <label className="flex items-center gap-2.5 h-[50px] px-[18px] rounded-[25px] bg-card focus-within:shadow-[inset_0_0_0_2px_#317352]">
               <Search size={18} className="text-secondary shrink-0" />
               <input
                 type="search"
@@ -170,9 +171,9 @@ export function IncomeForm({ open, onClose, bankAccounts, givingPercent, onGive,
                     setAmount(total ? String(Math.round(total * 100) / 100) : '')
                     if (!source.trim()) setSource('Reimbursement')
                   }}
-                  className={clsx('flex items-center gap-3.5 rounded-[22px] px-[18px] py-3.5 text-left', on ? 'bg-[#E3EFE8]' : 'bg-[#fff] shadow-[0_1px_3px_rgba(31,45,39,0.05)]')}
+                  className={clsx('flex items-center gap-3.5 rounded-[22px] px-[18px] py-3.5 text-left', on ? 'bg-[var(--f-e3efe8,#e3efe8)]' : 'bg-card shadow-[0_1px_3px_rgba(31,45,39,0.05)]')}
                 >
-                  <span className={clsx('w-[22px] h-[22px] rounded-[5px] flex items-center justify-center shrink-0', on ? 'bg-primary text-[#fff]' : 'border-[1.5px] border-[#5B655F]')}>
+                  <span className={clsx('w-[22px] h-[22px] rounded-[5px] flex items-center justify-center shrink-0', on ? 'bg-primary text-[#fff]' : 'border-[1.5px] border-[var(--f-5b655f,#5b655f)]')}>
                     {on && <Check size={15} strokeWidth={3} />}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -185,7 +186,7 @@ export function IncomeForm({ open, onClose, bankAccounts, givingPercent, onGive,
             })}
           </div>
           {ticked.size > 0 && numericAmount !== tickedTotal && (
-            <p className="text-[13px]" style={{ color: '#8A5A14' }}>You ticked {formatCurrency(tickedTotal)} but entered {formatCurrency(numericAmount)}. Check the amount.</p>
+            <p className="text-[13px]" style={{ color: ink('#8A5A14') }}>You ticked {formatCurrency(tickedTotal)} but entered {formatCurrency(numericAmount)}. Check the amount.</p>
           )}
         </div>
       )}
@@ -236,7 +237,7 @@ export function IncomeForm({ open, onClose, bankAccounts, givingPercent, onGive,
         type="button"
         onClick={handleSave}
         disabled={!canSave}
-        className={clsx('w-full h-14 mt-8 rounded-[28px] text-[17px] font-semibold active:scale-[0.98] transition-transform', canSave ? 'fp-action' : 'bg-[#D6E2DA] text-[#7E8A83]')}
+        className={clsx('w-full h-14 mt-8 rounded-[28px] text-[17px] font-semibold active:scale-[0.98] transition-transform', canSave ? 'fp-action' : 'bg-[var(--f-d6e2da,#d6e2da)] text-[var(--i-7e8a83,#7e8a83)]')}
       >
         {isReimb ? 'Record money paid back' : 'Add income'}
       </button>

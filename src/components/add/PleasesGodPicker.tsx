@@ -18,7 +18,7 @@ export function PleasesGodPicker({ value, onChange, compact, amount }: PleasesGo
   const pill = (on: boolean) =>
     clsx(
       'flex-1 h-[54px] rounded-[27px] flex items-center justify-center gap-2 text-[16px] font-semibold transition-colors active:scale-[0.98]',
-      on ? 'fp-action' : 'bg-[#fff] text-white',
+      on ? 'fp-action' : 'bg-card text-white',
     )
   return (
     <div className="flex flex-col gap-3">

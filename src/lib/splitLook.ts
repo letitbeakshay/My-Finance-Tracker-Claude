@@ -1,11 +1,13 @@
+import { tones } from './tones'
+
 /** Colours for a person's letter disc, the same on the web and phones. */
 const PALETTE = [
-  { bg: '#F6E1E5', ink: '#B14A64' },
-  { bg: '#E3E9FA', ink: '#4A63B8' },
-  { bg: '#E6E1F7', ink: '#6A55B8' },
-  { bg: '#F5ECD8', ink: '#8A6A1F' },
-  { bg: '#E3EFE8', ink: '#317352' },
-  { bg: '#F8E5D8', ink: '#A65A2A' },
+  tones({ bg: '#F6E1E5', ink: '#B14A64' }),
+  tones({ bg: '#E3E9FA', ink: '#4A63B8' }),
+  tones({ bg: '#E6E1F7', ink: '#6A55B8' }),
+  tones({ bg: '#F5ECD8', ink: '#8A6A1F' }),
+  tones({ bg: '#E3EFE8', ink: '#317352' }),
+  tones({ bg: '#F8E5D8', ink: '#A65A2A' }),
 ]
 
 export function avatarColors(name: string, me?: boolean) {

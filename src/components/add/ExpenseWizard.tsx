@@ -345,7 +345,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                     amountRef.current?.blur()
                     setSpeaking(true)
                   }}
-                  className="self-center h-12 pl-4 pr-5 rounded-full bg-[#E3EFE8] text-primary text-[15px] font-semibold flex items-center gap-2.5 active:scale-95 transition-transform"
+                  className="self-center h-12 pl-4 pr-5 rounded-full bg-[var(--f-e3efe8,#e3efe8)] text-accent-ink text-[15px] font-semibold flex items-center gap-2.5 active:scale-95 transition-transform"
                 >
                   <Mic size={19} /> Say it instead
                 </button>
@@ -365,9 +365,9 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                       <button
                         type="button"
                         onClick={applySuggestion}
-                        className="mt-2.5 w-full min-h-[56px] rounded-[18px] bg-[#E3EFE8] px-4 py-2.5 flex items-center gap-3 text-left"
+                        className="mt-2.5 w-full min-h-[56px] rounded-[18px] bg-[var(--f-e3efe8,#e3efe8)] px-4 py-2.5 flex items-center gap-3 text-left"
                       >
-                        <Sparkles size={18} className="text-primary shrink-0" />
+                        <Sparkles size={18} className="text-accent-ink shrink-0" />
                         <span className="flex-1 min-w-0">
                           <span className="block text-white text-[14px] font-semibold [overflow-wrap:break-word]">
                             {suggestedCategory.name} · {PAYMENT_METHOD_LABELS[suggestion.paymentMethod]}
@@ -377,7 +377,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                             From {suggestion.count} earlier {suggestion.count === 1 ? 'expense' : 'expenses'}. Tap to fill it in.
                           </span>
                         </span>
-                        <span className="text-primary text-[14px] font-semibold shrink-0">Use</span>
+                        <span className="text-accent-ink text-[14px] font-semibold shrink-0">Use</span>
                       </button>
                     )}
                   </div>
@@ -442,7 +442,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                         }}
                         className={clsx(
                           'relative rounded-[22px] p-4 pb-5 text-left min-h-[168px] flex flex-col transition-colors active:scale-[0.98]',
-                          selected ? 'bg-[#317352] text-[#fff]' : 'bg-[#fff] text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]',
+                          selected ? 'bg-primary text-[#fff]' : 'bg-card text-white shadow-[0_1px_3px_rgba(31,45,39,0.05)]',
                         )}
                         style={preset ? { boxShadow: `inset 0 0 0 2px ${k.ink}` } : undefined}
                       >
@@ -509,7 +509,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
       </div>
 
       {isLast && !valid && (
-        <button type="button" onClick={() => edit(numericAmount <= 0 ? 0 : !categoryId ? 1 : 2)} className="mx-5 mt-2 shrink-0 min-h-12 rounded-[18px] bg-[#FBEEDC] text-[#8A4B12] text-[15px] font-semibold px-4">
+        <button type="button" onClick={() => edit(numericAmount <= 0 ? 0 : !categoryId ? 1 : 2)} className="mx-5 mt-2 shrink-0 min-h-12 rounded-[18px] bg-[var(--f-fbeedc,#fbeedc)] text-[var(--i-8a4b12,#8a4b12)] text-[15px] font-semibold px-4">
           {numericAmount <= 0 ? 'Enter the amount to save' : !categoryId ? 'Choose a category to save' : 'Choose the type to save'}
         </button>
       )}

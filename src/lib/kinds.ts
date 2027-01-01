@@ -1,4 +1,5 @@
 import type { ExpenseType } from '../types'
+import { tones } from './tones'
 
 /**
  * V2 kind colours: each kind of money has one ink colour and one pale tint, used for the round discs in
@@ -7,33 +8,33 @@ import type { ExpenseType } from '../types'
 export type Kind = ExpenseType | 'income' | 'record' | 'shopping'
 
 export const KIND_COLOR: Record<Kind, { ink: string; tint: string }> = {
-  need: { ink: '#4263B5', tint: '#E8EDFA' },
-  want: { ink: '#9A5018', tint: '#F8EADB' },
-  savings: { ink: '#317352', tint: '#E3EFE8' },
-  giving: { ink: '#5E4FB0', tint: '#E9E6F7' },
-  income: { ink: '#317352', tint: '#E3EFE8' },
-  shopping: { ink: '#A3445A', tint: '#F6E6E9' },
+  need: tones({ ink: '#4263B5', tint: '#E8EDFA' }),
+  want: tones({ ink: '#9A5018', tint: '#F8EADB' }),
+  savings: tones({ ink: '#317352', tint: '#E3EFE8' }),
+  giving: tones({ ink: '#5E4FB0', tint: '#E9E6F7' }),
+  income: tones({ ink: '#317352', tint: '#E3EFE8' }),
+  shopping: tones({ ink: '#A3445A', tint: '#F6E6E9' }),
   /** Records you keep for someone else: reimbursable spending, bills. */
-  record: { ink: '#8A6414', tint: '#F5EEDD' },
+  record: tones({ ink: '#8A6414', tint: '#F5EEDD' }),
 }
 
 /** The quick-action and tile colours on Home: a strong disc on a white-to-tint card. */
 export const ACTION_COLOR = {
-  expense: { ink: '#B9432F', tint: '#F9E6E0', ring: '#F3D3CA', soft: '#FAE8E3' },
-  income: { ink: '#317352', tint: '#E0F0E6', ring: '#CDE6D7', soft: '#E1F0E7' },
-  give: { ink: '#8A6414', tint: '#F5EBD3', ring: '#EBDCB4', soft: '#F1E5C8' },
-  plain: { ink: '#1F2D27', tint: '#FFFFFF', ring: '#E2E8E4', soft: '#EDF0EE' },
+  expense: tones({ ink: '#B9432F', tint: '#F9E6E0', ring: '#F3D3CA', soft: '#FAE8E3' }),
+  income: tones({ ink: '#317352', tint: '#E0F0E6', ring: '#CDE6D7', soft: '#E1F0E7' }),
+  give: tones({ ink: '#8A6414', tint: '#F5EBD3', ring: '#EBDCB4', soft: '#F1E5C8' }),
+  plain: tones({ ink: '#1F2D27', tint: '#FFFFFF', ring: '#E2E8E4', soft: '#EDF0EE' }),
 } as const
 
 /** At-a-glance cards on Home: icon disc colour and the tint the card fades into. */
 export const GLANCE_COLOR = {
-  upcoming: { ink: '#4263B5', tint: '#E6ECFB' },
-  budgets: { ink: '#317352', tint: '#E1F0E7' },
-  cards: { ink: '#5E4FB0', tint: '#E9E5F8' },
-  giving: { ink: '#8A6414', tint: '#F6EED9' },
-  reimbursements: { ink: '#9A5018', tint: '#FAECDD' },
-  splits: { ink: '#A3445A', tint: '#F7E7EA' },
-  savings: { ink: '#317352', tint: '#E1F0E7' },
+  upcoming: tones({ ink: '#4263B5', tint: '#E6ECFB' }),
+  budgets: tones({ ink: '#317352', tint: '#E1F0E7' }),
+  cards: tones({ ink: '#5E4FB0', tint: '#E9E5F8' }),
+  giving: tones({ ink: '#8A6414', tint: '#F6EED9' }),
+  reimbursements: tones({ ink: '#9A5018', tint: '#FAECDD' }),
+  splits: tones({ ink: '#A3445A', tint: '#F7E7EA' }),
+  savings: tones({ ink: '#317352', tint: '#E1F0E7' }),
 } as const
 
 /** The time-of-day greeting: before 12:00 morning, before 17:00 afternoon, otherwise evening. */

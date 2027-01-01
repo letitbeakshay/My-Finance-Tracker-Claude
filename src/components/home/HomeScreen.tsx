@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { format, parseISO } from 'date-fns'
 import clsx from 'clsx'
 import {
@@ -17,9 +17,11 @@ import {
   Users,
 } from 'lucide-react'
 import { CategoryIcon } from '../ui/CategoryIcon'
+import { LoanDues } from './LoanDues'
 import { RowCard, SettingsRow } from '../settings/AccountCard'
 import { FEEDBACK_ROW } from '../../lib/feedback'
-import { BottomSheet } from '../ui/BottomSheet'
+import { NoticesSheet } from './NoticesSheet'
+import { useNotices } from '../../lib/notices'
 import { EmptyState } from '../ui/EmptyState'
 import { formatCurrency } from '../../lib/currency'
 import { ACTION_COLOR, GLANCE_COLOR, KIND_COLOR, greeting } from '../../lib/kinds'
@@ -34,6 +36,7 @@ import { ProfilePhoto } from '../ui/ProfilePhoto'
 import { openSplits } from '../../lib/splitNav'
 import type { Section } from '../data/SectionNav'
 import type { Expense, Income } from '../../types'
+import { fill } from '../../lib/tones'
 
 interface HomeScreenProps {
   name?: string
@@ -43,6 +46,9 @@ interface HomeScreenProps {
   onOpenSection: (section: Section) => void
   onOpenSettings: () => void
   onFeedback: () => void
+  /** Opens a partner's waiting invite. */
+  onAnswerInvite: (token: string) => void
+  onOpenPartner: () => void
   onAddExpense: () => void
   onAddIncome: () => void
 }
@@ -50,12 +56,22 @@ interface HomeScreenProps {
 const money = (n: number) => formatCurrency(n)
 
 /** V2 Home: who you are, what you spent against your budget, quick actions, recent money and a glance at the rest. */
-export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSection, onOpenSettings, onFeedback, onAddExpense, onAddIncome }: HomeScreenProps) {
+export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSection, onOpenSettings, onFeedback, onAnswerInvite, onOpenPartner, onAddExpense, onAddIncome }: HomeScreenProps) {
   const home = useHomeSummary()
   const [expense, setExpense] = useState<Expense | null>(null)
   const [income, setIncome] = useState<Income | null>(null)
   const [reporting, setReporting] = useState(false)
-  const [notices, setNotices] = useState(false)
+  const [bell, setBell] = useState(false)
+  const { notices, unread, reload, markSeen } = useNotices()
+  useEffect(() => {
+    const again = () => document.visibilityState === 'visible' && reload()
+    document.addEventListener('visibilitychange', again)
+    return () => document.removeEventListener('visibilitychange', again)
+  }, [reload])
+  function closeBell() {
+    setBell(false)
+    markSeen()
+  }
   const now = useMemo(() => new Date(), [])
 
   if (!home) return null
@@ -79,11 +95,12 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
         </div>
         <button
           type="button"
-          onClick={() => setNotices(true)}
-          aria-label="Notifications"
-          className="w-11 h-11 rounded-full bg-card flex items-center justify-center text-white shrink-0"
+          onClick={() => setBell(true)}
+          aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
+          className="relative w-11 h-11 rounded-full bg-card flex items-center justify-center text-white shrink-0"
         >
           <Bell size={20} strokeWidth={1.75} />
+          {unread > 0 && <span aria-hidden className="absolute top-2 right-2.5 w-2.5 h-2.5 rounded-full bg-danger border-2 border-card animate-pop-in" />}
         </button>
       </header>
 
@@ -116,6 +133,8 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
             <ActionTile label="Give" tone="give" icon={<HandHeart size={22} strokeWidth={1.75} />} onClick={onOpenStewardship} />
             <ActionTile label="Report" tone="plain" icon={<FileText size={20} strokeWidth={1.75} />} onClick={() => setReporting(true)} />
           </div>
+
+          <LoanDues dues={home.loanDues} onOpenLoans={() => onOpenSection('loans')} />
 
           <section className="flex flex-col gap-0.5 fp-wide-card">
             <div className="flex items-center justify-between gap-3 min-h-11">
@@ -204,10 +223,19 @@ export function HomeScreen({ name, onOpenBudgets, onOpenStewardship, onOpenSecti
 
       <Sheets expense={expense} income={income} onCloseExpense={() => setExpense(null)} onCloseIncome={() => setIncome(null)} />
       {reporting && <MonthReport name={name} onClose={() => setReporting(false)} />}
-      <BottomSheet open={notices} onClose={() => setNotices(false)} label="Notifications">
-        <h2 className="text-white text-[19px] font-semibold mb-2">Notifications</h2>
-        <p className="text-secondary text-[15px] pb-4">You are all caught up. Notes from your partner will show here.</p>
-      </BottomSheet>
+      <NoticesSheet
+        open={bell}
+        notices={notices}
+        onClose={closeBell}
+        onAnswer={(token) => {
+          closeBell()
+          onAnswerInvite(token)
+        }}
+        onPartner={() => {
+          closeBell()
+          onOpenPartner()
+        }}
+      />
     </div>
   )
 }
@@ -219,9 +247,9 @@ function ActionTile({ label, tone, icon, onClick }: { label: string; tone: keyof
       type="button"
       onClick={onClick}
       className="h-[82px] rounded-[22px] flex flex-col items-center justify-center gap-2 text-white text-[13px] font-semibold transition-transform duration-[var(--duration-quick)] active:scale-95"
-      style={{ background: tone === 'plain' ? '#fff' : c.tint, boxShadow: `inset 0 0 0 1px ${c.ring}` }}
+      style={{ background: tone === 'plain' ? fill('#fff') : c.tint, boxShadow: `inset 0 0 0 1px ${c.ring}` }}
     >
-      <span className="w-[34px] h-[34px] rounded-full flex items-center justify-center" style={{ background: tone === 'plain' ? c.soft : c.ink, color: tone === 'plain' ? c.ink : '#fff' }}>
+      <span className="w-[34px] h-[34px] rounded-full flex items-center justify-center" style={{ background: tone === 'plain' ? c.soft : c.ink, color: tone === 'plain' ? c.ink : 'var(--color-on-type)' }}>
         {icon}
       </span>
       {label}
@@ -301,7 +329,7 @@ function Glance({ tone, icon, label, value, status, onClick, wide }: { tone: key
       style={{ background: c.tint, boxShadow: '0 1px 3px rgba(31,45,39,0.05)' }}
     >
       <span className="flex items-center justify-between gap-3">
-        <span className="w-9 h-9 rounded-full flex items-center justify-center text-onfill" style={{ background: c.ink }}>
+        <span className="w-9 h-9 rounded-full flex items-center justify-center text-on-type" style={{ background: c.ink }}>
           {icon}
         </span>
         <ChevronRight size={18} strokeWidth={1.75} className="text-secondary" />

@@ -44,6 +44,7 @@ import { SavingsPlanSheet } from '../savings/SavingsPlanSheet'
 import { NewPaymentAccountSheet } from '../settings/NewPaymentAccountSheet'
 import { NecessaryCard } from './AnalyticsPages'
 import { Btn, Card, DarkCard, GoalBar, GREEN, H2, Head, HeroBar, KindDisc, PALE, Seg } from './v2'
+import { fill, tones } from '../../lib/tones'
 
 const SHADOW = '0 1px 3px rgba(31,45,39,0.05)'
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
@@ -76,27 +77,27 @@ export function StewardSection({ month }: { month: Date }) {
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-col gap-2">
-        <p className="text-[18px] font-medium text-[#1F2D27] tracking-[-0.015em] leading-[1.45] text-pretty">{verse.text}</p>
-        <p className="text-[14px] text-[#5B655F]">{verse.ref}</p>
+        <p className="text-[18px] font-medium text-white tracking-[-0.015em] leading-[1.45] text-pretty">{verse.text}</p>
+        <p className="text-[14px] text-secondary">{verse.ref}</p>
       </div>
 
       <div className="fp-cols">
       <div className="fp-col">
-      <Card gap={14} style={{ background: '#E9E5F8' }}>
+      <Card gap={14} style={{ background: fill('#E9E5F8') }}>
         <Head title="First fruits" sub={`${settings.givingPercent}% of what I receive, given first`} />
         {plan.income > 0 ? (
           <>
-            <p className="text-[34px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1F2D27] tabular-nums">
+            <p className="text-[34px] font-semibold leading-[1.05] tracking-[-0.045em] text-white tabular-nums">
               {formatCurrency(plan.given)}
-              <span className="text-[15px] font-[450] tracking-[-0.01em] text-[#5B655F] ml-2">of {formatCurrency(plan.givingTarget)}</span>
+              <span className="text-[15px] font-[450] tracking-[-0.01em] text-secondary ml-2">of {formatCurrency(plan.givingTarget)}</span>
             </p>
             <GoalBar height={10} pct={pct(plan.given, plan.givingTarget)} label={`${formatCurrency(plan.given)} given of ${formatCurrency(plan.givingTarget)}`} />
-            <p className="text-[14px] font-medium text-[#1F2D27]">
+            <p className="text-[14px] font-medium text-white">
               {plan.givingRemaining <= 0 ? 'Given faithfully this month' : `${formatCurrency(plan.givingRemaining)} still to give this month`}
             </p>
           </>
         ) : (
-          <p className="text-[15px] text-[#5B655F]">Record your income and your first fruits are set aside for God before anything else.</p>
+          <p className="text-[15px] text-secondary">Record your income and your first fruits are set aside for God before anything else.</p>
         )}
       </Card>
 
@@ -105,36 +106,36 @@ export function StewardSection({ month }: { month: Date }) {
         {plan.income > 0 ? (
           rows.map((r) => (
             <div key={r.label} className="flex flex-col gap-[5px]">
-              <div className="flex items-center justify-between gap-3 text-[16px] font-semibold text-[#1F2D27]">
+              <div className="flex items-center justify-between gap-3 text-[16px] font-semibold text-white">
                 <span>{r.label}</span>
                 <span className="tabular-nums">{formatCurrency(r.amount)}</span>
               </div>
               <GoalBar pct={r.pct} goal={r.goal} label={`${r.label}: ${r.pct} percent, goal ${r.goal} percent`} />
-              <p className="text-[13px] text-[#5B655F]">{r.pct}% of income, goal {r.goal}%</p>
+              <p className="text-[13px] text-secondary">{r.pct}% of income, goal {r.goal}%</p>
             </div>
           ))
         ) : (
-          <p className="text-[15px] text-[#5B655F]">No income recorded for this month yet.</p>
+          <p className="text-[15px] text-secondary">No income recorded for this month yet.</p>
         )}
       </Card>
 
-      <Card gap={12} style={{ background: '#E6ECFB' }}>
+      <Card gap={12} style={{ background: fill('#E6ECFB') }}>
         <Head title="Owe no one" sub="Loans I have borrowed" />
         {debt.owed <= 0 ? (
-          <p className="text-[16px] font-medium text-[#317352]">No outstanding debt. Praise God.</p>
+          <p className="text-[16px] font-medium text-accent-ink">No outstanding debt. Praise God.</p>
         ) : (
           <>
-            <p className="text-[34px] font-semibold leading-[1.05] tracking-[-0.045em] text-[#1F2D27] tabular-nums">
+            <p className="text-[34px] font-semibold leading-[1.05] tracking-[-0.045em] text-white tabular-nums">
               {formatCurrency(debt.owed)}
-              <span className="text-[15px] font-[450] tracking-[-0.01em] text-[#5B655F] ml-2">still owed</span>
+              <span className="text-[15px] font-[450] tracking-[-0.01em] text-secondary ml-2">still owed</span>
             </p>
             <GoalBar height={10} pct={debt.paidPct} label={`${debt.paidPct} percent repaid`} />
-            <p className="text-[14px] font-medium text-[#1F2D27]">
+            <p className="text-[14px] font-medium text-white">
               {debt.paidPct}% repaid, {debt.count} open {debt.count === 1 ? 'loan' : 'loans'}
             </p>
           </>
         )}
-        <p className="text-[13px] text-[#5B655F] text-pretty">{`“${VERSES.oweNoOne.text}” ${VERSES.oweNoOne.ref}`}</p>
+        <p className="text-[13px] text-secondary text-pretty">{`“${VERSES.oweNoOne.text}” ${VERSES.oweNoOne.ref}`}</p>
       </Card>
 
       </div>
@@ -152,7 +153,7 @@ export function StewardSection({ month }: { month: Date }) {
   )
 }
 
-const FIELD = 'w-full h-[50px] rounded-[16px] bg-[#fff] px-4 text-[16px] text-[#1F2D27] tabular-nums border border-[#E2E8E4] focus:border-[#317352] outline-none'
+const FIELD = 'w-full h-[50px] rounded-[16px] bg-card px-4 text-[16px] text-white tabular-nums border border-border focus:border-accent-ink outline-none'
 
 function MyPlan({ givingPercent, savingPercent, pauseThreshold }: { givingPercent: number; savingPercent: number; pauseThreshold: number }) {
   const [editing, setEditing] = useState(false)
@@ -179,8 +180,8 @@ function MyPlan({ givingPercent, savingPercent, pauseThreshold }: { givingPercen
   }
   const row = (label: string, value: string) => (
     <div className="flex items-center justify-between gap-3 min-h-[34px] text-[15px]">
-      <span className="text-[#5B655F]">{label}</span>
-      <span className="font-semibold text-[#1F2D27] tabular-nums">{value}</span>
+      <span className="text-secondary">{label}</span>
+      <span className="font-semibold text-white tabular-nums">{value}</span>
     </div>
   )
   return (
@@ -190,7 +191,7 @@ function MyPlan({ givingPercent, savingPercent, pauseThreshold }: { givingPercen
         {!editing && (
           <Btn
             tone="white"
-            className="lg:!bg-[#EDF3EF]"
+            className="lg:!bg-[var(--f-edf3ef,#edf3ef)]"
             onClick={() => {
               setG(String(givingPercent))
               setS(String(savingPercent))
@@ -203,7 +204,7 @@ function MyPlan({ givingPercent, savingPercent, pauseThreshold }: { givingPercen
           </Btn>
         )}
       </div>
-      <p className="text-[14px] text-[#5B655F] text-pretty">10% is the traditional tithe. Set what you have purposed in your heart (2 Corinthians 9:7).</p>
+      <p className="text-[14px] text-secondary text-pretty">10% is the traditional tithe. Set what you have purposed in your heart (2 Corinthians 9:7).</p>
       {editing ? (
         <div className="flex flex-col gap-4">
           {[
@@ -212,13 +213,13 @@ function MyPlan({ givingPercent, savingPercent, pauseThreshold }: { givingPercen
             ['Pause before wants over', 'Ask “have I counted the cost?” first. 0 turns it off', t, setT],
           ].map(([label, hint, value, set]) => (
             <label key={label as string} className="flex flex-col gap-1">
-              <span className="text-[15px] font-semibold text-[#1F2D27]">{label as string}</span>
-              <span className="text-[13px] text-[#5B655F]">{hint as string}</span>
+              <span className="text-[15px] font-semibold text-white">{label as string}</span>
+              <span className="text-[13px] text-secondary">{hint as string}</span>
               <input inputMode="decimal" value={value as string} onChange={(e) => (set as (v: string) => void)(e.target.value.replace(/[^0-9.]/g, ''))} className={FIELD} />
             </label>
           ))}
-          {error && <p className="text-[14px] text-[#B9432F]">{error}</p>}
-          {!valid && <p className="text-[14px] text-[#B9432F]">Giving and saving together can’t pass 100%.</p>}
+          {error && <p className="text-[14px] text-danger">{error}</p>}
+          {!valid && <p className="text-[14px] text-danger">Giving and saving together can’t pass 100%.</p>}
           <div className="flex gap-2">
             <Btn tone="white" size="lg" className="flex-1" onClick={() => setEditing(false)}>
               Cancel
@@ -229,7 +230,7 @@ function MyPlan({ givingPercent, savingPercent, pauseThreshold }: { givingPercen
           </div>
         </div>
       ) : (
-        <div className="rounded-[22px] border border-dashed border-[#C9D3CD] px-[18px] py-3">
+        <div className="rounded-[22px] border border-dashed border-[var(--f-c9d3cd,#c9d3cd)] px-[18px] py-3">
           {row('Give first', `${givingPercent}%`)}
           {row('Save', `${savingPercent}%`)}
           {row('Pause before wants over', pauseThreshold > 0 ? formatCurrency(pauseThreshold) : 'Off')}
@@ -273,24 +274,24 @@ function Accountability({ month, plan, owed, saved }: { month: Date; plan: NonNu
     <section className="flex flex-col gap-4 fp-wide-card">
       <div className="flex flex-col gap-2">
         <h2 className={H2}>Monthly accountability</h2>
-        <p className="text-[14px] text-[#5B655F] text-pretty">{`“${VERSES.faithful.text}” ${VERSES.faithful.ref}`}</p>
+        <p className="text-[14px] text-secondary text-pretty">{`“${VERSES.faithful.text}” ${VERSES.faithful.ref}`}</p>
       </div>
       {PROMPTS.map((p) => (
         <label key={p.key} className="flex flex-col gap-2">
-          <span className="text-[16px] font-semibold text-[#1F2D27]">{p.label}</span>
+          <span className="text-[16px] font-semibold text-white">{p.label}</span>
           <textarea
             value={values[p.key]}
             onChange={(e) => {
               setValues({ ...values, [p.key]: e.target.value })
               setStatus('idle')
             }}
-            className="w-full min-h-[86px] rounded-[22px] bg-[#fff] lg:bg-[#F3F4F1] px-4 py-3 text-[16px] text-[#1F2D27] resize-y outline-none border border-transparent focus:border-[#317352]"
+            className="w-full min-h-[86px] rounded-[22px] bg-card lg:bg-bg px-4 py-3 text-[16px] text-white resize-y outline-none border border-transparent focus:border-accent-ink"
           />
         </label>
       ))}
-      {status === 'error' && <p className="text-[14px] text-[#B9432F]">Could not save. Please check your connection and try again.</p>}
+      {status === 'error' && <p className="text-[14px] text-danger">Could not save. Please check your connection and try again.</p>}
       <div className="flex gap-2">
-        <Btn tone="white" size="lg" className="flex-1 lg:!bg-[#EDF3EF]" onClick={share}>
+        <Btn tone="white" size="lg" className="flex-1 lg:!bg-[var(--f-edf3ef,#edf3ef)]" onClick={share}>
           <Share2 size={18} /> {status === 'copied' ? 'Copied' : 'Share report'}
         </Btn>
         <Btn size="lg" className="flex-1" onClick={save} disabled={status === 'saving'}>
@@ -326,17 +327,17 @@ export function ReimbSection() {
           {waitingLine(pending.length, owed.length)}
         </p>
       </DarkCard>
-      {ids.size === 0 && owed.length === 0 && <p className="text-[15px] text-[#5B655F] text-pretty">Mark a category as reimbursable in Settings, Categories, and what you spend there waits here until it is paid back.</p>}
+      {ids.size === 0 && owed.length === 0 && <p className="text-[15px] text-secondary text-pretty">Mark a category as reimbursable in Settings, Categories, and what you spend there waits here until it is paid back.</p>}
       </div>
       {pending.length + owed.length > 0 && <div className="fp-col">
       {pending.map((e) => (
-        <section key={e.id} className="bg-[#fff] rounded-[22px] px-[18px] py-4 flex flex-col gap-3.5">
+        <section key={e.id} className="bg-card rounded-[22px] px-[18px] py-4 flex flex-col gap-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex flex-col gap-[1px] min-w-0">
-              <p className="text-[16px] font-semibold text-[#1F2D27] truncate">{e.notes || categoryPath(byId.get(e.categoryId), byId)}</p>
-              <p className="text-[13px] text-[#5B655F]">{format(parseISO(e.date), 'd MMM')}</p>
+              <p className="text-[16px] font-semibold text-white truncate">{e.notes || categoryPath(byId.get(e.categoryId), byId)}</p>
+              <p className="text-[13px] text-secondary">{format(parseISO(e.date), 'd MMM')}</p>
             </div>
-            <p className="text-[16px] font-semibold text-[#1F2D27] tabular-nums shrink-0">{formatCurrency(e.amount)}</p>
+            <p className="text-[16px] font-semibold text-white tabular-nums shrink-0">{formatCurrency(e.amount)}</p>
           </div>
           <Btn size="lg" onClick={() => setReceiving(e)}>
             Mark received
@@ -347,13 +348,13 @@ export function ReimbSection() {
         <section className="flex flex-col gap-3">
           <h2 className={H2}>Split with friends</h2>
           {owed.map(({ split, amount, people }) => (
-            <button key={split.id} type="button" onClick={() => openSplits({ splitId: split.id })} className="bg-[#fff] rounded-[22px] px-[18px] py-4 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform">
+            <button key={split.id} type="button" onClick={() => openSplits({ splitId: split.id })} className="bg-card rounded-[22px] px-[18px] py-4 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform">
               <span className="flex flex-col gap-[1px] min-w-0 flex-1">
-                <span className="text-[16px] font-semibold text-[#1F2D27] truncate">{split.title}</span>
-                <span className="text-[13px] text-[#5B655F]">{format(parseISO(split.date), 'd MMM')}, {people} {people === 1 ? 'person' : 'people'} still to pay</span>
+                <span className="text-[16px] font-semibold text-white truncate">{split.title}</span>
+                <span className="text-[13px] text-secondary">{format(parseISO(split.date), 'd MMM')}, {people} {people === 1 ? 'person' : 'people'} still to pay</span>
               </span>
-              <span className="text-[16px] font-semibold text-[#1F2D27] tabular-nums shrink-0">{formatCurrency(amount)}</span>
-              <ChevronRight size={18} className="text-[#5B655F] shrink-0" />
+              <span className="text-[16px] font-semibold text-white tabular-nums shrink-0">{formatCurrency(amount)}</span>
+              <ChevronRight size={18} className="text-secondary shrink-0" />
             </button>
           ))}
         </section>
@@ -371,11 +372,11 @@ type Row = { key: string; kind: 'expense' | 'income'; date: string; createdAt: n
 function SearchRow({ value, onChange, onImport }: { value: string; onChange: (v: string) => void; onImport: () => void }) {
   return (
     <div className="flex gap-2">
-      <label className="flex items-center gap-2.5 h-[50px] px-[18px] rounded-[25px] bg-[#fff] flex-1 min-w-0">
-        <Search size={19} className="text-[#5B655F] shrink-0" />
-        <input aria-label="Search" placeholder="Search" value={value} onChange={(e) => onChange(e.target.value)} className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-[#1F2D27] placeholder:text-[#66706A]" />
+      <label className="flex items-center gap-2.5 h-[50px] px-[18px] rounded-[25px] bg-card flex-1 min-w-0">
+        <Search size={19} className="text-secondary shrink-0" />
+        <input aria-label="Search" placeholder="Search" value={value} onChange={(e) => onChange(e.target.value)} className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-white placeholder:text-[var(--i-66706a,#66706a)]" />
         {value && (
-          <button type="button" onClick={() => onChange('')} aria-label="Clear search" className="text-[#5B655F]">
+          <button type="button" onClick={() => onChange('')} aria-label="Clear search" className="text-secondary">
             <X size={17} />
           </button>
         )}
@@ -464,29 +465,29 @@ export function TxnsSection({ month, kind }: { month: Date; kind: 'all' | 'expen
       </div>
 
       {days.length === 0 ? (
-        <p className="text-[15px] text-[#5B655F] text-center py-6">{q ? 'No matching transactions.' : kind === 'income' ? 'No income recorded this month.' : 'Nothing recorded this month yet.'}</p>
+        <p className="text-[15px] text-secondary text-center py-6">{q ? 'No matching transactions.' : kind === 'income' ? 'No income recorded this month.' : 'Nothing recorded this month yet.'}</p>
       ) : (
         days.map(([date, list]) => (
           <section key={date} className="flex flex-col -mt-2 lg:mt-0 fp-wide-card">
-            <p className="text-[14px] font-medium text-[#5B655F] pb-[2px]">{format(parseISO(date), 'd MMMM')}</p>
+            <p className="text-[14px] font-medium text-secondary pb-[2px]">{format(parseISO(date), 'd MMMM')}</p>
             {list.map((r) => (
               <button key={r.key} type="button" onClick={() => (r.expense ? setSelExpense(r.expense) : setSelIncome(r.income ?? null))} className="fp-row w-full flex items-center gap-3 min-h-[60px] text-left active:opacity-80 transition-opacity">
                 {r.kind === 'expense' ? (
                   <KindDisc category={byId.get(r.expense!.categoryId)} byId={byId} />
                 ) : (
-                  <span className="w-[42px] h-[42px] rounded-full bg-[#E3EFE8] text-[#317352] flex items-center justify-center shrink-0">
+                  <span className="w-[42px] h-[42px] rounded-full bg-[var(--f-e3efe8,#e3efe8)] text-accent-ink flex items-center justify-center shrink-0">
                     <ArrowDownLeft size={19} />
                   </span>
                 )}
                 <span className="flex flex-col gap-[1px] flex-1 min-w-0">
                   <span className="flex items-center gap-[5px] min-w-0">
-                    <span className="text-[15px] font-[550] text-[#1F2D27] truncate">{r.name}</span>
-                    {r.tick === true && <Check size={15} strokeWidth={2.4} className="text-[#317352] shrink-0" aria-label="Necessary" />}
-                    {r.tick === false && <X size={15} strokeWidth={2.4} className="text-[#B9432F] shrink-0" aria-label="Not necessary" />}
+                    <span className="text-[15px] font-[550] text-white truncate">{r.name}</span>
+                    {r.tick === true && <Check size={15} strokeWidth={2.4} className="text-accent-ink shrink-0" aria-label="Necessary" />}
+                    {r.tick === false && <X size={15} strokeWidth={2.4} className="text-danger shrink-0" aria-label="Not necessary" />}
                   </span>
-                  {r.sub && <span className="text-[13px] text-[#5B655F] truncate">{r.sub}</span>}
+                  {r.sub && <span className="text-[13px] text-secondary truncate">{r.sub}</span>}
                 </span>
-                <span className={clsx('text-[15px] font-semibold tabular-nums whitespace-nowrap', r.kind === 'income' ? 'text-[#317352]' : 'text-[#1F2D27]')}>
+                <span className={clsx('text-[15px] font-semibold tabular-nums whitespace-nowrap', r.kind === 'income' ? 'text-accent-ink' : 'text-white')}>
                   {r.kind === 'income' ? '+' : '−'}
                   {formatCurrency(r.amount)}
                 </span>
@@ -624,10 +625,10 @@ function ExpenseCard({ month, expenses, reimbursable }: { month: Date; expenses:
 /* ───────────────────────── Savings ───────────────────────── */
 
 const KIND_TINT: Record<string, { tint: string; ink: string }> = {
-  emergency: { tint: '#E3EFE8', ink: '#317352' },
-  rd: { tint: '#F5EEDD', ink: '#8A6414' },
-  fd: { tint: '#E8EDFA', ink: '#4263B5' },
-  sip: { tint: '#E9E6F7', ink: '#5E4FB0' },
+  emergency: tones({ tint: '#E3EFE8', ink: '#317352' }),
+  rd: tones({ tint: '#F5EEDD', ink: '#8A6414' }),
+  fd: tones({ tint: '#E8EDFA', ink: '#4263B5' }),
+  sip: tones({ tint: '#E9E6F7', ink: '#5E4FB0' }),
 }
 
 export function SavingsSection({ month }: { month: Date }) {
@@ -661,7 +662,7 @@ export function SavingsSection({ month }: { month: Date }) {
     ].filter(Boolean) as [string, string][]
     return (
       <div className="flex flex-col gap-6">
-        <button type="button" onClick={() => setOpenId(null)} className="self-start flex items-center gap-1 h-11 -ml-1 text-[15px] font-medium text-[#1F2D27]">
+        <button type="button" onClick={() => setOpenId(null)} className="self-start flex items-center gap-1 h-11 -ml-1 text-[15px] font-medium text-white">
           <ChevronRight size={18} className="rotate-180" /> Savings
         </button>
         <div className="fp-cols gap-6!">
@@ -686,30 +687,30 @@ export function SavingsSection({ month }: { month: Date }) {
             </div>
           )}
         </DarkCard>
-        <div className="rounded-[22px] border border-dashed border-[#C9D3CD] px-[18px] py-3">
+        <div className="rounded-[22px] border border-dashed border-[var(--f-c9d3cd,#c9d3cd)] px-[18px] py-3">
           {facts.map(([k, v]) => (
             <div key={k} className="flex items-center justify-between gap-3 min-h-[34px] text-[15px]">
-              <span className="text-[#5B655F]">{k}</span>
-              <span className="font-semibold text-[#1F2D27] text-right">{v}</span>
+              <span className="text-secondary">{k}</span>
+              <span className="font-semibold text-white text-right">{v}</span>
             </div>
           ))}
         </div>
-        {plan.notes && <p className="text-[14px] text-[#5B655F]">{plan.notes}</p>}
+        {plan.notes && <p className="text-[14px] text-secondary">{plan.notes}</p>}
         </div>
         <section className="flex flex-col fp-wide-card">
           <h2 className={H2}>
             {p.contributions.length} {p.contributions.length === 1 ? 'deposit' : 'deposits'}
           </h2>
           {p.contributions.length === 0 ? (
-            <p className="text-[15px] text-[#5B655F] py-4">Nothing saved here yet. When you add an expense as Savings, choose this plan.</p>
+            <p className="text-[15px] text-secondary py-4">Nothing saved here yet. When you add an expense as Savings, choose this plan.</p>
           ) : (
             p.contributions.map((e) => (
               <div key={e.id} className="flex items-center gap-3 min-h-[60px]">
                 <span className="flex flex-col gap-[1px] flex-1 min-w-0">
-                  <span className="text-[15px] font-[550] text-[#1F2D27] truncate">{e.notes || 'Savings'}</span>
-                  <span className="text-[13px] text-[#5B655F]">{format(parseISO(e.date), 'd MMM yyyy')}</span>
+                  <span className="text-[15px] font-[550] text-white truncate">{e.notes || 'Savings'}</span>
+                  <span className="text-[13px] text-secondary">{format(parseISO(e.date), 'd MMM yyyy')}</span>
                 </span>
-                <span className="text-[15px] font-semibold text-[#317352] tabular-nums">+{formatCurrency(e.amount)}</span>
+                <span className="text-[15px] font-semibold text-accent-ink tabular-nums">+{formatCurrency(e.amount)}</span>
               </div>
             ))
           )}
@@ -746,27 +747,27 @@ export function SavingsSection({ month }: { month: Date }) {
           }
         />
         {rows.length === 0 && (
-          <p className="text-[15px] text-[#5B655F] text-pretty">No plans yet. Add one for each place you save (an emergency fund, an RD, a mutual fund SIP…), then choose it when you add an expense as Savings.</p>
+          <p className="text-[15px] text-secondary text-pretty">No plans yet. Add one for each place you save (an emergency fund, an RD, a mutual fund SIP…), then choose it when you add an expense as Savings.</p>
         )}
         <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4">
         {rows.map(({ plan, p }) => {
           const tone = KIND_TINT[plan.kind] ?? KIND_TINT.emergency
           return (
-            <button key={plan.id} type="button" onClick={() => setOpenId(plan.id)} className="flex flex-col gap-2.5 p-[18px] rounded-[22px] text-left active:scale-[0.99] transition-transform" style={{ background: '#E1F0E7', boxShadow: SHADOW }}>
+            <button key={plan.id} type="button" onClick={() => setOpenId(plan.id)} className="flex flex-col gap-2.5 p-[18px] rounded-[22px] text-left active:scale-[0.99] transition-transform" style={{ background: fill('#E1F0E7'), boxShadow: SHADOW }}>
               <span className="flex items-center gap-3">
                 <span className="w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0" style={{ background: tone.tint, color: tone.ink }}>
                   <EmojiIcon emoji={kindMeta(plan.kind).icon} size={19} />
                 </span>
                 <span className="flex flex-col gap-[1px] flex-1 min-w-0">
-                  <span className="text-[16px] font-semibold text-[#1F2D27] truncate">{plan.name}</span>
-                  <span className="text-[13px] text-[#5B655F]">{[plan.name === kindMeta(plan.kind).label ? null : kindMeta(plan.kind).label, where(plan)].filter(Boolean).join(', ') || kindMeta(plan.kind).label}</span>
+                  <span className="text-[16px] font-semibold text-white truncate">{plan.name}</span>
+                  <span className="text-[13px] text-secondary">{[plan.name === kindMeta(plan.kind).label ? null : kindMeta(plan.kind).label, where(plan)].filter(Boolean).join(', ') || kindMeta(plan.kind).label}</span>
                 </span>
-                <span className="text-[17px] font-semibold text-[#1F2D27] tabular-nums shrink-0">{formatCurrency(p.saved)}</span>
+                <span className="text-[17px] font-semibold text-white tabular-nums shrink-0">{formatCurrency(p.saved)}</span>
               </span>
               {p.pct !== null && (
                 <>
                   <GoalBar height={10} pct={p.pct} label={`${plan.name} ${Math.round(p.pct)} percent saved`} />
-                  <span className="flex items-center justify-between gap-3 text-[13px] text-[#5B655F]">
+                  <span className="flex items-center justify-between gap-3 text-[13px] text-secondary">
                     <span>
                       {Math.round(p.pct)}% of {formatCurrency(plan.target!)}
                     </span>
@@ -781,11 +782,11 @@ export function SavingsSection({ month }: { month: Date }) {
       </section>
 
       {unmapped.length > 0 && (
-        <p className="text-[13px] text-[#5B655F]">
+        <p className="text-[13px] text-secondary">
           {unmapped.length} savings {unmapped.length === 1 ? 'expense is' : 'expenses are'} not linked to a plan ({formatCurrency(unmapped.reduce((s, e) => s + e.amount, 0))}). Open Expenses, pick one and choose its plan.
         </p>
       )}
-      <p className="text-[13px] text-[#5B655F] text-pretty">{`“${VERSES.wiseSaves.text}” ${VERSES.wiseSaves.ref}`}</p>
+      <p className="text-[13px] text-secondary text-pretty">{`“${VERSES.wiseSaves.text}” ${VERSES.wiseSaves.ref}`}</p>
       <SavingsPlanSheet open={adding} onClose={() => setAdding(false)} />
     </div>
   )
@@ -842,13 +843,13 @@ export function LoansSection() {
 
       <section className="flex flex-col gap-4">
         <Head title="Loans" sub={open.length > 1 ? 'Smallest balance first' : undefined} action={<Btn onClick={() => setAdding(true)}>Add loan</Btn>} />
-        {sorted.length === 0 && <p className="text-[15px] text-[#5B655F]">No loans tracked yet.</p>}
+        {sorted.length === 0 && <p className="text-[15px] text-secondary">No loans tracked yet.</p>}
         {first && open.length > 1 && first.stats.emi > 0 && (
-          <div className="bg-[#fff] rounded-[16px] px-4 py-3.5">
-            <p className="text-[15px] font-semibold text-[#1F2D27]">
+          <div className="bg-card rounded-[16px] px-4 py-3.5">
+            <p className="text-[15px] font-semibold text-white">
               Clear {first.loan.name} first{first.stats.payoffDate ? `, by ${format(parseISO(first.stats.payoffDate), 'MMM yyyy')}` : ''}
             </p>
-            <p className="text-[14px] text-[#5B655F]">Then roll its {formatCurrency(Math.round(first.stats.emi))} EMI into the next loan.</p>
+            <p className="text-[14px] text-secondary">Then roll its {formatCurrency(Math.round(first.stats.emi))} EMI into the next loan.</p>
           </div>
         )}
         {sorted.map(({ loan, stats }) => {
@@ -859,13 +860,13 @@ export function LoansSection() {
               ? 'Owed to you'
               : [loan.emi ? `EMI ${formatCurrency(loan.emi)}` : null, loan.nextDueDate ? `due ${format(parseISO(loan.nextDueDate), 'd MMM')}` : null, stats.remainingEmis != null ? `${stats.remainingEmis} left` : null].filter(Boolean).join(', ')
           return (
-            <button key={loan.id} type="button" onClick={() => setOpenId(loan.id)} className={clsx('flex flex-col gap-1.5 bg-[#fff] rounded-[22px] px-4 py-3.5 text-left active:scale-[0.99] transition-transform', loan.closed && 'opacity-60')} style={{ boxShadow: SHADOW }}>
-              <span className="flex items-center justify-between gap-3 text-[16px] font-semibold text-[#1F2D27]">
+            <button key={loan.id} type="button" onClick={() => setOpenId(loan.id)} className={clsx('flex flex-col gap-1.5 bg-card rounded-[22px] px-4 py-3.5 text-left active:scale-[0.99] transition-transform', loan.closed && 'opacity-60')} style={{ boxShadow: SHADOW }}>
+              <span className="flex items-center justify-between gap-3 text-[16px] font-semibold text-white">
                 <span className="truncate">{loan.name}</span>
                 <span className="tabular-nums shrink-0">{formatCurrency(Math.round(stats.outstanding))}</span>
               </span>
               <GoalBar pct={paid} label={`${loan.name}: ${Math.round(paid)} percent repaid`} />
-              {meta && <span className="text-[13px] text-[#5B655F]">{meta}</span>}
+              {meta && <span className="text-[13px] text-secondary">{meta}</span>}
             </button>
           )
         })}
@@ -874,14 +875,14 @@ export function LoansSection() {
 
       {open.length > 0 && (
         <div className="fp-col">
-          <Card gap={12} style={{ background: '#E6ECFB' }}>
+          <Card gap={12} style={{ background: fill('#E6ECFB') }}>
             <h2 className={H2}>Becoming debt-free</h2>
-            <p className="text-[15px] leading-[1.5] text-[#3A4741] text-pretty">Scripture warns us about debt and calls us to pay what we owe. This is not about shame: it is about being free to give, serve and trust God with your whole income.</p>
+            <p className="text-[15px] leading-[1.5] text-[var(--i-3a4741,#3a4741)] text-pretty">Scripture warns us about debt and calls us to pay what we owe. This is not about shame: it is about being free to give, serve and trust God with your whole income.</p>
             {[VERSES.oweNoOne, VERSES.borrower].map((v) => (
-              <p key={v.ref} className="text-[13px] text-[#5B655F] text-pretty">{`“${v.text}” ${v.ref}`}</p>
+              <p key={v.ref} className="text-[13px] text-secondary text-pretty">{`“${v.text}” ${v.ref}`}</p>
             ))}
           </Card>
-          <div className="rounded-[22px] border border-dashed border-[#C9D3CD] px-[18px] py-3">
+          <div className="rounded-[22px] border border-dashed border-[var(--f-c9d3cd,#c9d3cd)] px-[18px] py-3">
             {[
               ['Still owed', formatCurrency(Math.round(owed))],
               ['EMIs each month', formatCurrency(Math.round(monthly))],
@@ -889,8 +890,8 @@ export function LoansSection() {
               ['Debt-free by', clears ? format(parseISO(clears), 'MMM yyyy') : '—'],
             ].map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-3 min-h-[35px] text-[15px]">
-                <span className="text-[#5B655F]">{k}</span>
-                <span className="font-semibold text-[#1F2D27] tabular-nums">{v}</span>
+                <span className="text-secondary">{k}</span>
+                <span className="font-semibold text-white tabular-nums">{v}</span>
               </div>
             ))}
           </div>
@@ -898,7 +899,7 @@ export function LoansSection() {
             <h2 className={H2}>Ways to close them sooner</h2>
             <ol className="flex flex-col gap-3">
               {tips.map((t, i) => (
-                <li key={i} className="flex gap-4 text-[15px] leading-[1.5] text-[#1F2D27]">
+                <li key={i} className="flex gap-4 text-[15px] leading-[1.5] text-white">
                   <span className="font-semibold w-3 shrink-0">{i + 1}</span>
                   <span className="text-pretty">{t}</span>
                 </li>
@@ -921,9 +922,9 @@ const CARD_BG = [
   '#845746',
 ]
 const ACCOUNT_TONE: Record<string, { tint: string; ink: string }> = {
-  credit_card: { tint: '#E3EFE8', ink: '#317352' },
-  debit_card: { tint: '#E3EFE8', ink: '#317352' },
-  bank_account: { tint: '#E8EDFA', ink: '#4263B5' },
+  credit_card: tones({ tint: '#E3EFE8', ink: '#317352' }),
+  debit_card: tones({ tint: '#E3EFE8', ink: '#317352' }),
+  bank_account: tones({ tint: '#E8EDFA', ink: '#4263B5' }),
 }
 
 export function CardsSection({ month }: { month: Date }) {
@@ -955,12 +956,12 @@ export function CardsSection({ month }: { month: Date }) {
           <Icon size={19} />
         </span>
         <span className="flex flex-col gap-[1px] flex-1 min-w-0">
-          <span className="text-[15px] font-[550] text-[#1F2D27] truncate">{a.label}</span>
-          {ending(a) && <span className="text-[13px] text-[#5B655F] truncate">{ending(a)}</span>}
+          <span className="text-[15px] font-[550] text-white truncate">{a.label}</span>
+          {ending(a) && <span className="text-[13px] text-secondary truncate">{ending(a)}</span>}
         </span>
         <span className="flex flex-col gap-[1px] items-end shrink-0">
-          <span className="text-[15px] font-semibold text-[#1F2D27] tabular-nums">−{formatCurrency(spent(a.id))}</span>
-          {r > 0 && <span className="text-[13px] font-medium text-[#317352] tabular-nums">+{formatCurrency(r)}</span>}
+          <span className="text-[15px] font-semibold text-white tabular-nums">−{formatCurrency(spent(a.id))}</span>
+          {r > 0 && <span className="text-[13px] font-medium text-accent-ink tabular-nums">+{formatCurrency(r)}</span>}
         </span>
       </button>
     )
@@ -968,7 +969,7 @@ export function CardsSection({ month }: { month: Date }) {
   const group = (title: string, list: PaymentAccount[]) =>
     list.length === 0 ? null : (
       <section className="flex flex-col gap-[2px] fp-wide-card">
-        <p className="text-[14px] font-medium text-[#5B655F]">{title}</p>
+        <p className="text-[14px] font-medium text-secondary">{title}</p>
         {list.map(row)}
       </section>
     )
@@ -1004,34 +1005,34 @@ export function CardsSection({ month }: { month: Date }) {
           {credit.length > 1 && (
             <div role="img" aria-label={`Card ${Math.min(card, credit.length - 1) + 1} of ${credit.length}`} className="flex lg:hidden items-center justify-center gap-1.5 h-2">
               {credit.map((a, k) => (
-                <span key={a.id} className="h-2 rounded-[4px] transition-all duration-[var(--duration-fast)]" style={{ width: k === Math.min(card, credit.length - 1) ? 20 : 8, background: k === Math.min(card, credit.length - 1) ? GREEN : '#C9D3CD' }} />
+                <span key={a.id} className="h-2 rounded-[4px] transition-all duration-[var(--duration-fast)]" style={{ width: k === Math.min(card, credit.length - 1) ? 20 : 8, background: k === Math.min(card, credit.length - 1) ? GREEN : fill('#C9D3CD') }} />
               ))}
             </div>
           )}
         </div>
       )}
 
-      {live.length === 0 && <p className="text-[15px] text-[#5B655F]">No cards or accounts yet.</p>}
+      {live.length === 0 && <p className="text-[15px] text-secondary">No cards or accounts yet.</p>}
       <div className="flex flex-col gap-7 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
       {group('Credit cards', credit)}
       {group('Debit cards', debit)}
       {group('Bank accounts', banks)}
       <section className="flex flex-col gap-[2px] fp-wide-card">
-        <p className="text-[14px] font-medium text-[#5B655F]">Not linked</p>
+        <p className="text-[14px] font-medium text-secondary">Not linked</p>
         <div className="flex items-center gap-3 min-h-[60px]">
-          <span className="w-[42px] h-[42px] rounded-full bg-[#F8EADB] text-[#9A5018] flex items-center justify-center shrink-0">
+          <span className="w-[42px] h-[42px] rounded-full bg-[var(--f-f8eadb,#f8eadb)] text-[var(--i-9a5018,#9a5018)] flex items-center justify-center shrink-0">
             <UNASSIGNED_ICON size={19} />
           </span>
           <span className="flex flex-col gap-[1px] flex-1 min-w-0">
-            <span className="text-[15px] font-[550] text-[#1F2D27]">Cash & UPI</span>
-            <span className="text-[13px] text-[#5B655F]">No bank picked</span>
+            <span className="text-[15px] font-[550] text-white">Cash & UPI</span>
+            <span className="text-[13px] text-secondary">No bank picked</span>
           </span>
-          <span className="text-[15px] font-semibold text-[#1F2D27] tabular-nums">−{formatCurrency(unlinked)}</span>
+          <span className="text-[15px] font-semibold text-white tabular-nums">−{formatCurrency(unlinked)}</span>
         </div>
       </section>
       </div>
 
-      <button type="button" onClick={() => setAdding(true)} className="h-[58px] rounded-[22px] border border-dashed border-[#C9D3CD] flex items-center justify-center gap-2 text-[16px] font-semibold text-[#1F2D27] active:opacity-80">
+      <button type="button" onClick={() => setAdding(true)} className="h-[58px] rounded-[22px] border border-dashed border-[var(--f-c9d3cd,#c9d3cd)] flex items-center justify-center gap-2 text-[16px] font-semibold text-white active:opacity-80">
         <Plus size={19} /> Add card or account
       </button>
 

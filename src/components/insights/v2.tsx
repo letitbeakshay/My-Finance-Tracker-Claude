@@ -7,18 +7,19 @@ import clsx from 'clsx'
 import { KIND_COLOR, categoryKind, type KindSource } from '../../lib/kinds'
 import { CategoryIcon } from '../ui/CategoryIcon'
 import type { Category } from '../../types'
+import { fill, ink } from '../../lib/tones'
 
-export const INK = '#1F2D27'
-export const MUTED = '#5B655F'
-export const GREEN = '#317352'
+export const INK = ink('#1F2D27')
+export const MUTED = ink('#5B655F')
+export const GREEN = fill('#317352')
 /** Needs, wants, savings and giving in the charts. */
-export const TYPE_COLOR = { need: '#5F7CC6', want: '#CF8B4E', savings: '#317352', giving: '#8274CC' } as const
+export const TYPE_COLOR = { need: '#5F7CC6', want: '#CF8B4E', savings: fill('#317352'), giving: '#8274CC' } as const
 /** The ring's five largest parts, then everything else. */
-export const RING_COLORS = ['#5F7CC6', '#317352', '#8274CC', '#B8647A', '#D9A850']
-export const RING_OTHER = '#C5D1CA'
+export const RING_COLORS = ['#5F7CC6', fill('#317352'), '#8274CC', '#B8647A', '#D9A850']
+export const RING_OTHER = fill('#C5D1CA')
 
-export const CARD = 'bg-[#fff] rounded-[22px] p-[18px] shadow-[0_1px_3px_rgba(31,45,39,0.05)] flex flex-col'
-export const H2 = 'text-[19px] font-semibold leading-[1.25] tracking-[-0.015em] text-[#1F2D27]'
+export const CARD = 'bg-card rounded-[22px] p-[18px] shadow-[0_1px_3px_rgba(31,45,39,0.05)] flex flex-col'
+export const H2 = 'text-[19px] font-semibold leading-[1.25] tracking-[-0.015em] text-white'
 
 export function Card({ children, className, gap = 16, style }: { children: ReactNode; className?: string; gap?: number; style?: React.CSSProperties }) {
   return (
@@ -31,7 +32,7 @@ export function Card({ children, className, gap = 16, style }: { children: React
 /** A pill switch: the chosen option green, on a white (or pale green) track. */
 export function Seg<T extends string>({ value, options, onChange, label, track = 'white', tall = false, className }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string; track?: 'white' | 'mint'; tall?: boolean; className?: string }) {
   return (
-    <div role="tablist" aria-label={label} className={clsx('flex gap-[2px] p-1', tall ? 'rounded-[26px]' : 'rounded-[24px]', className)} style={{ background: track === 'white' ? '#fff' : '#EDF3EF' }}>
+    <div role="tablist" aria-label={label} className={clsx('flex gap-[2px] p-1', tall ? 'rounded-[26px]' : 'rounded-[24px]', className)} style={{ background: track === 'white' ? fill('#fff') : fill('#EDF3EF') }}>
       {options.map(([v, text]) => {
         const on = v === value
         return (
@@ -41,7 +42,7 @@ export function Seg<T extends string>({ value, options, onChange, label, track =
             role="tab"
             aria-selected={on}
             onClick={() => onChange(v)}
-            className={clsx('flex-1 flex items-center justify-center px-2.5 text-[14px] whitespace-nowrap transition-colors duration-[var(--duration-fast)]', tall ? 'h-11 rounded-[22px]' : 'h-10 rounded-[20px]', on ? 'font-semibold text-[#fff]' : 'font-medium text-[#5B655F]')}
+            className={clsx('flex-1 flex items-center justify-center px-2.5 text-[14px] whitespace-nowrap transition-colors duration-[var(--duration-fast)]', tall ? 'h-11 rounded-[22px]' : 'h-10 rounded-[20px]', on ? 'font-semibold text-[#fff]' : 'font-medium text-secondary')}
             style={{ background: on ? GREEN : 'transparent' }}
           >
             {text}
@@ -60,7 +61,7 @@ export function PieceBar({ parts, height, radius, label }: { parts: { value: num
       {shown.map((p, i) => (
         <span key={i} className="min-w-0" style={{ flex: `${p.value} 1 0`, borderRadius: radius, background: p.color }} />
       ))}
-      {shown.length === 0 && <span className="flex-1" style={{ borderRadius: radius, background: '#DDE7E1' }} />}
+      {shown.length === 0 && <span className="flex-1" style={{ borderRadius: radius, background: fill('#DDE7E1') }} />}
     </div>
   )
 }
@@ -71,7 +72,7 @@ export function ShareBar({ pct, label, color = GREEN }: { pct: number; label: st
   return (
     <div role="img" aria-label={label} className="flex gap-[3px] w-full h-2 my-[5px]">
       {p > 0 && <span className="rounded-[4px] min-w-[8px] shrink-0" style={{ width: `${p}%`, background: color }} />}
-      {p < 100 && <span className="flex-1 min-w-0 rounded-[4px] bg-[#DDE7E1]" />}
+      {p < 100 && <span className="flex-1 min-w-0 rounded-[4px] bg-[var(--f-dde7e1,#dde7e1)]" />}
     </div>
   )
 }
@@ -81,9 +82,9 @@ export function LegendRow({ color, name, pct, amount }: { color: string; name: s
   return (
     <div className="flex items-center justify-between gap-3 min-h-8">
       <span className="w-3 h-3 rounded-[4px] shrink-0" style={{ background: color }} />
-      <span className="flex-1 min-w-0 truncate text-[15px] font-medium text-[#1F2D27]">{name}</span>
-      {pct !== undefined && <span className="w-11 text-right text-[14px] text-[#5B655F] tabular-nums">{pct}</span>}
-      <span className="min-w-[76px] text-right text-[15px] font-semibold text-[#1F2D27] tabular-nums">{amount}</span>
+      <span className="flex-1 min-w-0 truncate text-[15px] font-medium text-white">{name}</span>
+      {pct !== undefined && <span className="w-11 text-right text-[14px] text-secondary tabular-nums">{pct}</span>}
+      <span className="min-w-[76px] text-right text-[15px] font-semibold text-white tabular-nums">{amount}</span>
     </div>
   )
 }
@@ -104,12 +105,12 @@ export function ListRow({ icon, name, sub, amount, amountSub, onClick }: { icon:
     <>
       {icon}
       <span className="flex flex-col gap-[1px] flex-1 min-w-0 text-left">
-        <span className="text-[15px] font-[550] text-[#1F2D27] truncate">{name}</span>
-        {sub && <span className="text-[13px] text-[#5B655F] truncate">{sub}</span>}
+        <span className="text-[15px] font-[550] text-white truncate">{name}</span>
+        {sub && <span className="text-[13px] text-secondary truncate">{sub}</span>}
       </span>
       <span className="flex flex-col gap-[1px] shrink-0 text-right">
-        <span className="text-[15px] font-semibold text-[#1F2D27] tabular-nums whitespace-nowrap">{amount}</span>
-        {amountSub && <span className="text-[13px] text-[#5B655F] whitespace-nowrap">{amountSub}</span>}
+        <span className="text-[15px] font-semibold text-white tabular-nums whitespace-nowrap">{amount}</span>
+        {amountSub && <span className="text-[13px] text-secondary whitespace-nowrap">{amountSub}</span>}
       </span>
     </>
   )
@@ -127,7 +128,7 @@ export function ListRow({ icon, name, sub, amount, amountSub, onClick }: { icon:
 export const DARK_BG = '#275542'
 export const PALE = '#C4DCD0'
 /** Status colours for a bar: on track, close to the limit, over it. */
-export const STATUS = { ok: { bar: GREEN, text: MUTED }, warning: { bar: '#D09A3E', text: '#875711' }, over: { bar: '#B9432F', text: '#B9432F' } } as const
+export const STATUS = { ok: { bar: GREEN, text: MUTED }, warning: { bar: '#D09A3E', text: ink('#875711') }, over: { bar: '#B9432F', text: ink('#B9432F') } } as const
 
 export function DarkCard({ children, gap = 10 }: { children: ReactNode; gap?: number }) {
   return (
@@ -156,7 +157,7 @@ export function GoalBar({ pct, goal, label, height = 8 }: { pct: number; goal?: 
   return (
     <div role="img" aria-label={label} className="relative flex gap-[3px] w-full my-[5px]" style={{ height }}>
       {p > 0 && <span className="shrink-0" style={{ width: `${p}%`, minWidth: height, borderRadius: height / 2, background: GREEN }} />}
-      {p < 100 && <span className="flex-1 min-w-0 bg-[#DDE7E1]" style={{ borderRadius: height / 2 }} />}
+      {p < 100 && <span className="flex-1 min-w-0 bg-[var(--f-dde7e1,#dde7e1)]" style={{ borderRadius: height / 2 }} />}
       {goal !== undefined && <span aria-hidden className="absolute -top-1 w-[3px] h-4 rounded-[2px]" style={{ left: `calc(${Math.min(100, goal)}% - 1.5px)`, background: GREEN, boxShadow: '0 0 0 2px #fff' }} />}
     </div>
   )
@@ -174,7 +175,7 @@ export function Btn({ children, onClick, tone = 'green', size = 'md', className,
       style={
         tone === 'green'
           ? { background: GREEN, color: '#fff' }
-          : { background: tone === 'pale' ? '#EDF3EF' : '#fff', color: INK }
+          : { background: tone === 'pale' ? fill('#EDF3EF') : fill('#fff'), color: INK }
       }
     >
       {children}
@@ -188,7 +189,7 @@ export function Head({ title, sub, action }: { title: string; sub?: string; acti
     <div className="flex items-center justify-between gap-3">
       <div className="flex flex-col gap-[2px] min-w-0">
         <h2 className={H2}>{title}</h2>
-        {sub && <p className="text-[14px] text-[#5B655F]">{sub}</p>}
+        {sub && <p className="text-[14px] text-secondary">{sub}</p>}
       </div>
       {action}
     </div>

@@ -126,7 +126,7 @@ export function NewCategorySheet({ open, onClose, onCreated, initial, parents, d
       </div>
 
       {error && <p role="alert" className="text-danger text-[14px] mb-3">{error}</p>}
-      <Button onClick={handleSave} disabled={!name.trim() || saving} className="disabled:opacity-100 disabled:bg-[#d6e2da] disabled:text-secondary">
+      <Button onClick={handleSave} disabled={!name.trim() || saving} className="disabled:opacity-100 disabled:bg-[var(--f-d6e2da,#d6e2da)] disabled:text-secondary">
         {saving ? 'Saving…' : initial ? 'Save changes' : under ? 'Add sub-category' : 'Create category'}
       </Button>
     </BottomSheet>

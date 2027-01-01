@@ -76,7 +76,7 @@ export function PaymentAccountManager({ onBack, hidden }: { onBack: () => void; 
       <button
         type="button"
         onClick={() => setCreating(true)}
-        className="w-full h-14 rounded-[22px] border border-dashed border-[#c9d3cd] flex items-center justify-center gap-2 text-white text-[16px] font-semibold transition-transform duration-[var(--duration-quick)] active:scale-[0.99]"
+        className="w-full h-14 rounded-[22px] border border-dashed border-[var(--f-c9d3cd,#c9d3cd)] flex items-center justify-center gap-2 text-white text-[16px] font-semibold transition-transform duration-[var(--duration-quick)] active:scale-[0.99]"
       >
         <Plus size={18} strokeWidth={2} /> Add card or account
       </button>
@@ -102,7 +102,7 @@ export function PaymentAccountManager({ onBack, hidden }: { onBack: () => void; 
                   await paymentAccountRepo.remove(removing.id)
                   setRemoving(null)
                 }}
-                className="bg-danger! text-onfill!"
+                className="bg-danger-fill! text-onfill!"
               >
                 Delete
               </Button>

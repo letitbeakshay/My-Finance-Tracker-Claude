@@ -29,13 +29,11 @@ import { AccountForm } from '@/components/sections/Accounts'
 import { LoanForm } from '@/components/LoanForm'
 import { useMonth } from '@/lib/month'
 import { FONT } from '@/theme'
+import { fill, ink, tones } from '@shared/lib/tones'
 
 const num = { fontVariant: ['tabular-nums' as const] }
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
 const openExpense = (e: Expense) => router.push({ pathname: '/add', params: { id: e.id } })
-const LAVENDER = '#E9E5F8'
-const BLUE = '#E6ECFB'
-const MINT = '#E1F0E7'
 
 function Tinted({ color, children, gap = 14 }: { color: string; children: ReactNode; gap?: number }) {
   return (
@@ -74,7 +72,7 @@ export function StewardV2({ month }: { month: Date }) {
         <Txt size={14} color={V2.muted}>{verse.ref}</Txt>
       </View>
 
-      <Tinted color={LAVENDER}>
+      <Tinted color={fill('#E9E5F8')}>
         <Head title="First fruits" sub={`${settings.givingPercent}% of what I receive, given first`} />
         {plan.income > 0 ? (
           <>
@@ -105,10 +103,10 @@ export function StewardV2({ month }: { month: Date }) {
         )}
       </ACard>
 
-      <Tinted color={BLUE} gap={12}>
+      <Tinted color={fill('#E6ECFB')} gap={12}>
         <Head title="Owe no one" sub="Loans I have borrowed" />
         {debt.owed <= 0 ? (
-          <Txt weight="medium" size={16} color={V2.green}>No outstanding debt. Praise God.</Txt>
+          <Txt weight="medium" size={16} color={V2.greenInk}>No outstanding debt. Praise God.</Txt>
         ) : (
           <>
             <BigAmount value={formatCurrency(debt.owed)} of="still owed" size={34} color={V2.ink} ofColor={V2.muted} />
@@ -133,7 +131,7 @@ function Field({ label, hint, value, onChange }: { label: string; hint: string; 
     <View style={{ gap: 4 }}>
       <Txt weight="semibold" size={15}>{label}</Txt>
       <Txt size={13} color={V2.muted}>{hint}</Txt>
-      <TextInput value={value} onChangeText={(v) => onChange(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" accessibilityLabel={label} style={[{ height: 50, borderRadius: 16, backgroundColor: V2.white, paddingHorizontal: 16, fontSize: 16, color: V2.ink, fontFamily: FONT.regular, borderWidth: 1, borderColor: '#E2E8E4' }, NO_OUTLINE]} />
+      <TextInput value={value} onChangeText={(v) => onChange(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" accessibilityLabel={label} style={[{ height: 50, borderRadius: 16, backgroundColor: V2.card, paddingHorizontal: 16, fontSize: 16, color: V2.ink, fontFamily: FONT.regular, borderWidth: 1, borderColor: fill('#E2E8E4') }, NO_OUTLINE]} />
     </View>
   )
 }
@@ -235,7 +233,7 @@ function Accountability({ month, plan, owed, saved }: { month: Date; plan: NonNu
               setStatus('idle')
             }}
             accessibilityLabel={p.label}
-            style={[{ minHeight: 86, borderRadius: 22, backgroundColor: V2.white, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, color: V2.ink, fontFamily: FONT.regular, textAlignVertical: 'top' }, NO_OUTLINE]}
+            style={[{ minHeight: 86, borderRadius: 22, backgroundColor: V2.card, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, color: V2.ink, fontFamily: FONT.regular, textAlignVertical: 'top' }, NO_OUTLINE]}
           />
         </View>
       ))}
@@ -269,7 +267,7 @@ export function ReimbV2() {
       </DarkCard>
       {ids.size === 0 && owed.length === 0 && <Txt size={15} color={V2.muted}>Mark a category as reimbursable in Settings, Categories, and what you spend there waits here until it is paid back.</Txt>}
       {pending.map((e) => (
-        <View key={e.id} style={{ backgroundColor: V2.white, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 16, gap: 14 }}>
+        <View key={e.id} style={{ backgroundColor: V2.card, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 16, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
               <Txt weight="semibold" size={16} numberOfLines={1}>{e.notes || categoryPath(m.byId.get(e.categoryId), m.byId)}</Txt>
@@ -284,7 +282,7 @@ export function ReimbV2() {
         <View style={{ gap: 12 }}>
           <H2>Split with friends</H2>
           {owed.map(({ split, amount, people }) => (
-            <Pressable key={split.id} onPress={() => router.push({ pathname: '/splits', params: { split: split.id } })} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: V2.white, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.8 : 1 })}>
+            <Pressable key={split.id} onPress={() => router.push({ pathname: '/splits', params: { split: split.id } })} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: V2.card, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.8 : 1 })}>
               <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
                 <Txt weight="semibold" size={16} numberOfLines={1}>{split.title}</Txt>
                 <Txt size={13} color={V2.muted}>{format(parseISO(split.date), 'd MMM')}, {people} {people === 1 ? 'person' : 'people'} still to pay</Txt>
@@ -307,9 +305,9 @@ type Row = { key: string; kind: 'expense' | 'income'; date: string; createdAt: n
 function SearchRow({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, borderRadius: 25, paddingHorizontal: 18, backgroundColor: V2.white }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, borderRadius: 25, paddingHorizontal: 18, backgroundColor: V2.card }}>
         <Search size={19} color={V2.muted} />
-        <TextInput value={value} onChangeText={onChange} placeholder="Search" placeholderTextColor="#66706A" accessibilityLabel="Search" style={[{ flex: 1, height: 50, fontSize: 15, color: V2.ink, fontFamily: FONT.regular }, NO_OUTLINE]} />
+        <TextInput value={value} onChangeText={onChange} placeholder="Search" placeholderTextColor={ink('#66706A')} accessibilityLabel="Search" style={[{ flex: 1, height: 50, fontSize: 15, color: V2.ink, fontFamily: FONT.regular }, NO_OUTLINE]} />
         {value.length > 0 && (
           <Pressable onPress={() => onChange('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10}>
             <X size={17} color={V2.muted} />
@@ -364,19 +362,19 @@ export function TxnsV2({ month, kind }: { month: Date; kind: 'all' | 'expense' |
                 {r.kind === 'expense' ? (
                   <KindDisc category={m.byId.get(r.expense!.categoryId)} byId={m.byId} />
                 ) : (
-                  <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#E3EFE8', alignItems: 'center', justifyContent: 'center' }}>
-                    <ArrowDownLeft size={19} color={V2.green} />
+                  <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: fill('#E3EFE8'), alignItems: 'center', justifyContent: 'center' }}>
+                    <ArrowDownLeft size={19} color={V2.greenInk} />
                   </View>
                 )}
                 <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <Txt weight="medium" size={15} numberOfLines={1} style={{ flexShrink: 1 }}>{r.name}</Txt>
-                    {r.tick === true && <Check size={15} strokeWidth={2.4} color={V2.green} />}
+                    {r.tick === true && <Check size={15} strokeWidth={2.4} color={V2.greenInk} />}
                     {r.tick === false && <X size={15} strokeWidth={2.4} color={V2.over} />}
                   </View>
                   {!!r.sub && <Txt size={13} color={V2.muted} numberOfLines={1}>{r.sub}</Txt>}
                 </View>
-                <Txt weight="semibold" size={15} color={r.kind === 'income' ? V2.green : V2.ink} style={num}>{`${r.kind === 'income' ? '+' : '−'}${formatCurrency(r.amount)}`}</Txt>
+                <Txt weight="semibold" size={15} color={r.kind === 'income' ? V2.greenInk : V2.ink} style={num}>{`${r.kind === 'income' ? '+' : '−'}${formatCurrency(r.amount)}`}</Txt>
               </Pressable>
             ))}
           </View>
@@ -390,7 +388,7 @@ export function TxnsV2({ month, kind }: { month: Date; kind: 'all' | 'expense' |
 function Pill({ children }: { children: string }) {
   return (
     <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.14)', justifyContent: 'center' }}>
-      <Txt weight="medium" size={13} color={V2.white}>{children}</Txt>
+      <Txt weight="medium" size={13} color={V2.onGreen}>{children}</Txt>
     </View>
   )
 }
@@ -416,7 +414,7 @@ function SplitLegend({ parts }: { parts: { label: string; value: number; color: 
             <View style={[{ width: 8, height: 8, borderRadius: 4 }, p.ring ? { borderWidth: 1.5, borderColor: PALE } : { backgroundColor: p.color }]} />
             <Txt size={13} color={PALE} numberOfLines={1} style={{ flexShrink: 1 }}>{p.label}</Txt>
           </View>
-          <Txt weight="semibold" size={15} color={V2.white} style={num}>{formatCurrency(p.value)}</Txt>
+          <Txt weight="semibold" size={15} color={V2.onGreen} style={num}>{formatCurrency(p.value)}</Txt>
         </View>
       ))}
     </View>
@@ -470,10 +468,10 @@ function ExpenseCard({ month, expenses, reimbursable }: { month: Date; expenses:
 /* ───────────────────────── Savings ───────────────────────── */
 
 const KIND_TINT: Record<string, { tint: string; ink: string }> = {
-  emergency: { tint: '#E3EFE8', ink: '#317352' },
-  rd: { tint: '#F5EEDD', ink: '#8A6414' },
-  fd: { tint: '#E8EDFA', ink: '#4263B5' },
-  sip: { tint: '#E9E6F7', ink: '#5E4FB0' },
+  emergency: tones({ tint: '#E3EFE8', ink: '#317352' }),
+  rd: tones({ tint: '#F5EEDD', ink: '#8A6414' }),
+  fd: tones({ tint: '#E8EDFA', ink: '#4263B5' }),
+  sip: tones({ tint: '#E9E6F7', ink: '#5E4FB0' }),
 }
 
 export function SavingsV2({ month }: { month: Date }) {
@@ -515,16 +513,16 @@ export function SavingsV2({ month }: { month: Date }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <Txt size={15} color={PALE}>{kindMeta(plan.kind).label}</Txt>
             <Pressable onPress={() => setEditing(plan)} accessibilityRole="button" style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Pencil size={14} color={V2.white} />
-              <Txt weight="semibold" size={14} color={V2.white}>Edit</Txt>
+              <Pencil size={14} color={V2.onGreen} />
+              <Txt weight="semibold" size={14} color={V2.onGreen}>Edit</Txt>
             </Pressable>
           </View>
-          <Txt weight="semibold" size={22} color={V2.white}>{plan.name}</Txt>
+          <Txt weight="semibold" size={22} color={V2.onGreen}>{plan.name}</Txt>
           <BigAmount value={formatCurrency(p.saved)} of={plan.target ? `of ${formatCurrency(plan.target)}` : undefined} size={42} />
           {p.pct !== null && <HeroBar value={p.pct} label={`${Math.round(p.pct)} percent of goal`} />}
           {p.pct !== null && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-              <Txt weight="semibold" size={15} color={V2.white}>{Math.round(p.pct)}% there</Txt>
+              <Txt weight="semibold" size={15} color={V2.onGreen}>{Math.round(p.pct)}% there</Txt>
               <Txt size={15} color={PALE}>{formatCurrency(p.remaining ?? 0)} to go</Txt>
             </View>
           )}
@@ -542,7 +540,7 @@ export function SavingsV2({ month }: { month: Date }) {
                   <Txt weight="medium" size={15} numberOfLines={1}>{e.notes || 'Savings'}</Txt>
                   <Txt size={13} color={V2.muted}>{format(parseISO(e.date), 'd MMM yyyy')}</Txt>
                 </View>
-                <Txt weight="semibold" size={15} color={V2.green} style={num}>+{formatCurrency(e.amount)}</Txt>
+                <Txt weight="semibold" size={15} color={V2.greenInk} style={num}>+{formatCurrency(e.amount)}</Txt>
               </View>
             ))
           )}
@@ -559,7 +557,7 @@ export function SavingsV2({ month }: { month: Date }) {
         <BigAmount value={formatCurrency(total)} of={target > 0 ? `of ${formatCurrency(target)}` : undefined} size={42} />
         {target > 0 && <HeroBar value={pct(total, target)} label={`${pct(total, target)} percent of goal`} />}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-          {target > 0 && <Txt weight="semibold" size={15} color={V2.white}>{pct(total, target)}% there</Txt>}
+          {target > 0 && <Txt weight="semibold" size={15} color={V2.onGreen}>{pct(total, target)}% there</Txt>}
           <Txt size={15} color={PALE}>{planned > 0 ? `${formatCurrency(thisMonth)} of ${formatCurrency(planned)} this month` : `${formatCurrency(thisMonth)} this month`}</Txt>
         </View>
       </DarkCard>
@@ -572,7 +570,7 @@ export function SavingsV2({ month }: { month: Date }) {
           const sub = [plan.name === kindMeta(plan.kind).label ? null : kindMeta(plan.kind).label, where(plan)].filter(Boolean).join(', ') || kindMeta(plan.kind).label
           return (
             <Pressable key={plan.id} onPress={() => setOpenId(plan.id)} accessibilityRole="button" accessibilityLabel={plan.name} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-              <Tinted color={MINT} gap={10}>
+              <Tinted color={fill('#E1F0E7')} gap={10}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: tone.tint, alignItems: 'center', justifyContent: 'center' }}>
                     <KindIcon plan={plan} size={19} color={tone.ink} />
@@ -641,7 +639,7 @@ export function LoansV2() {
         <BigAmount value={formatCurrency(Math.round(owed))} size={52} />
         {open.length > 0 && <HeroBar value={repaid} label={`${repaid} percent repaid`} />}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-          <Txt weight="semibold" size={15} color={V2.white}>{open.length > 0 ? `${repaid}% repaid` : 'No debt. Praise God.'}</Txt>
+          <Txt weight="semibold" size={15} color={V2.onGreen}>{open.length > 0 ? `${repaid}% repaid` : 'No debt. Praise God.'}</Txt>
           {!!clears && <Txt size={15} color={PALE}>Debt-free by {format(parseISO(clears), 'MMM yyyy')}</Txt>}
         </View>
       </DarkCard>
@@ -650,7 +648,7 @@ export function LoansV2() {
         <Head title="Loans" sub={open.length > 1 ? 'Smallest balance first' : undefined} action={<Btn title="Add loan" onPress={() => setAdding(true)} />} />
         {sorted.length === 0 && <Txt size={15} color={V2.muted}>No loans tracked yet.</Txt>}
         {first && open.length > 1 && first.stats.emi > 0 && (
-          <View style={{ backgroundColor: V2.white, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 }}>
+          <View style={{ backgroundColor: V2.card, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14 }}>
             <Txt weight="semibold" size={15}>{`Clear ${first.loan.name} first${first.stats.payoffDate ? `, by ${format(parseISO(first.stats.payoffDate), 'MMM yyyy')}` : ''}`}</Txt>
             <Txt size={14} color={V2.muted}>Then roll its {formatCurrency(Math.round(first.stats.emi))} EMI into the next loan.</Txt>
           </View>
@@ -663,7 +661,7 @@ export function LoansV2() {
               ? 'Owed to you'
               : [loan.emi ? `EMI ${formatCurrency(loan.emi)}` : null, loan.nextDueDate ? `due ${format(parseISO(loan.nextDueDate), 'd MMM')}` : null, stats.remainingEmis != null ? `${stats.remainingEmis} left` : null].filter(Boolean).join(', ')
           return (
-            <Pressable key={loan.id} onPress={() => router.push({ pathname: '/loans/[id]', params: { id: loan.id } })} accessibilityRole="button" accessibilityLabel={loan.name} style={({ pressed }) => ({ backgroundColor: V2.white, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 14, gap: 6, boxShadow: V2.shadow, opacity: loan.closed ? 0.6 : pressed ? 0.85 : 1 })}>
+            <Pressable key={loan.id} onPress={() => router.push({ pathname: '/loans/[id]', params: { id: loan.id } })} accessibilityRole="button" accessibilityLabel={loan.name} style={({ pressed }) => ({ backgroundColor: V2.card, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 14, gap: 6, boxShadow: V2.shadow, opacity: loan.closed ? 0.6 : pressed ? 0.85 : 1 })}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                 <Txt weight="semibold" size={16} numberOfLines={1} style={{ flexShrink: 1 }}>{loan.name}</Txt>
                 <Txt weight="semibold" size={16} style={num}>{formatCurrency(Math.round(stats.outstanding))}</Txt>
@@ -677,9 +675,9 @@ export function LoansV2() {
 
       {open.length > 0 && (
         <>
-          <Tinted color={BLUE} gap={12}>
+          <Tinted color={fill('#E6ECFB')} gap={12}>
             <H2>Becoming debt-free</H2>
-            <Txt size={15} color="#3A4741" style={{ lineHeight: 22 }}>Scripture warns us about debt and calls us to pay what we owe. This is not about shame: it is about being free to give, serve and trust God with your whole income.</Txt>
+            <Txt size={15} color={ink('#3A4741')} style={{ lineHeight: 22 }}>Scripture warns us about debt and calls us to pay what we owe. This is not about shame: it is about being free to give, serve and trust God with your whole income.</Txt>
             <Quote text={VERSES.oweNoOne.text} refName={VERSES.oweNoOne.ref} />
             <Quote text={VERSES.borrower.text} refName={VERSES.borrower.ref} />
           </Tinted>
@@ -709,9 +707,9 @@ const CARD_BG = [
   '#845746',
 ]
 const TONE: Record<string, { tint: string; ink: string }> = {
-  credit_card: { tint: '#E3EFE8', ink: '#317352' },
-  debit_card: { tint: '#E3EFE8', ink: '#317352' },
-  bank_account: { tint: '#E8EDFA', ink: '#4263B5' },
+  credit_card: tones({ tint: '#E3EFE8', ink: '#317352' }),
+  debit_card: tones({ tint: '#E3EFE8', ink: '#317352' }),
+  bank_account: tones({ tint: '#E8EDFA', ink: '#4263B5' }),
 }
 
 export function CardsV2({ month }: { month: Date }) {
@@ -748,7 +746,7 @@ export function CardsV2({ month }: { month: Date }) {
         </View>
         <View style={{ alignItems: 'flex-end', gap: 1 }}>
           <Txt weight="semibold" size={15} style={num}>−{formatCurrency(spent(a.id))}</Txt>
-          {r > 0 && <Txt weight="medium" size={13} color={V2.green} style={num}>+{formatCurrency(r)}</Txt>}
+          {r > 0 && <Txt weight="medium" size={13} color={V2.greenInk} style={num}>+{formatCurrency(r)}</Txt>}
         </View>
       </Pressable>
     )
@@ -782,14 +780,14 @@ export function CardsV2({ month }: { month: Date }) {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Txt size={14} color="#E6F2EB" numberOfLines={1}>{a.bankName || 'Credit card'}</Txt>
-                    <Txt weight="semibold" size={18} color={V2.white} numberOfLines={1}>{a.label}</Txt>
+                    <Txt weight="semibold" size={18} color={V2.onGreen} numberOfLines={1}>{a.label}</Txt>
                   </View>
-                  <CreditCard size={24} color={V2.white} />
+                  <CreditCard size={24} color={V2.onGreen} />
                 </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12 }}>
                   <View style={{ gap: 4 }}>
                     <Txt size={14} color="#E6F2EB">Spent this month</Txt>
-                    <Txt weight="semibold" size={30} color={V2.white} style={[{ letterSpacing: -1.2 }, num]}>{formatCurrency(spent(a.id))}</Txt>
+                    <Txt weight="semibold" size={30} color={V2.onGreen} style={[{ letterSpacing: -1.2 }, num]}>{formatCurrency(spent(a.id))}</Txt>
                   </View>
                   {!!a.last4 && <Txt size={15} color="#E6F2EB">ending {a.last4}</Txt>}
                 </View>
@@ -812,8 +810,8 @@ export function CardsV2({ month }: { month: Date }) {
       <View style={{ gap: 2 }}>
         <Txt weight="medium" size={14} color={V2.muted}>Not linked</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 }}>
-          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: '#F8EADB', alignItems: 'center', justifyContent: 'center' }}>
-            <Wallet size={19} color="#9A5018" />
+          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: fill('#F8EADB'), alignItems: 'center', justifyContent: 'center' }}>
+            <Wallet size={19} color={ink('#9A5018')} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
             <Txt weight="medium" size={15}>Cash & UPI</Txt>

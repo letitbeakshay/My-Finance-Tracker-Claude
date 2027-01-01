@@ -6,19 +6,20 @@ import { Button } from '../ui/button'
 import { BottomSheet } from '../ui/BottomSheet'
 import { DEMO } from '../../lib/accounts'
 import { InviteAccept } from '../sharing/InviteAccept'
-import { KIND_LABEL, sharedBothWays, sharing, type Share, type ShareKind } from '../../lib/sharing'
+import { KIND_LABEL, sharedBothWays, onSharingChange, sharing, type Share, type ShareKind } from '../../lib/sharing'
+import { fill, ink } from '../../lib/tones'
 
 const ABOUT: Record<ShareKind, { title: string; text: string; icon: typeof Users; ink: string; tint: string }> = {
   couple: {
-    ink: '#4263B5',
-    tint: '#E8EDFA',
+    ink: ink('#4263B5'),
+    tint: fill('#E8EDFA'),
     title: 'Your spouse or partner',
     text: 'You both see each other’s money, read-only: expenses, plan, loans and savings. Neither of you can change the other’s data.',
     icon: Users,
   },
   accountability: {
-    ink: '#5E4FB0',
-    tint: '#E9E6F7',
+    ink: ink('#5E4FB0'),
+    tint: fill('#E9E6F7'),
     title: 'Accountability partner',
     text: 'A trusted friend sees all your money, read-only, so they can encourage you. They cannot change anything. You see theirs only if they choose to share it with you too.',
     icon: HeartHandshake,
@@ -63,7 +64,11 @@ export function SharingCard({ onView, wide = false }: Props) {
     void load()
     const again = () => document.visibilityState === 'visible' && void load()
     document.addEventListener('visibilitychange', again)
-    return () => document.removeEventListener('visibilitychange', again)
+    const off = onSharingChange(() => void load())
+    return () => {
+      document.removeEventListener('visibilitychange', again)
+      off()
+    }
   }, [load])
 
   function openInvite(kind: ShareKind) {
@@ -213,7 +218,7 @@ export function SharingCard({ onView, wide = false }: Props) {
                 </div>
               ))}
               {!(kind === 'couple' && coupleActive) && (
-                <Button variant="secondary" className="mt-auto !h-12 !rounded-[24px] !bg-[#edf3ef] !border-0 !text-[15px] font-semibold" onClick={() => openInvite(kind)}>
+                <Button variant="secondary" className="mt-auto !h-12 !rounded-[24px] !bg-[var(--f-edf3ef,#edf3ef)] !border-0 !text-[15px] font-semibold" onClick={() => openInvite(kind)}>
                   {kind === 'couple' ? 'Invite your spouse or partner' : 'Invite an accountability partner'}
                 </Button>
               )}
@@ -318,7 +323,7 @@ export function SharingCard({ onView, wide = false }: Props) {
               <Button variant="secondary" onClick={() => setConfirmRemove(null)}>
                 Keep
               </Button>
-              <Button onClick={() => remove(confirmRemove)} className="bg-danger! text-onfill!">
+              <Button onClick={() => remove(confirmRemove)} className="bg-danger-fill! text-onfill!">
                 {confirmRemove.status === 'active' ? 'Stop sharing' : 'Cancel invite'}
               </Button>
             </div>

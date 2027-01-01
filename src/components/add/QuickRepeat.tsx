@@ -59,7 +59,7 @@ export function QuickRepeat({ onSaved, className }: { onSaved?: () => void; clas
               onClick={() => repeat(c)}
               disabled={busy !== null}
               aria-label={`Add ${formatCurrency(c.amount)} ${c.label} again, today`}
-              className="h-[54px] pl-3 pr-4 rounded-[27px] bg-[#fff] flex items-center gap-2.5 text-left shrink-0 active:scale-95 transition-transform disabled:opacity-60"
+              className="h-[54px] pl-3 pr-4 rounded-[27px] bg-card flex items-center gap-2.5 text-left shrink-0 active:scale-95 transition-transform disabled:opacity-60"
             >
               {cat && <CategoryIcon category={cat} size={20} className="text-white shrink-0" />}
               <span className="flex flex-col">

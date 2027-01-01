@@ -241,7 +241,7 @@ export function DeleteAccountButton({ onSignedOut, className }: { onSignedOut: (
         {error && <p className="text-danger text-[14px] mb-3">{error}</p>}
         <div className="flex gap-3">
           <Button variant="secondary" onClick={close}>Cancel</Button>
-          <Button onClick={handleDelete} disabled={busy || typed.trim() !== 'DELETE'} className="bg-danger! text-onfill!">
+          <Button onClick={handleDelete} disabled={busy || typed.trim() !== 'DELETE'} className="bg-danger-fill! text-onfill!">
             Delete my account
           </Button>
         </div>

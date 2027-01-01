@@ -203,7 +203,7 @@ export function LoanDetailPage({ loan, onBack }: { loan: Loan; onBack: () => voi
               <h3 className="text-white text-[18px] font-bold">Repayment schedule</h3>
               <p className="text-tertiary text-[12px]">
                 {rows.length ? `${paidCount} of ${rows.length} paid · tick a month to mark it paid` : 'Nothing to show yet'}
-                {loan.schedule ? ' · from your lender’s PDF' : rows.length ? ' · calculated from your details' : ''}
+                {!loan.schedule && rows.length ? ' · calculated from your details' : ''}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
