@@ -266,12 +266,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                 >
                   <Mic size={19} /> Say it instead
                 </button>
-                <QuickRepeat onSaved={onDone} />
                 <div className="flex flex-col gap-4">
-                  <div>
-                    <FieldLabel htmlFor="exp-date">Date</FieldLabel>
-                    <DateField id="exp-date" value={date} onChange={setDate} />
-                  </div>
                   <div>
                     <FieldLabel htmlFor="exp-note">Note</FieldLabel>
                     <input
@@ -303,7 +298,12 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                       </button>
                     )}
                   </div>
+                  <div>
+                    <FieldLabel htmlFor="exp-date">Date</FieldLabel>
+                    <DateField id="exp-date" value={date} onChange={setDate} />
+                  </div>
                 </div>
+                <QuickRepeat onSaved={onDone} />
               </div>
             )}
 

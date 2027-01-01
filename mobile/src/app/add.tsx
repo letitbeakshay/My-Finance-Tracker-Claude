@@ -236,12 +236,8 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
     </View>
   )
 
-  const dateAndNote = (
+  const noteAndDate = (
     <View style={{ gap: 16 }}>
-      <View>
-        <Label>Date</Label>
-        <DateBox value={date} onChange={setDate} onOpen={() => setDayPicker(true)} />
-      </View>
       <View>
         <Label>Note</Label>
         <Field value={note} onChangeText={setNote} placeholder="Add a note" accessibilityLabel="Note" />
@@ -256,6 +252,10 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
           </Pressable>
         )}
       </View>
+      <View>
+        <Label>Date</Label>
+        <DateBox value={date} onChange={setDate} onOpen={() => setDayPicker(true)} />
+      </View>
     </View>
   )
 
@@ -265,8 +265,8 @@ function AddForm({ p, m, incomes, accounts, plans }: { p: Params; m: ReturnType<
         <Ruler value={value > 0 ? value : 0} onChange={(v) => setAmount(v ? String(v) : '')} />
         {amountBig}
       </View>
+      {noteAndDate}
       {kind === 'expense' && !isEdit && <Frequent m={m} onSaved={(text) => setDone(text)} />}
-      {dateAndNote}
     </View>
   )
 
