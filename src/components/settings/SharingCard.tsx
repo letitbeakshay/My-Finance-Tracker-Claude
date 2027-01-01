@@ -29,6 +29,8 @@ interface Props {
   onView: (person: { id: string; name: string }) => void
 }
 
+const inviteText = (email: string, link: string) => `I would like to share with you on Faithful Portion. Open this link and use ${email}:\n${link}`
+
 /** Settings: invite a spouse or an accountability partner, see who you share with, accept invites. */
 export function SharingCard({ onView }: Props) {
   const [shares, setShares] = useState<Share[] | null>(null)
@@ -180,7 +182,7 @@ export function SharingCard({ onView }: Props) {
                 <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-surface px-3 py-2.5">
                   <div className="flex-1 min-w-0">
                     <p className="text-[15px] font-medium truncate">{nameOf(s)}</p>
-                    <p className="text-tertiary text-[13px]">{s.status === 'active' ? 'Sharing now' : 'Invite sent · waiting'}</p>
+                    <p className="text-tertiary text-[13px]">{s.status === 'active' ? 'Sharing now' : 'Waiting for them to accept'}</p>
                   </div>
                   {s.status === 'pending' && s.link && (
                     <button type="button" onClick={() => copy(s.link!)} className="text-accent-ink text-[14px] font-semibold px-2 h-9" aria-label="Copy invite link">
@@ -209,11 +211,11 @@ export function SharingCard({ onView }: Props) {
             <div className="w-14 h-14 rounded-full bg-accent-soft border-2 border-accent flex items-center justify-center text-accent-ink mb-4">
               <Check size={28} strokeWidth={3} />
             </div>
-            <h2 className="text-white text-[20px] font-bold mb-1">{result.status === 'sent' ? 'Invite sent' : 'Invite ready'}</h2>
+            <h2 className="text-white text-[20px] font-bold mb-1">{result.status === 'sent' ? 'Invite sent' : 'Now send them the link'}</h2>
             <p className="text-secondary text-[15px] mb-4">
               {result.status === 'sent'
                 ? `We emailed ${result.email}. They accept by signing in with that email.`
-                : `Send this link to ${result.email}. They accept by signing in with that email.`}
+                : `We have not emailed them, so please send this link yourself. It only works for ${result.email}: they sign in or create an account with that email.`}
             </p>
             <div className="flex items-center gap-2 rounded-2xl bg-surface border border-border px-3 py-2 mb-4">
               <span className="flex-1 text-[13px] text-secondary truncate">{result.link}</span>
@@ -221,7 +223,14 @@ export function SharingCard({ onView }: Props) {
                 {copied ? 'Copied' : 'Copy'}
               </Button>
             </div>
-            <Button onClick={() => setInviting(null)}>Done</Button>
+            {result.status === 'saved' ? (
+              <div className="flex gap-3">
+                <Button variant="secondary" onClick={() => setInviting(null)}>Done</Button>
+                <Button onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(inviteText(result.email, result.link))}`, '_blank', 'noopener')}>WhatsApp</Button>
+              </div>
+            ) : (
+              <Button onClick={() => setInviting(null)}>Done</Button>
+            )}
           </>
         ) : (
           inviting && (
@@ -241,7 +250,7 @@ export function SharingCard({ onView }: Props) {
               {error && <p className="text-danger text-[14px] mt-2">{error}</p>}
               <div className="mt-4">
                 <Button onClick={sendInvite} disabled={!email.trim() || busy}>
-                  {busy ? 'Sending…' : 'Send invite'}
+                  {busy ? 'Making…' : 'Make the invite'}
                 </Button>
               </div>
             </>

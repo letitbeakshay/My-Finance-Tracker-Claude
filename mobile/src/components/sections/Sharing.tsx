@@ -128,7 +128,7 @@ export function SharingCards() {
               <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderColor: t.border }}>
                 <View style={{ flex: 1 }}>
                   <Txt weight="medium" size={15} numberOfLines={1}>{nameOf(s)}</Txt>
-                  <Txt size={12.5} color={t.tertiary}>{s.status === 'active' ? 'Sharing now' : 'Invite sent · waiting'}</Txt>
+                  <Txt size={12.5} color={t.tertiary}>{s.status === 'active' ? 'Sharing now' : 'Waiting for them to accept'}</Txt>
                 </View>
                 {s.status !== 'active' && s.link ? <Button variant="secondary" title="Send link" onPress={() => shareText(s.link!, 'Faithful Portion invite')} style={{ height: 36, paddingHorizontal: 12 }} /> : null}
                 <Button variant="danger" title={s.status === 'active' ? 'Stop' : 'Cancel'} onPress={() => remove(s, s.status === 'active' ? 'Stop sharing' : 'Cancel invite')} style={{ height: 36, paddingHorizontal: 10 }} />
@@ -176,14 +176,14 @@ function InviteSheet({ kind, onClose }: { kind: ShareKind; onClose: () => void }
   }
 
   return (
-    <Sheet open onClose={onClose} title={result ? (result.status === 'sent' ? 'Invite sent' : 'Invite ready') : `Invite ${kind === 'couple' ? 'your spouse or partner' : 'an accountability partner'}`}>
+    <Sheet open onClose={onClose} title={result ? (result.status === 'sent' ? 'Invite sent' : 'Now send them the link') : `Invite ${kind === 'couple' ? 'your spouse or partner' : 'an accountability partner'}`}>
       {result ? (
         <>
           <View style={{ alignItems: 'center' }}>
             <RowIcon icon={Check} color={t.accentInk} bg={t.accentSoft} />
           </View>
           <Txt size={15} color={t.secondary} style={{ lineHeight: 21 }}>
-            {result.status === 'sent' ? `We emailed ${email.trim()}. They accept by signing in with that email.` : `Send this link to ${email.trim()}. They accept by signing in with that email.`}
+            {result.status === 'sent' ? `We emailed ${email.trim()}. They accept by signing in with that email.` : `We have not emailed them, so please send this link yourself. It only works for ${email.trim()}: they sign in or create an account with that email.`}
           </Txt>
           <Txt size={13} color={t.tertiary} numberOfLines={2}>{result.link}</Txt>
           <Button variant="secondary" title="Share the link" onPress={() => shareText(result.link, 'Faithful Portion invite')} />
@@ -195,7 +195,7 @@ function InviteSheet({ kind, onClose }: { kind: ShareKind; onClose: () => void }
           <Input label="Their email" value={email} onChangeText={setEmail} placeholder="name@example.com" autoFocus />
           <Txt size={12} color={t.tertiary}>As {KIND_LABEL[kind].toLowerCase()}, they can only look; nothing can be changed.</Txt>
           {error ? <Txt size={14} color={t.danger}>{error}</Txt> : null}
-          <Button title="Send invite" onPress={send} loading={busy} />
+          <Button title="Make the invite" onPress={send} loading={busy} />
         </>
       )}
     </Sheet>

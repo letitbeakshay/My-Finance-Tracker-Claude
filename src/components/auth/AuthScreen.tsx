@@ -12,6 +12,7 @@ import {
   clearEmailLinkFromUrl,
   openEmailLink,
   friendlyAuthError,
+  inviteEmail,
   passwordProblem,
   redeemInvite,
   resendConfirmation,
@@ -290,16 +291,17 @@ function useCountdown(sentAt: number | null) {
 /**
  * Sign in with the email first: we email a code, and the password is there for anyone who prefers it.
  * Making an account needs an invite code. `inviteToken`: they opened a sharing invite link, which counts as one; it is
- * accepted once they are signed in. `joinCode`: they opened a link with an invite code in it, already filled in for them.
+ * accepted once they are signed in. `joinCode`: they opened a link with an invite code in it. Both kinds of link open on
+ * the create account page, unless the invite turns out to be used up.
  */
 export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?: string | null; joinCode?: string }) {
   const [linkProblem] = useState(linkProblemFromUrl)
-  const [step, setStep] = useState<Step>(linkProblem ? 'forgot' : joinCode ? 'invite' : 'email')
+  const [step, setStep] = useState<Step>(linkProblem ? 'forgot' : inviteToken || joinCode ? 'signup' : 'email')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
-  const [invite, setInvite] = useState(joinCode.toUpperCase())
+  const [invite, setInvite] = useState(inviteToken ?? joinCode.toUpperCase())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(linkProblem ?? '')
   const [info, setInfo] = useState('')
@@ -308,6 +310,37 @@ export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?
   const [sentAt, setSentAt] = useState<number | null>(null)
   const wait = useCountdown(sentAt)
   const reduce = useReducedMotion()
+
+  // Only the invited email can accept a sharing link, so fill it in and say which one it is.
+  const [invitedEmail, setInvitedEmail] = useState<string | null>(null)
+  const [inviteGone, setInviteGone] = useState(false)
+  useEffect(() => {
+    if (linkProblem || !(inviteToken || joinCode)) return
+    let live = true
+    async function look() {
+      if (inviteToken) {
+        const to = await inviteEmail(inviteToken)
+        if (!live) return
+        if (to) {
+          setInvitedEmail(to)
+          setEmail((e) => e || to)
+          return
+        }
+        setInviteGone(true)
+        setInvite('')
+        setStep((s) => (s === 'signup' ? 'email' : s))
+        setInfo('This invite link was already used or cancelled. Sign in if you have an account, or ask for a new link.')
+      } else if (!(await checkInvite(joinCode)) && live) {
+        setStep((s) => (s === 'signup' ? 'invite' : s))
+        setError(friendlyAuthError({ code: 'bad_invite' }))
+      }
+    }
+    // Offline or a slow server: leave the form as it is; creating the account checks the invite again.
+    look().catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [inviteToken, joinCode, linkProblem])
 
   function go(next: Step) {
     setStep(next)
@@ -352,8 +385,9 @@ export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?
   /** Someone new: straight to the form when their sharing link is good, otherwise ask for the code first. */
   const startSignUp = () =>
     run(async () => {
-      if (!inviteToken || !(await checkInvite(inviteToken))) return go('invite')
-      setInvite(inviteToken)
+      const fromLink = inviteToken ?? joinCode
+      if (!fromLink || !(await checkInvite(fromLink))) return go('invite')
+      setInvite(fromLink)
       go('signup')
     })
 
@@ -413,7 +447,7 @@ export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?
       {error && <Notice tone="error">{error}</Notice>}
       {noAccount && (
         <Button type="button" variant="outline" onClick={startSignUp} disabled={busy} className="!bg-[#fff]">
-          I have an invite code
+          {invitedEmail ? 'Create my account' : 'I have an invite code'}
         </Button>
       )}
       {info && <Notice tone="ok">{info}</Notice>}
@@ -427,9 +461,15 @@ export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?
 
   return (
     <Shell>
-      {inviteToken && (
+      {inviteToken && !inviteGone && (
         <p className="mb-5 rounded-[18px] bg-accent-soft text-accent-ink px-4 py-3 text-[14px] leading-snug">
-          You have been invited to share. Sign in or create an account with the email the invite was sent to, and you can accept it straight after.
+          {invitedEmail ? (
+            <>
+              You have been invited to share. Use <span className="font-semibold [overflow-wrap:anywhere]">{invitedEmail}</span>, the email the invite was made for, and you can accept it straight after.
+            </>
+          ) : (
+            'You have been invited to share. Sign in or create an account with the email the invite was made for, and you can accept it straight after.'
+          )}
         </p>
       )}
       <motion.div
@@ -449,7 +489,7 @@ export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?
           </button>
         ) : null}
 
-        {step === 'email' && <Heading title="Welcome back" sub="Enter your email. We will send you a code to sign in." />}
+        {step === 'email' && <Heading title={invitedEmail ? 'Sign in' : 'Welcome back'} sub="Enter your email. We will send you a code to sign in." />}
         {step === 'code' && (
           <Heading
             title="Check your email"
@@ -558,7 +598,7 @@ export function AuthScreen({ inviteToken = null, joinCode = '' }: { inviteToken?
           <p className="text-secondary text-[15px] text-center mt-5">
             New here?{' '}
             <button type="button" onClick={startSignUp} disabled={busy} className="text-white font-semibold h-11 px-1">
-              Use your invite code
+              {invitedEmail ? 'Create your account' : 'Use your invite code'}
             </button>
           </p>
         )}

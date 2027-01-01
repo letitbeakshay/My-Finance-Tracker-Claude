@@ -1314,10 +1314,19 @@ revoke all on function make_invite_codes(int, text, int, int) from public, anon,
 create or replace function check_invite(p_code text) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from invite_codes where code = invite_norm(p_code) and uses < max_uses and (expires_at is null or expires_at > now()))
-      or exists (select 1 from shares where token = trim(p_code) and status = 'pending')
+      or exists (select 1 from shares where token = lower(trim(p_code)) and status = 'pending')
 $$;
 revoke all on function check_invite(text) from public;
 grant execute on function check_invite(text) to anon, authenticated;
+
+-- The email a sharing link was made for, so sign-up can fill it in: only that email can accept it. Needs the whole
+-- secret link; an ordinary invite code gives null.
+create or replace function invite_email(p_code text) returns text
+language sql stable security definer set search_path = public as $$
+  select invite_email from shares where token = lower(trim(p_code)) and status = 'pending'
+$$;
+revoke all on function invite_email(text) from public;
+grant execute on function invite_email(text) to anon, authenticated;
 
 -- Internal: uses up one go of a code and lets the person in. False when the code is no good.
 create or replace function admit_member(p_user uuid, p_email text, p_code text) returns boolean
@@ -1325,7 +1334,7 @@ language plpgsql security definer set search_path = public as $$
 declare c text := invite_norm(p_code);
 begin
   if exists (select 1 from app_members where user_id = p_user) then return true; end if;
-  if exists (select 1 from shares where token = trim(p_code) and status = 'pending' and lower(invite_email) = lower(p_email)) then
+  if exists (select 1 from shares where token = lower(trim(p_code)) and status = 'pending' and lower(invite_email) = lower(p_email)) then
     insert into app_members (user_id, code) values (p_user, 'shared') on conflict do nothing;
     return true;
   end if;

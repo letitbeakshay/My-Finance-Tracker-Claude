@@ -6,6 +6,7 @@ export function friendlyAuthError(error: { message?: string; status?: number; co
   const code = error?.code ?? ''
   if (error?.status === 429 || m.includes('rate limit') || code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit')
     return 'Too many tries. Please wait a few minutes and try again.'
+  if (code === 'wrong_invite_email') return error?.message ?? ''
   if (code === 'bad_invite') return 'That invite code is not right, or has already been used. If someone invited you to share, use the email they invited.'
   if (code === 'no_account') return 'There is no account with this email yet.'
   if (code === 'otp_expired' || m.includes('token has expired') || m.includes('otp has expired') || m.includes('invalid otp'))

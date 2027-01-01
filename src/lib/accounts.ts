@@ -79,6 +79,13 @@ export async function checkInvite(code: string) {
   return data === true
 }
 
+/** The email a sharing link was made for, or null for an ordinary invite code. */
+export async function inviteEmail(code: string) {
+  const { data, error } = await supabase.rpc('invite_email', { p_code: code.trim() })
+  if (error) throw error
+  return (data as string | null) ?? null
+}
+
 /** For someone already signed in who has not been let in yet. Throws `{ code: 'bad_invite' }` when it does not work. */
 export async function redeemInvite(code: string) {
   const { data, error } = await supabase.rpc('redeem_invite', { p_code: code.trim() })
@@ -93,7 +100,13 @@ export async function signUp(input: { email: string; password: string; name?: st
     password: input.password,
     options: { data: { ...(input.name?.trim() ? { name: input.name.trim() } : {}), invite_code: input.invite.trim() }, emailRedirectTo: appUrl() },
   })
-  if (error && /database error saving new user|invite_needed/i.test(error.message)) throw { message: 'bad invite', code: 'bad_invite' }
+  // A refused invite reaches us as a plain server error with its reason lost, so look up what was wrong with it.
+  if (error && ((error.status ?? 0) >= 500 || /database error saving new user|invite_needed/i.test(error.message))) {
+    const to = await inviteEmail(input.invite)
+    if (to && to.toLowerCase() !== input.email.trim().toLowerCase())
+      throw { message: `This invite was sent to ${to}. Use that email here, or ask for a new invite to the email you want.`, code: 'wrong_invite_email' }
+    if (!(await checkInvite(input.invite))) throw { message: 'bad invite', code: 'bad_invite' }
+  }
   if (error) throw error
   // A fake "user" with no identities means the email is already registered (Supabase hides that on purpose).
   if (data.user && data.user.identities?.length === 0) throw { message: 'already registered', code: 'user_already_exists' }
