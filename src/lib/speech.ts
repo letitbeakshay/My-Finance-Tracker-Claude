@@ -7,6 +7,8 @@ interface Recognition {
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null
   onerror: ((e: { error: string }) => void) | null
   onend: (() => void) | null
+  onstart: (() => void) | null
+  onaudiostart: (() => void) | null
   start: () => void
   stop: () => void
   abort: () => void
@@ -33,49 +35,114 @@ function reason(error: string): string {
 export const KEYBOARD_MIC = 'Voice is not available here. Tap the box below and use the microphone on your keyboard.'
 
 export interface Listening {
+  /** Enough said: turns the microphone off and uses what was heard. */
   stop: () => void
+  /** Turns the microphone off and forgets what was heard. */
   cancel: () => void
 }
 
+/** Phones differ in when they stop by themselves, and some never do. So the app decides. */
+const QUIET_MS = 2500
+const NOTHING_MS = 10_000
+const LONGEST_MS = 45_000
+/** How long a browser gets to hand over the last words after being told to stop. */
+const LAST_WORDS_MS = 1200
+
+/** Turns off whatever is listening now. There is never more than one. */
+let release: (() => void) | null = null
+export const microphoneOff = () => release?.()
+
+if (typeof document !== 'undefined') {
+  // Leaving the app, locking the phone or closing the page: never keep listening in the background.
+  document.addEventListener('visibilitychange', () => document.hidden && microphoneOff())
+  window.addEventListener('pagehide', microphoneOff)
+}
+
 export function listen(lang: string, on: { text: (text: string) => void; end: (problem?: string) => void }): Listening | null {
+  microphoneOff()
   const r = make()
   if (!r) return null
   r.lang = lang
-  // One sentence at a time: phones stop by themselves at the pause, and "continuous" repeats words on Android.
+  // One sentence at a time: "continuous" repeats words on Android.
   r.continuous = false
   r.interimResults = true
   r.maxAlternatives = 1
   let problem: string | undefined
   let over = false
-  const finish = () => {
-    if (over) return
-    over = true
-    on.end(problem)
+  let quiet: ReturnType<typeof setTimeout> | undefined
+  let force: ReturnType<typeof setTimeout> | undefined
+
+  const abort = () => {
+    try {
+      r.abort()
+    } catch {
+      // Already off.
+    }
   }
-  r.onresult = (e) => {
+
+  /** The microphone goes off here, whatever the browser says about it, and before anything else happens. */
+  function off() {
+    if (over) return false
+    over = true
+    clearTimeout(quiet)
+    clearTimeout(force)
+    clearTimeout(longest)
+    if (release === hush) release = null
+    r!.onresult = r!.onerror = r!.onend = null
+    // It may only now be starting (the permission question was still open): off again at once.
+    r!.onstart = r!.onaudiostart = abort
+    // "Ended" is not always off: Safari can hold on to the microphone until it is told to abort.
+    abort()
+    return true
+  }
+  const finish = () => {
+    if (off()) on.end(problem)
+  }
+  const stop = () => {
     if (over) return
+    clearTimeout(quiet)
+    clearTimeout(force)
+    // If "ended" never comes, do not wait for it with the microphone on.
+    force = setTimeout(finish, LAST_WORDS_MS)
+    try {
+      r.stop()
+    } catch {
+      finish()
+    }
+  }
+  const hush = finish
+  const longest = setTimeout(stop, LONGEST_MS)
+  release = hush
+
+  r.onresult = (e) => {
+    const results = Array.from(e.results)
     on.text(
-      Array.from(e.results)
+      results
         .map((x) => x[0]?.transcript ?? '')
         .join(' ')
         .replace(/\s+/g, ' ')
         .trim(),
     )
+    clearTimeout(quiet)
+    // The sentence is complete: that was all we needed the microphone for.
+    if (results.length && results.every((x) => x.isFinal)) finish()
+    else quiet = setTimeout(stop, QUIET_MS)
   }
   r.onerror = (e) => {
     if (e.error !== 'aborted') problem = reason(e.error)
+    finish()
   }
   r.onend = finish
+  // The wait for a first word starts once it is really listening, not while the permission question is open.
+  r.onstart = () => {
+    clearTimeout(quiet)
+    quiet = setTimeout(stop, NOTHING_MS)
+  }
   try {
     r.start()
   } catch {
+    off()
     return null
   }
-  return {
-    stop: () => r.stop(),
-    cancel: () => {
-      over = true
-      r.abort()
-    },
-  }
+  return { stop, cancel: off }
 }
