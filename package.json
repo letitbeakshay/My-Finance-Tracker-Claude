@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "check:spoken": "rolldown scripts/check-spoken.ts --file node_modules/.cache/check-spoken.mjs --platform node && node node_modules/.cache/check-spoken.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",

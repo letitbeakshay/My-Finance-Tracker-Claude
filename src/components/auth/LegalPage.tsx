@@ -70,6 +70,11 @@ function Privacy() {
         Without opening anything, we can see some basics: your email address and first name, the dates on your records, how many there are, and which ones belong together. We also keep which days you opened the app, how you were invited, and how many people visit our front page each day (a number only). Feedback you send us is readable, so we can answer it.
       </P>
 
+      <H>Adding an expense by voice</H>
+      <P>
+        This is optional. When you tap the microphone, your browser turns your voice into words using its own speech service (Google in Chrome, Apple in Safari), so your voice goes to them under their privacy policy while you speak. We never receive, record or keep the sound. Working out the amount, category and date from the words happens on your device.
+      </P>
+
       <H>Where it is kept</H>
       <P>Your data is stored with Supabase (database and sign-in), and the app is served from GitHub Pages. They process data on our behalf to provide the service. Your sign-in is kept in your browser so you stay signed in.</P>
 

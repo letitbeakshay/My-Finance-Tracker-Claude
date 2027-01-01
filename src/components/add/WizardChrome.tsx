@@ -91,7 +91,7 @@ export function StepFooter({
   busy?: boolean
 }) {
   return (
-    <div className="flex gap-2.5 px-5 pt-3 pb-7 bg-bg">
+    <div className="fp-footer shrink-0 flex gap-2.5 px-5 pt-3 pb-[max(28px,calc(env(safe-area-inset-bottom)+12px))] bg-bg">
       {onBack && (
         <button type="button" onClick={onBack} className="h-14 px-[22px] rounded-[28px] bg-[#fff] text-white text-[17px] font-semibold shrink-0 active:scale-[0.98] transition-transform">
           Back

@@ -3,18 +3,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
-import { Gift, HandHeart, Home, PiggyBank, Receipt, Sparkles, type LucideIcon } from 'lucide-react'
+import { Gift, HandHeart, Home, Mic, PiggyBank, Receipt, Sparkles, type LucideIcon } from 'lucide-react'
 import { AmountInput } from './AmountInput'
 import { CategoryPicker } from './CategoryPicker'
 import { PaymentMethodPicker } from './PaymentMethodPicker'
 import { PaymentAccountPicker } from './PaymentAccountPicker'
 import { SavingsPlanPicker } from '../savings/SavingsPlanPicker'
-import { lastAccountFor, mostUsedAccountFor, rememberAccount } from '../../lib/lastAccount'
+import { lastAccountFor, rememberAccount, usualAccountFor } from '../../lib/lastAccount'
 import { SuccessAnimation, type Reflection } from './SuccessAnimation'
 import { showUndo } from '../../lib/toast'
 import { QuickRepeat } from './QuickRepeat'
 import { suggestFromNote } from '../../lib/suggest'
 import { CountTheCostSheet } from './CountTheCostSheet'
+import { SpeakExpense } from './SpeakExpense'
 import { PleasesGodPicker } from './PleasesGodPicker'
 import type { AddExpensePreset } from './AddExpenseScreen'
 import { RulerSlider } from './RulerSlider'
@@ -33,6 +34,7 @@ import { budgetProgress } from '../../lib/budgets'
 import { categoryPath, parentMap, suggestedType } from '../../lib/categoryTree'
 import { reimbursableIds } from '../../lib/reimbursement'
 import { formatCurrency } from '../../lib/currency'
+import { useBack } from '../../lib/backStack'
 import {
   EXPENSE_TYPE_LABELS,
   PAYMENT_METHOD_ACCOUNT_TYPE,
@@ -88,6 +90,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
   const [showSuccess, setShowSuccess] = useState(false)
   const [reflection, setReflection] = useState<Reflection | undefined>()
   const [pausing, setPausing] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
 
   const numericAmount = parseFloat(amount) || 0
   const accountType = PAYMENT_METHOD_ACCOUNT_TYPE[paymentMethod]
@@ -96,16 +99,7 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
   const reimbursable = useMemo(() => reimbursableIds(categories ?? []), [categories])
   const suggested = suggestedType(category, categoryById)
 
-  // The account to start with for a payment method: the one used most often (your usual bank for UPI), else the last one used.
-  const defaultAccount = (method: PaymentMethod) => {
-    const type = PAYMENT_METHOD_ACCOUNT_TYPE[method]
-    const fitting = (accounts ?? []).filter((a) => !a.archived && (!type || a.type === type || (type === 'debit_card' && a.type === 'bank_account')))
-    const ids = new Set(fitting.map((a) => a.id))
-    const usual = mostUsedAccountFor(method, expenses ?? [], ids)
-    if (usual) return usual
-    const last = lastAccountFor(method)
-    return last && ids.has(last) ? last : null
-  }
+  const defaultAccount = (method: PaymentMethod) => usualAccountFor(method, accounts ?? [], expenses ?? [])
 
   const isFirstRender = useRef(true)
   const keepAccount = useRef(false)
@@ -214,6 +208,13 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
     setTimeout(onDone, 900)
   }
 
+  // Back on the phone: the step before, then out (App.tsx closes the page itself).
+  const previous = () => go(step - 1)
+  useBack(step > 0 && !showSuccess, previous)
+  useBack(step > 1 && !showSuccess, previous)
+  useBack(step > 2 && !showSuccess, previous)
+  useBack(pausing, () => setPausing(false))
+
   const isLast = step === STEPS.length - 1
   const kindOf = (t: ExpenseType) => KIND_COLOR[t]
   const reduce = useReducedMotion()
@@ -254,6 +255,17 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
                   <RulerSlider value={numericAmount} onChange={(v) => setAmount(v ? String(v) : '')} />
                   <AmountInput value={amount} onChange={setAmount} inputRef={amountRef} />
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    // The keyboard goes first, so the sheet opens at its full height.
+                    amountRef.current?.blur()
+                    setSpeaking(true)
+                  }}
+                  className="self-center h-12 pl-4 pr-5 rounded-full bg-[#E3EFE8] text-primary text-[15px] font-semibold flex items-center gap-2.5 active:scale-95 transition-transform"
+                >
+                  <Mic size={19} /> Say it instead
+                </button>
                 <QuickRepeat onSaved={onDone} />
                 <div className="flex flex-col gap-4">
                   <div>
@@ -418,6 +430,8 @@ export function ExpenseWizard({ onDone, onCancel, preset, modeSwitch }: ExpenseW
         disabled={!valid}
         busy={saving}
       />
+
+      <SpeakExpense open={speaking} onClose={() => setSpeaking(false)} onSaved={onDone} />
 
       {pausing && (
         <CountTheCostSheet

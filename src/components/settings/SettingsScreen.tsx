@@ -144,11 +144,11 @@ export function SettingsScreen({ onBack, onSignedOut, onViewShared }: SettingsSc
       </section>
 
       <section className="t-page overflow-y-auto" data-page-id="2" data-settings-page="2" aria-hidden={page !== 2} inert={page !== 2}>
-        <CategoriesPage onBack={() => go(1)} />
+        <CategoriesPage onBack={() => go(1)} hidden={page !== 2} />
       </section>
 
       <section className="t-page overflow-y-auto" data-page-id="3" data-settings-page="3" aria-hidden={page !== 3} inert={page !== 3}>
-        <PaymentAccountManager onBack={() => go(1)} />
+        <PaymentAccountManager onBack={() => go(1)} hidden={page !== 3} />
       </section>
 
       <BottomSheet

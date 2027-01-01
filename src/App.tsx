@@ -35,6 +35,7 @@ import { categoryRepo } from './db/repository'
 import { DEMO, emailLinkFromUrl, useAuth } from './lib/accounts'
 import { useSettings } from './hooks/useLiveData'
 import { keepSessionFresh, writeSession } from './lib/session'
+import { useBack } from './lib/backStack'
 
 type Route = Tab | 'add' | 'stewardship' | 'budgets' | 'shared' | 'splits'
 
@@ -136,6 +137,8 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
 
   function openTab(tab: Tab) {
     setView('enter')
+    // Tapping the tab you are on goes to its top; another tab opens at its top.
+    window.scrollTo({ top: 0, behavior: tab === route ? 'smooth' : 'auto' })
     setRoute(tab)
   }
 
@@ -151,7 +154,13 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
   const navActive: Tab | null = view === 'data' ? 'home' : isTab ? route : null
   const showNav = view === 'data' || isTab
   // Full-screen pages start at the very top (their colour runs up under the status bar); the content keeps clear of it.
-  const overlay = 'flex-1 overflow-y-auto fixed inset-x-0 md:left-[232px] bottom-0 top-0 pt-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50'
+  // Back on the phone: from any page to where it was opened from, and from the other tabs to Home.
+  useBack(route !== 'home', () => {
+    setAddPreset(null)
+    setRoute(route === 'shared' ? sharedFrom : route === 'splits' ? splitFrom : 'home')
+  })
+
+  const overlay = 'fp-fit flex-1 overflow-y-auto overscroll-contain fixed inset-x-0 md:left-[232px] bottom-0 top-0 pt-[var(--topbar-h)] max-w-[560px] mx-auto fp-page fp-column z-50'
   const tabPage = 'flex-1 overflow-y-auto pb-32 md:pb-12'
   const column = 'w-full max-w-[560px] mx-auto'
 
@@ -203,7 +212,7 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
           </motion.div>
         )}
         {route === 'settings' && (
-          <motion.div key="settings" variants={tabSwap} initial="initial" animate="animate" exit="exit" className="relative min-h-0" style={{ height: 'calc(100dvh - var(--topbar-h))' }}>
+          <motion.div key="settings" variants={tabSwap} initial="initial" animate="animate" exit="exit" className="fp-fit-flow relative min-h-0" style={{ height: 'calc(var(--app-h) - var(--topbar-h))' }}>
             {/* Settings scrolls inside each of its pages, so it can slide between Settings, Categories and accounts. */}
             <div className={`${column} h-full`}>
               <SettingsScreen

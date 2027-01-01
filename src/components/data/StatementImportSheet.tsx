@@ -6,6 +6,7 @@ import { Button } from '../ui/button'
 import { useAllCategories, useExpenses, useIncomes, usePaymentAccounts } from '../../hooks/useLiveData'
 import { expenseRepo, incomeRepo } from '../../db/repository'
 import { buildTree } from '../../lib/categoryTree'
+import { useBack } from '../../lib/backStack'
 import { formatCurrency } from '../../lib/currency'
 import {
   learnKey,
@@ -167,13 +168,15 @@ export function StatementImportSheet({ open, onClose }: { open: boolean; onClose
     }
   }
 
+  useBack(open, onClose)
+
   if (!open) return null
 
   const visible = (lines ?? []).map((l, i) => ({ l, i })).filter(({ l }) => !onlyTodo || incomplete(l))
 
   return (
     <div className="fixed inset-0 z-50 bg-black/45 flex items-end md:items-center justify-center md:p-6" role="dialog" aria-label="Import bank statement">
-      <div className="bg-bg w-full md:max-w-[1120px] h-[94dvh] md:h-[88dvh] rounded-t-sheet md:rounded-3xl border border-border flex flex-col overflow-hidden">
+      <div className="bg-bg w-full md:max-w-[1120px] h-[calc(var(--app-h)*0.94)] md:h-[88dvh] rounded-t-sheet md:rounded-3xl border border-border flex flex-col overflow-hidden">
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0">
             <h2 className="text-white text-[20px] font-bold">Import bank statement</h2>

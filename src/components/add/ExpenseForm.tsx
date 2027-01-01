@@ -176,7 +176,7 @@ export function ExpenseForm({ onDone, onCancel, editExpense }: ExpenseFormProps)
         </div>
       </div>
 
-      <div className="px-6 pb-8 pt-2">
+      <div className="fp-footer shrink-0 px-6 pb-[max(32px,calc(env(safe-area-inset-bottom)+12px))] pt-2">
         <Button onClick={handleSave} disabled={!canSave}>
           Save Changes
         </Button>

@@ -19,7 +19,7 @@ const GROUPS: { type: PaymentAccountType; label: string; color: { ink: string; t
 const ICON_BTN = 'w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-95'
 
 /** Settings › Bank accounts & cards: the list, grouped by kind, with add, edit and delete. */
-export function PaymentAccountManager({ onBack }: { onBack: () => void }) {
+export function PaymentAccountManager({ onBack, hidden }: { onBack: () => void; hidden?: boolean }) {
   const accounts = useAllPaymentAccounts()
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<PaymentAccount | null>(null)
@@ -29,7 +29,7 @@ export function PaymentAccountManager({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="px-5 pt-3 pb-32 md:pb-12">
-      <PageHeader title="Bank accounts & cards" onBack={onBack} />
+      <PageHeader title="Bank accounts & cards" onBack={onBack} hidden={hidden} />
 
       {accounts && active.length === 0 && (
         <p className="text-secondary text-[15px] leading-relaxed mb-6">

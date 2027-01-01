@@ -166,6 +166,62 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* ---------------- Like an app ---------------- */
+/* While the keyboard is open, full-screen pages and sheets fill exactly the space above it (src/lib/keyboard.ts). */
+:root {
+  --app-h: 100dvh;
+}
+html[data-keyboard] .fixed.inset-0,
+html[data-keyboard] .fp-fit {
+  top: var(--vv-top, 0px);
+  bottom: var(--vv-bottom, 0px);
+  min-height: 0;
+}
+/* The dimmed background still covers everything, also behind the keyboard. */
+html[data-keyboard] [data-slot='drawer-overlay'] {
+  top: 0;
+  bottom: 0;
+}
+html[data-keyboard] [data-slot='drawer-popup'][data-swipe-axis='y'] {
+  bottom: var(--vv-bottom, 0px);
+  max-height: calc(var(--app-h) - 12px);
+}
+html[data-keyboard] .fp-sheet {
+  max-height: calc(var(--app-h) - 12px);
+}
+/* A page that sits in the normal flow (Settings) follows the visible part of the screen. */
+html[data-keyboard] .fp-fit-flow {
+  translate: 0 var(--vv-top, 0px);
+}
+/* A page that scrolls normally (Home, Analytics) can scroll its last lines clear of the keyboard. */
+html[data-keyboard] body {
+  padding-bottom: var(--vv-bottom, 0px);
+}
+/* No menu riding on top of the keyboard, and no home-bar gap under the buttons above it. */
+html[data-keyboard] .fp-tabbar {
+  display: none;
+}
+html[data-keyboard] .fp-footer {
+  padding-bottom: 12px;
+}
+
+/* A long press on a button or the menu does not select its words or open a link menu, as in any app. Records, amounts
+   and notes can still be selected and copied. */
+button,
+nav,
+[role='tab'],
+[role='switch'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button,
+a,
+input,
+[role='switch'] {
+  touch-action: manipulation;
+}
+
 html,
 body,
 #root {
@@ -496,4 +552,17 @@ svg.lucide {
 .fp-step-in { animation: fp-step-in var(--duration-fast, 250ms) var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1)) both; }
 @media (prefers-reduced-motion: reduce) {
   .fp-step-in { animation: none; }
+}
+
+/* The ring around the microphone while it is listening. */
+@keyframes fp-listening {
+  from { transform: scale(1); opacity: 0.35; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+.fp-listening {
+  background: var(--color-primary);
+  animation: fp-listening 1.4s var(--ease-smooth-out, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-listening { display: none; }
 }

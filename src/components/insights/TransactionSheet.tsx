@@ -12,6 +12,7 @@ import { categoryPath } from '../../lib/categoryTree'
 import { EmojiIcon } from '../ui/EmojiIcon'
 import { Users } from 'lucide-react'
 import { openSplits } from '../../lib/splitNav'
+import { useBack } from '../../lib/backStack'
 
 interface TransactionSheetProps {
   expense: Expense | null
@@ -25,6 +26,8 @@ export function TransactionSheet({ expense, category, account, onClose }: Transa
   const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
+  useBack(editing, () => setEditing(false))
+
   if (!expense) return null
 
   async function handleDelete() {
@@ -35,7 +38,7 @@ export function TransactionSheet({ expense, category, account, onClose }: Transa
 
   if (editing) {
     return (
-      <div className="fixed inset-0 max-w-[560px] mx-auto z-[70] fp-page">
+      <div className="fixed inset-0 max-w-[560px] mx-auto z-[70] fp-page pt-[env(safe-area-inset-top)]">
         <AddExpenseScreen
           editExpense={expense}
           onDone={() => {

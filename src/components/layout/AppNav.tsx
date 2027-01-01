@@ -46,7 +46,7 @@ export function AppNav({ active, onChange, onAdd }: AppNavProps) {
     <>
       <nav
         aria-label="Main"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-card flex items-center justify-between px-3 pt-2.5 pb-[max(20px,calc(env(safe-area-inset-bottom)+10px))]"
+        className="fp-tabbar md:hidden fixed bottom-0 inset-x-0 z-30 bg-card flex items-center justify-between px-3 pt-2.5 pb-[max(20px,calc(env(safe-area-inset-bottom)+10px))]"
         style={{ boxShadow: '0 -1px 0 var(--color-border)' }}
       >
         {[first, second].map((it) => (

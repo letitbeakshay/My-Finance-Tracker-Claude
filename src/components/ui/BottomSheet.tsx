@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useBack } from '../../lib/backStack'
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer'
 
 interface BottomSheetProps {
@@ -12,6 +13,7 @@ interface BottomSheetProps {
 
 /** The shadcn Drawer as a bottom sheet: drag it down, press Escape or tap outside to close. */
 export function BottomSheet({ open, onClose, children, label = 'Details' }: BottomSheetProps) {
+  useBack(open, onClose)
   return (
     <Drawer open={open} onOpenChange={(o) => !o && onClose()} showSwipeHandle>
       <DrawerContent className="max-h-[88dvh] fp-sheet">

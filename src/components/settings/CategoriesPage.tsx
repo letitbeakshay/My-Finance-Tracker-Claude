@@ -26,7 +26,7 @@ function arrange<X>(list: X[], ids: string[] | null | undefined, id: (x: X) => s
 const ICON_BTN = 'w-9 min-[22.5em]:w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-transform duration-[var(--duration-quick)] ease-smooth-out active:scale-95'
 
 /** The V2 Categories page: one white card per group, drag to reorder, edit, delete, and open to see what is inside. */
-export function CategoriesPage({ onBack }: { onBack: () => void }) {
+export function CategoriesPage({ onBack, hidden }: { onBack: () => void; hidden?: boolean }) {
   const categories = useAllCategories()
   const tree = buildTree((categories ?? []).filter((c) => !c.archived))
   // Drag order by id, kept until the saved list catches up, so a card never jumps back after you drop it.
@@ -84,6 +84,7 @@ export function CategoriesPage({ onBack }: { onBack: () => void }) {
       <PageHeader
         title="Categories"
         onBack={onBack}
+        hidden={hidden}
         className="mb-2.5"
         right={
           <button type="button" onClick={() => add()} aria-label="Add category" className={`${ICON_BTN} bg-primary text-onfill`}>
