@@ -75,7 +75,8 @@ function SelectContent({
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-50"
+        // Above the full-screen layers too (the welcome steps sit at 90), or the list opens hidden behind them.
+        className="isolate z-[110]"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"

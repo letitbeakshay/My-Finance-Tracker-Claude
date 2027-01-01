@@ -65,7 +65,8 @@ export function Onboarding({ name, onDone }: { name?: string; onDone: () => void
     setError('')
     try {
       await settingsRepo.updatePlan({ givingPercent: giving, savingPercent: saving, pauseThreshold: settings?.pauseThreshold ?? 2000 })
-      if (currency !== startCurrency) {
+      // Compared with what is saved now, so going back and returning to the first choice is saved too.
+      if (currency !== getCurrency().code) {
         await settingsRepo.setCurrency(currency)
         setCurrency(currency)
       }

@@ -11,7 +11,7 @@ export function CurrencySelect({ value, onChange, className, short }: { value?: 
       </SelectTrigger>
       <SelectContent>
         {CURRENCIES.map((c) => (
-          <SelectItem key={c.code} value={c.code}>
+          <SelectItem key={c.code} value={c.code} className="min-h-11 px-3 text-[15px] focus:bg-accent-soft focus:text-accent-ink not-data-[variant=destructive]:focus:**:text-accent-ink">
             {c.symbol.trim()} · {c.code} · {c.name}
           </SelectItem>
         ))}

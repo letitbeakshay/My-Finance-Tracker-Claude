@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabaseClient'
 import { DEFAULT_PLAN } from '../lib/categoryPlan'
 import { categoryPlanRepo } from './repository'
 import { mergeDoubledCategories } from './mergeDoubled'
-import { guessCurrency, setCurrency } from '../lib/currency'
+import { setCurrency, START_CURRENCY } from '../lib/currency'
 import { fingerprint } from '../lib/vaultCrypto'
 import { getDataKey } from '../lib/vaultFetch'
 import { cacheGet, cacheSet } from '../lib/localCache'
@@ -49,7 +49,7 @@ async function seedOnce() {
 
   if (!settings) {
     // The settings row is the lock: only the tab that manages to create it sets up the categories.
-    const code = guessCurrency()
+    const code = START_CURRENCY
     const { error: insertError } = await supabase.from('app_settings').insert({ id: 'app', currency: code, giving_seeded: true })
     if (insertError) {
       if (insertError.code === '23505') return

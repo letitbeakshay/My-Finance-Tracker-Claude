@@ -58,15 +58,8 @@ export function setCurrency(codeOrSymbol?: string | null) {
   }
 }
 
-/** A sensible starting currency for someone new, from their phone's region. */
-export function guessCurrency(): string {
-  const region = (navigator.language || 'en-IN').split('-')[1]?.toUpperCase()
-  const byRegion: Record<string, string> = {
-    IN: 'INR', US: 'USD', GB: 'GBP', AE: 'AED', SA: 'SAR', QA: 'QAR', SG: 'SGD', MY: 'MYR', AU: 'AUD', CA: 'CAD', NZ: 'NZD',
-    ZA: 'ZAR', JP: 'JPY', LK: 'LKR', NP: 'NPR', PK: 'PKR', BD: 'BDT', DE: 'EUR', FR: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR', IE: 'EUR',
-  }
-  return byRegion[region ?? ''] ?? 'INR'
-}
+/** Everyone new starts in rupees, and can change it in the welcome steps or Settings. */
+export const START_CURRENCY = DEFAULT.code
 
 function number(amount: number, c: CurrencyInfo) {
   const whole = c.wholeUnits || Number.isInteger(amount)
