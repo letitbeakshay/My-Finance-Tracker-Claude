@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { panelReveal, tabSwap } from './lib/motion'
-import { AppNav, type Tab } from './components/layout/AppNav'
+import { AppNav, type MenuSection, type Tab } from './components/layout/AppNav'
 import { HomeScreen } from './components/home/HomeScreen'
 import { InsightsScreen } from './components/insights/InsightsScreen'
 import { AddExpenseScreen } from './components/add/AddExpenseScreen'
@@ -140,12 +140,15 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
     setView('enter')
     // Tapping the tab you are on goes to its top; another tab opens at its top.
     window.scrollTo({ top: 0, behavior: tab === route ? 'smooth' : 'auto' })
+    // Analytics in the menu opens its charts; Budgets, Savings and Loans have their own places.
+    if (tab === 'insights') setAnalytics('charts')
     setRoute(tab)
   }
 
   /** Opens one part of Analytics (budgets, transactions, loans, accounts…) under its header and tabs. */
   const [analytics, setAnalytics] = useState<AnalyticsSection>('charts')
   function openSection(section: Section) {
+    window.scrollTo({ top: 0 })
     setAnalytics(section === 'overview' ? 'charts' : section)
     setView('enter')
     setRoute('insights')
@@ -155,6 +158,7 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
   const openedFrom = route === 'shared' ? sharedFrom : route === 'splits' ? splitFrom : null
   const isTab = route === 'home' || route === 'partner' || route === 'insights' || route === 'settings'
   const navActive: Tab | null = view === 'data' ? 'home' : isTab ? route : openedFrom === 'partner' || openedFrom === 'insights' || openedFrom === 'settings' ? openedFrom : route === 'add' ? null : 'home'
+  const menuSection: MenuSection | null = navActive === 'insights' && (analytics === 'budgets' || analytics === 'savings' || analytics === 'loans') ? analytics : null
   const showNav = view === 'data' || isTab
   // Full-screen pages start at the very top (their colour runs up under the status bar); the content keeps clear of it.
   // Back on the phone: from any page to where it was opened from, and from the other tabs to Home.
@@ -291,7 +295,7 @@ function SignedInApp({ name, welcomed }: { name?: string; /** The welcome steps 
       )}
 
       <FeedbackSheet open={telling} onClose={() => setTelling(false)} />
-      <AppNav active={navActive} bar={showNav} adding={view === 'enter' && route === 'add'} onChange={openTab} onAdd={() => openAdd('expense')} onFeedback={() => setTelling(true)} />
+      <AppNav active={navActive} section={menuSection} onSection={openSection} bar={showNav} adding={view === 'enter' && route === 'add'} onChange={openTab} onAdd={() => openAdd('expense')} onFeedback={() => setTelling(true)} />
     </div>
   )
 }

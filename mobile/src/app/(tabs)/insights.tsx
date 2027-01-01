@@ -38,12 +38,8 @@ export default function InsightsScreen() {
   // The part of Analytics under the tabs; links from Home open it on a section.
   const params = useLocalSearchParams<{ section?: string }>()
   const fromLink = (v?: string): Area => (!isSection(v) || v === 'overview' ? 'charts' : (v as Area))
-  const [section, setSection] = useState<Area>(() => fromLink(params.section))
-  const [seen, setSeen] = useState(params.section)
-  if (params.section !== seen) {
-    setSeen(params.section)
-    if (params.section) setSection(fromLink(params.section))
-  }
+  // Kept in the address, so the menu can show which one is open and links to it always work.
+  const section = fromLink(params.section)
   const [searchOpen, setSearchOpen] = useState(false)
   const [q, setQ] = useState('')
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
@@ -138,7 +134,7 @@ export default function InsightsScreen() {
             return (
               <Pressable
                 key={key}
-                onPress={() => setSection(key)}
+                onPress={() => router.setParams({ section: key })}
                 onLayout={(e) => {
                   xs.current[key] = e.nativeEvent.layout.x
                   const k = TABS.findIndex(([x]) => x === section)

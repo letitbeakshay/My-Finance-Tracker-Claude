@@ -143,7 +143,7 @@ export function InsightsScreen({ name, section, onSection }: InsightsScreenProps
     <div className={clsx("px-5 pt-3 pb-7 flex flex-col", section === "charts" ? "gap-7" : "gap-4")}>
       <div className="flex flex-col gap-3">
         <header className="flex items-center justify-between lg:gap-2.5 h-12">
-          <p className="hidden lg:block flex-1 min-w-0 text-[24px] font-semibold tracking-[-0.02em] text-[#1F2D27]">Analytics</p>
+          <p className="hidden lg:block flex-1 min-w-0 text-[24px] font-semibold tracking-[-0.02em] text-[#1F2D27]">{section === 'budgets' || section === 'savings' || section === 'loans' ? SECTIONS.find(([k]) => k === section)?.[1] : 'Analytics'}</p>
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}

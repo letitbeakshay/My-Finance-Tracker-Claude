@@ -1,12 +1,20 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import clsx from 'clsx'
-import { ChartColumn, House, MessageSquareHeart, Plus, Settings, Users, type LucideIcon } from 'lucide-react'
+import { ChartColumn, House, Landmark, Menu, MessageSquareHeart, PiggyBank, Plus, Settings, Target, Users, type LucideIcon } from 'lucide-react'
+import { BottomSheet } from '../ui/BottomSheet'
+import { RowCard, SettingsRow } from '../settings/AccountCard'
 
 export type Tab = 'home' | 'partner' | 'insights' | 'settings'
+/** Money pages with their own place in the menu. They are also tabs inside Analytics. */
+export type MenuSection = 'budgets' | 'savings' | 'loans'
 
 interface AppNavProps {
   active: Tab | null
+  /** Set while one of the money pages is open. */
+  section: MenuSection | null
   onChange: (tab: Tab) => void
+  onSection: (section: MenuSection) => void
   onAdd: () => void
   /** Sidebar only; on phones it is on Home and in Settings. */
   onFeedback: () => void
@@ -16,12 +24,35 @@ interface AppNavProps {
   adding: boolean
 }
 
-const ITEMS: { tab: Tab; label: string; icon: LucideIcon }[] = [
-  { tab: 'home', label: 'Home', icon: House },
-  { tab: 'partner', label: 'Partner', icon: Users },
-  { tab: 'insights', label: 'Analytics', icon: ChartColumn },
-  { tab: 'settings', label: 'Settings', icon: Settings },
+const TABS: Record<Tab, { label: string; icon: LucideIcon }> = {
+  home: { label: 'Home', icon: House },
+  partner: { label: 'Partner', icon: Users },
+  insights: { label: 'Analytics', icon: ChartColumn },
+  settings: { label: 'Settings', icon: Settings },
+}
+const SECTIONS: { section: MenuSection; label: string; icon: LucideIcon }[] = [
+  { section: 'budgets', label: 'Budgets', icon: Target },
+  { section: 'savings', label: 'Savings', icon: PiggyBank },
+  { section: 'loans', label: 'Loans', icon: Landmark },
 ]
+
+function SideItem({ label, icon: Icon, on, onClick, className }: { label: string; icon: LucideIcon; on?: boolean; onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={on ? 'page' : undefined}
+      className={clsx(
+        'h-11 shrink-0 px-3 rounded-2xl flex items-center gap-3 text-[15px] transition-colors duration-[var(--duration-quick)]',
+        on ? 'bg-accent-soft text-primary font-semibold' : 'text-secondary font-medium hover:bg-card',
+        className,
+      )}
+    >
+      <Icon size={20} strokeWidth={1.75} />
+      {label}
+    </button>
+  )
+}
 
 function BarItem({ label, icon: Icon, on, onClick }: { label: string; icon: LucideIcon; on: boolean; onClick: () => void }) {
   return (
@@ -43,11 +74,18 @@ function BarItem({ label, icon: Icon, on, onClick }: { label: string; icon: Luci
 }
 
 /**
- * The main menu. Phones: a white bar along the bottom with Home, Partner, a green +, Analytics and Settings.
+ * The main menu. Phones: a white bar along the bottom with Home, Partner, a green +, Analytics and Menu, which opens
+ * Budgets, Savings, Loans and Settings.
  * Wide screens: the same places down a sidebar on the left, with the add button at the top.
  */
-export function AppNav({ active, onChange, onAdd, onFeedback, bar, adding }: AppNavProps) {
-  const [first, second, ...rest] = ITEMS
+export function AppNav({ active, section, onChange, onSection, onAdd, onFeedback, bar, adding }: AppNavProps) {
+  const [menu, setMenu] = useState(false)
+  const tab = (t: Tab) => <BarItem label={TABS[t].label} icon={TABS[t].icon} on={active === t} onClick={() => onChange(t)} />
+  const side = (t: Tab) => <SideItem label={TABS[t].label} icon={TABS[t].icon} on={active === t && !section} onClick={() => onChange(t)} />
+  const pick = (go: () => void) => () => {
+    setMenu(false)
+    go()
+  }
   return (
     <>
       {bar && <nav
@@ -55,9 +93,8 @@ export function AppNav({ active, onChange, onAdd, onFeedback, bar, adding }: App
         className="fp-tabbar md:hidden fixed bottom-0 inset-x-0 z-30 bg-card flex items-center justify-between px-3 pt-2.5 pb-[max(20px,calc(env(safe-area-inset-bottom)+10px))]"
         style={{ boxShadow: '0 -1px 0 var(--color-border)' }}
       >
-        {[first, second].map((it) => (
-          <BarItem key={it.tab} label={it.label} icon={it.icon} on={active === it.tab} onClick={() => onChange(it.tab)} />
-        ))}
+        {tab('home')}
+        {tab('partner')}
         <motion.button
           type="button"
           whileTap={{ scale: 0.94 }}
@@ -67,14 +104,25 @@ export function AppNav({ active, onChange, onAdd, onFeedback, bar, adding }: App
         >
           <Plus size={24} strokeWidth={2} />
         </motion.button>
-        {rest.map((it) => (
-          <BarItem key={it.tab} label={it.label} icon={it.icon} on={active === it.tab} onClick={() => onChange(it.tab)} />
-        ))}
+        {tab('insights')}
+        <BarItem label="Menu" icon={Menu} on={active === 'settings'} onClick={() => setMenu(true)} />
       </nav>}
+
+      <BottomSheet open={menu} onClose={() => setMenu(false)} label="Menu">
+        <h2 className="text-white text-[22px] font-semibold tracking-[-0.015em] mb-4">Menu</h2>
+        <div className="flex flex-col gap-3">
+          <RowCard>
+            {SECTIONS.map((s) => <SettingsRow key={s.section} icon={s.icon} label={s.label} onClick={pick(() => onSection(s.section))} />)}
+          </RowCard>
+          <RowCard>
+            <SettingsRow icon={Settings} label="Settings" onClick={pick(() => onChange('settings'))} />
+          </RowCard>
+        </div>
+      </BottomSheet>
 
       <nav
         aria-label="Main"
-        className="hidden md:flex fixed left-0 top-0 bottom-0 z-30 w-[232px] flex-col gap-1 px-4 border-r border-border pt-[max(24px,calc(env(safe-area-inset-top)+24px))] pb-[max(24px,env(safe-area-inset-bottom))]"
+        className="hidden md:flex fixed left-0 top-0 bottom-0 z-30 w-[232px] flex-col gap-1 px-4 overflow-y-auto border-r border-border pt-[max(24px,calc(env(safe-area-inset-top)+24px))] pb-[max(24px,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center gap-2.5 px-3 mb-6">
           <span className="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center text-[15px] font-semibold">F</span>
@@ -90,33 +138,12 @@ export function AppNav({ active, onChange, onAdd, onFeedback, bar, adding }: App
         >
           <Plus size={20} strokeWidth={2} /> Add expense
         </motion.button>
-        {ITEMS.map((it) => {
-          const on = active === it.tab
-          const Icon = it.icon
-          return (
-            <button
-              key={it.tab}
-              type="button"
-              onClick={() => onChange(it.tab)}
-              aria-current={on ? 'page' : undefined}
-              className={clsx(
-                'h-11 px-3 rounded-2xl flex items-center gap-3 text-[15px] transition-colors duration-[var(--duration-quick)]',
-                on ? 'bg-accent-soft text-primary font-semibold' : 'text-secondary font-medium hover:bg-card',
-              )}
-            >
-              <Icon size={20} strokeWidth={1.75} />
-              {it.label}
-            </button>
-          )
-        })}
-        <button
-          type="button"
-          onClick={onFeedback}
-          className="mt-auto h-11 px-3 rounded-2xl flex items-center gap-3 text-[15px] text-secondary font-medium hover:bg-card transition-colors duration-[var(--duration-quick)]"
-        >
-          <MessageSquareHeart size={20} strokeWidth={1.75} />
-          Feedback
-        </button>
+        {side('home')}
+        {SECTIONS.map((s) => <SideItem key={s.section} label={s.label} icon={s.icon} on={section === s.section} onClick={() => onSection(s.section)} />)}
+        {side('insights')}
+        {side('partner')}
+        {side('settings')}
+        <SideItem label="Feedback" icon={MessageSquareHeart} onClick={onFeedback} className="mt-auto" />
       </nav>
     </>
   )
